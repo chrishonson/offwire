@@ -51,6 +51,12 @@ kotlin {
     }
 }
 
+// The intent router the app builds: minilm (the fine-tuned MiniLM embedding router, the default) or mobilebert (the
+// MobileBERT-tiny classifier). Pick with -Poffwire.router=mobilebert. Only that build packages the MobileBERT model,
+// which lives outside androidMain/assets so the default APK, the app bundle's model pack and the iOS app leave it out.
+val router = providers.gradleProperty("offwire.router").orElse("minilm").get()
+require(router in setOf("minilm", "mobilebert")) { "offwire.router must be minilm or mobilebert, got $router" }
+
 android {
     buildFeatures {
         buildConfig = true
@@ -61,11 +67,10 @@ android {
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // The intent router the app builds: minilm (the fine-tuned MiniLM embedding router, the default) or
-        // mobilebert (the MobileBERT-tiny classifier). Pick with -Poffwire.router=mobilebert.
-        val router = providers.gradleProperty("offwire.router").orElse("minilm").get()
-        require(router in setOf("minilm", "mobilebert")) { "offwire.router must be minilm or mobilebert, got $router" }
         buildConfigField("String", "ROUTER", "\"$router\"")
+    }
+    if (router == "mobilebert") {
+        sourceSets.getByName("main").assets.srcDir("src/mobilebertAssets")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

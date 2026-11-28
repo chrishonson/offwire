@@ -2,6 +2,7 @@ package com.chrishonson.gemmavoice
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.chrishonson.gemmavoice.core.BuildConfig
 import com.chrishonson.gemmavoice.router.AndroidIntentRouter
 import com.chrishonson.gemmavoice.router.AndroidMobileBertRouter
 import com.chrishonson.gemmavoice.router.ToolIntent
@@ -9,6 +10,7 @@ import com.chrishonson.gemmavoice.voice.ParakeetSpeechToText
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,6 +36,7 @@ class PackagedModelsTest {
 
     @Test
     fun mobileBertRouterLoadsItsModelAndRoutesASaveRequest() {
+        assumeTrue("only a -Poffwire.router=mobilebert build packages the model", BuildConfig.ROUTER == "mobilebert")
         AndroidMobileBertRouter(context).use { router ->
             assertEquals(listOf(ToolIntent.SAVE), router.decide("save a note that the garage door is open").intents)
         }

@@ -8,9 +8,10 @@ import android.os.SystemClock
 import java.nio.IntBuffer
 
 /**
- * The MobileBERT router's model in the core assets: MediaPipe Model Maker's MobileBERT-tiny fine-tuned as a 4-way
- * classifier on the router's training sentences, int8 ONNX (scripts/eval/train_mobilebert_router.py; LFS). It reads
- * the same WordPiece vocab as MiniLM.
+ * The MobileBERT router's model asset: MediaPipe Model Maker's MobileBERT-tiny fine-tuned as a 4-way classifier on
+ * the router's training sentences, int8 ONNX (scripts/eval/train_mobilebert_router.py; LFS). It reads the same
+ * WordPiece vocab as MiniLM. It lives in core/src/mobilebertAssets, which only a -Poffwire.router=mobilebert build
+ * packages.
  */
 const val MOBILEBERT_MODEL_ASSET = "$ROUTER_ASSET_DIR/mobilebert-router.onnx"
 

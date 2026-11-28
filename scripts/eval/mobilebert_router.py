@@ -28,7 +28,8 @@ import router
 
 REPO = Path(__file__).resolve().parents[2]
 ASSETS = REPO / "core" / "src" / "androidMain" / "assets" / "router"
-DEFAULT_MODEL = ASSETS / "mobilebert-router.onnx"
+# Outside the app's assets folder: only a -Poffwire.router=mobilebert build packages it (core/build.gradle.kts).
+DEFAULT_MODEL = REPO / "core" / "src" / "mobilebertAssets" / "router" / "mobilebert-router.onnx"
 VOCAB = ASSETS / "vocab.txt"
 PARITY = er.ROUTER_DIR / "parity-mobilebert-router.json"
 # The classifier's four outputs, in order. SAVE+ACTION is one class: the message holds both requests.

@@ -35,7 +35,7 @@ class MobileBertParityTest {
         assertEquals(File(MOBILEBERT_MODEL_ASSET).name, parity.str("model"))
         assertEquals(CLASSIFIER_LABELS, parity.getValue("labels").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(128, parity.getValue("max_tokens").jsonPrimitive.int)
-        assertTrue(File(assets, MOBILEBERT_MODEL_ASSET).exists())
+        assertTrue(File(root, "core/src/mobilebertAssets/$MOBILEBERT_MODEL_ASSET").exists())
     }
 
     @Test

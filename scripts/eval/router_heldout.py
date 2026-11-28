@@ -10,8 +10,8 @@ No Gemma: this measures the router alone, so it runs in seconds.
 Usage (from the repo root):
   python scripts/eval/router_heldout.py [--split test|dev|all] [--setups rules,embed_mlp] [--misses]
       [--model-dir DIR] [--model-file model.onnx] [--json PATH]
-Setup mobilebert is the MobileBERT classifier router (mobilebert_router.py); it reads its own model from the app's
-assets and needs no MiniLM.
+Setup mobilebert is the MobileBERT classifier router (mobilebert_router.py); it reads its own model from
+core/src/mobilebertAssets and needs no MiniLM.
 """
 import argparse
 import json
