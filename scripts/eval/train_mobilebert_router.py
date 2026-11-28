@@ -11,14 +11,15 @@ and epoch are picked on the held-out dev half; the test half is never looked at.
 seed 0. Then tf2onnx (opset 17, dynamic sequence length) and onnxruntime's dynamic-range int8 quantization, checked
 label by label against the Keras model.
 
-The shipped file came from the Nov 27 run of this recipe on one cloud CPU (the router-classifier-compare scripts it
-was trimmed from): learning rate 1e-4, epoch 8, dev 278 of 297 (batched, padded). Seed 1 picked 1e-4 and epoch 6,
-also dev 278, so seeds give close but different weights; the shipped file is seed 0.
+The committed file came from the Nov 28 run of this recipe on an Apple-silicon Mac (tensorflow 2.21, tf_keras 2.21,
+tf2onnx 1.17, onnxruntime 1.32): seed 0 picked learning rate 5e-5, epoch 11, dev 279 of 297 (batched, padded).
+An earlier cloud run (PR 17, sha256 60633d1e...) picked 1e-4 and epoch 8; that file was never committed, and runs on
+other machines and library versions give close but different weights.
 
 Needs: tensorflow, tf_keras, tensorflow_hub (with setuptools<81), tokenizers, tf2onnx, onnx, onnxruntime.
 Usage (from the repo root):
   TF_USE_LEGACY_KERAS=1 python scripts/eval/train_mobilebert_router.py --work ~/models/mobilebert-router
-writes core/src/androidMain/assets/router/mobilebert-router.onnx
+writes core/src/mobilebertAssets/router/mobilebert-router.onnx
 """
 import argparse
 import hashlib
