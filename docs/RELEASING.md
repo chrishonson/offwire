@@ -52,6 +52,23 @@ adb -s emulator-5554 shell am instrument -w -e class com.chrishonson.gemmavoice.
 
 `adb shell pm path app.offwire.classic` lists `split_model_pack.apk` when the pack is installed.
 
+## Publishing to Google Play
+
+Gradle Play Publisher 3.13 (`com.github.triplet.play`, the last line for Gradle 8) uploads the classic app with the Google Play Developer API. It signs in as the service account `play-publisher@offwire-play.iam.gserviceaccount.com`, in the Google Cloud project `offwire-play`, with the key in `~/.offwire-signing/play-service-account.json`. Pass `-Poffwire.playCredentials=<path>` to read the key from somewhere else. The key is never committed, and `.gitignore` refuses `*service-account*.json`. The service account can only do what Play Console's Users and permissions page grants it.
+
+The default track is `internal`, and a release is rolled out to everyone on that track (`COMPLETED`).
+
+```
+# Upload a bundle that is already built, such as the one published with the tag:
+./gradlew :app-classic:publishReleaseBundle --artifact-dir release-artifacts/play-<version>
+# Or build the signed bundle from the current checkout and upload it:
+./gradlew :app-classic:publishReleaseBundle
+# Another track, or a draft to finish in Play Console:
+./gradlew :app-classic:publishReleaseBundle --track alpha --release-status draft
+```
+
+A Play upload counts as a bundle build, so the models go in the asset pack as they do for `bundleRelease`. Play refuses a versionCode it has seen before, so set the version first. Nothing here touches the store listing. `publishReleaseListing` would upload one, but it is not used.
+
 ## Release signing
 
 `./gradlew :app-classic:assembleRelease` signs the classic app when `~/.offwire-signing/signing.properties` exists. The file names the keystore and its passwords: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Pass `-Poffwire.signingProperties=<path>` to read it from somewhere else. Without the file the release APK is built unsigned, so a fresh clone still builds.

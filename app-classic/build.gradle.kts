@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.playPublisher)
 }
 
 kotlin {
@@ -75,8 +76,26 @@ val releaseSigning = Properties().apply {
     if (file.isFile) file.inputStream().use(::load)
 }
 
-// True when this run builds an app bundle (bundleRelease, bundleDebug), the form Google Play takes.
-val playBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
+// Google Play uploads with Gradle Play Publisher (docs/RELEASING.md, "Publishing to Google Play"). The service
+// account key lives beside the release key, outside the repository; without it only the publish tasks fail.
+play {
+    serviceAccountCredentials.set(
+        file(
+            providers.gradleProperty("offwire.playCredentials").orNull
+                ?: "${System.getProperty("user.home")}/.offwire-signing/play-service-account.json"
+        )
+    )
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
+}
+
+// True when this run builds an app bundle (bundleRelease, bundleDebug, or a Play upload such as
+// publishReleaseBundle, which builds one), the form Google Play takes.
+val playBundle = gradle.startParameter.taskNames.any {
+    val task = it.substringAfterLast(':')
+    task.startsWith("bundle") || (task.startsWith("publish") && (task.endsWith("Bundle") || task.endsWith("Apps")))
+}
 // aapt's own default, which setting ignoreAssetsPattern would otherwise replace.
 val DEFAULT_IGNORE_ASSETS = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
 
