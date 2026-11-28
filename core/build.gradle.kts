@@ -61,6 +61,11 @@ android {
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The intent router the app builds: minilm (the fine-tuned MiniLM embedding router, the default) or
+        // mobilebert (the MobileBERT-tiny classifier). Pick with -Poffwire.router=mobilebert.
+        val router = providers.gradleProperty("offwire.router").orElse("minilm").get()
+        require(router in setOf("minilm", "mobilebert")) { "offwire.router must be minilm or mobilebert, got $router" }
+        buildConfigField("String", "ROUTER", "\"$router\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

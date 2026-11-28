@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chrishonson.gemmavoice.core.BuildConfig
 import com.chrishonson.gemmavoice.devicecheck.AndroidDeviceCheckCompletionStore
 import com.chrishonson.gemmavoice.devicecheck.AndroidDeviceInfo
 import com.chrishonson.gemmavoice.devicecheck.DeviceCheckCompletionStore
@@ -23,6 +24,8 @@ import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.net.NetworkClient
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.router.AndroidIntentRouter
+import com.chrishonson.gemmavoice.router.AndroidMobileBertRouter
+import com.chrishonson.gemmavoice.router.TurnRouter
 import com.chrishonson.gemmavoice.voice.ActivityMicPermission
 import com.chrishonson.gemmavoice.voice.AndroidAudioStream
 import com.chrishonson.gemmavoice.voice.AndroidSettingsStore
@@ -82,8 +85,13 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
     val audioStream = AndroidAudioStream(callAudio = callAudio, onStarted = replyVolume::matchCallToMedia)
     val notes: NotesRepository =
         EncryptedFileNotesRepository(File(application.filesDir, "notes.bin"), KeystoreVaultCipher())
-    // Loaded with Gemma, off the main thread; AppConfig.intentRouter = false keeps save_note on every turn.
-    private val intentRouter = if (appConfig.intentRouter) AndroidIntentRouter(application) else null
+    // Loaded with Gemma, off the main thread; AppConfig.intentRouter = false keeps save_note on every turn. The build
+    // picks the router (core/build.gradle.kts, offwire.router): the MiniLM embedding router unless mobilebert.
+    private val intentRouter: TurnRouter? = when {
+        !appConfig.intentRouter -> null
+        BuildConfig.ROUTER == "mobilebert" -> AndroidMobileBertRouter(application)
+        else -> AndroidIntentRouter(application)
+    }
     val engine = LiteRtLlmEngine(
         application.cacheDir.path,
         config.assistantName,
@@ -103,7 +111,7 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
         clonedVoice?.shutdown() ?: systemVoice.shutdown()
         vad.close()
         stt.close()
-        intentRouter?.close()
+        (intentRouter as? AutoCloseable)?.close()
     }
 
     companion object {
