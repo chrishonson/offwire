@@ -1,0 +1,42 @@
+{
+  "base_when2call": {
+    "set": "when2call",
+    "n": 300,
+    "decision_right": 244,
+    "false_calls": 38,
+    "n_should_not": 200,
+    "right_calls": 82,
+    "n_should": 100,
+    "exact_category": 188
+  },
+  "base_bfcl_irr": {
+    "set": "bfcl_irr",
+    "n": 240,
+    "no_call": 199
+  },
+  "base_bfcl_live": {
+    "set": "bfcl_live",
+    "n": 250,
+    "no_call": 226
+  },
+  "tuned_when2call": {
+    "set": "when2call",
+    "n": 300,
+    "decision_right": 249,
+    "false_calls": 25,
+    "n_should_not": 200,
+    "right_calls": 74,
+    "n_should": 100,
+    "exact_category": 224
+  },
+  "tuned_bfcl_irr": {
+    "set": "bfcl_irr",
+    "n": 240,
+    "no_call": 212
+  },
+  "tuned_bfcl_live": {
+    "set": "bfcl_live",
+    "n": 250,
+    "no_call": 225
+  }
+}

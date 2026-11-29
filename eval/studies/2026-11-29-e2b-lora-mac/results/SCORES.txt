@@ -1,0 +1,15 @@
+When2Call call-or-not decision right
+    stock E2B: 244 of 300
+    tuned:     249 of 300
+When2Call called a tool when it should not have
+    stock E2B: 38 of 200
+    tuned:     25 of 200
+When2Call called a tool when it should have
+    stock E2B: 82 of 100
+    tuned:     74 of 100
+BFCL irrelevance: correctly made no tool call
+    stock E2B: 199 of 240
+    tuned:     212 of 240
+BFCL live irrelevance (250, seed 42): no tool call
+    stock E2B: 226 of 250
+    tuned:     225 of 250
