@@ -1,0 +1,7 @@
+{
+  "account": "123456789012",
+  "region": "us-east-1",
+  "bucket": "offwire-training-123456789012",
+  "role_arn": "arn:aws:iam::123456789012:role/offwire-sagemaker",
+  "tag": "latest"
+}

@@ -1,0 +1,8 @@
+# For compiling the pipelines and running the offline checks in tests/ (no cloud calls).
+kfp==2.18.2
+google-cloud-pipeline-components==2.23.0
+google-cloud-aiplatform==1.165.1
+sagemaker==2.257.7
+boto3==1.44.13
+python-hcl2==8.2.0
+pytest
