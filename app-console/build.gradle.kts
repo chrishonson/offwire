@@ -61,8 +61,8 @@ android {
         applicationId = "app.offwire.console"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 401
-        versionName = "0.4.1-dev"
+        versionCode = 501
+        versionName = "0.5.1-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     androidResources {

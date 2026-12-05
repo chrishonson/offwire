@@ -58,3 +58,6 @@ release-artifacts/
 *-conditioning.onnx
 !caro-davy-conditioning.onnx
 core/src/androidMain/assets/voices/local/
+
+# Google Play Developer API service account keys stay in ~/.offwire-signing (docs/RELEASING.md).
+*service-account*.json
