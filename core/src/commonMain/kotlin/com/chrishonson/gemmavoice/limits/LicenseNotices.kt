@@ -62,11 +62,6 @@ val LICENSE_NOTICES: List<LicenseNotice> = listOf(
         url = APACHE_LICENSE_URL
     ),
     LicenseNotice(
-        name = "MobileBERT-tiny",
-        license = "Apache License 2.0",
-        url = APACHE_LICENSE_URL
-    ),
-    LicenseNotice(
         name = "Antonio",
         license = "SIL Open Font License 1.1",
         url = "https://openfontlicense.org"
