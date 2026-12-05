@@ -67,6 +67,8 @@ The default track is `internal`, and a release is rolled out to everyone on that
 ./gradlew :app-classic:publishReleaseBundle --track alpha --release-status draft
 ```
 
+A build that changes the AI goes to Play only after its router-only evals pass (see "Changing the AI between releases"). Play keeps every versionCode it has seen: 600 and 601 went to the internal track as untagged MobileBERT test builds, so the next release is `0.6.2` or later.
+
 A Play upload counts as a bundle build, so the models go in the asset pack as they do for `bundleRelease`. Play refuses a versionCode it has seen before, so set the version first. Nothing here touches the store listing. `publishReleaseListing` would upload one, but it is not used.
 
 ## Release signing
@@ -102,10 +104,13 @@ The evals run the Python LiteRT-LM build on the Mac with the same prompts and ro
 
 1. State the change and the number it should move, with the last release's value beside it.
 2. Make it on a branch. Run only the evals it touches, with `--tag <next version>-<short name>`.
+   The evals run before the merge, never after it. A PR whose evals are listed as not run, such as one from a cloud session with no Mac, stays a draft until they are run on the Mac.
 3. Compare with the last release's table. A change merges when its target number improves and no release eval row gets worse by more than run-to-run spread.
 4. Record the before and after in the commit message. The release notes are built from these.
 
 A prompt change runs R2, R3 and R4. A router change runs R1 and R5, then R2, R3 and R6. A model, sampler or library version change runs all six.
+
+R1 and R5 score the router alone and take seconds. A router change passes both before it merges and before any build with it goes to Google Play, even a test upload made ahead of the slow Gemma evals. R1 alone is not enough: it holds only short sentences, and a router can tie on R1 and fail on long messages. The MobileBERT router (#17) did that: 287 of 304 on R1 against MiniLM's 284, then 20 of 41 long-message requests left with no tool on R5, against 0.
 
 ## Cutting a release
 
