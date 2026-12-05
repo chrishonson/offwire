@@ -18,6 +18,8 @@ import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
 import com.chrishonson.gemmavoice.voice.AudioStream
 import com.chrishonson.gemmavoice.voice.ClauseChunker
+import com.chrishonson.gemmavoice.voice.Earcon
+import com.chrishonson.gemmavoice.voice.EarconPlayer
 import com.chrishonson.gemmavoice.voice.EndpointResult
 import com.chrishonson.gemmavoice.voice.Endpointer
 import com.chrishonson.gemmavoice.voice.EnergyVad
@@ -25,6 +27,7 @@ import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.MicPermission
 import com.chrishonson.gemmavoice.voice.OVERHEARD_HEADER
 import com.chrishonson.gemmavoice.voice.SettingsStore
+import com.chrishonson.gemmavoice.voice.SilentEarcons
 import com.chrishonson.gemmavoice.voice.SpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.SpeechToText
 import com.chrishonson.gemmavoice.voice.VoiceActivityDetector
@@ -103,6 +106,8 @@ class ChatStore(
     private val network: NetworkMonitor = AssumeUnmetered,
     private val resourceMonitor: ResourceSampler = ResourceMonitor(),
     private val resourceDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    // Tones for "heard the wake word" and "heard the end of your question". The console plays them; classic is silent.
+    private val earcons: EarconPlayer = SilentEarcons,
     clockMs: () -> Long = monotonicClockMs()
 ) : ViewModel() {
     private val replySpeedMeter = ReplySpeedMeter(clockMs)
@@ -173,6 +178,8 @@ class ChatStore(
     // Set when the user's voice cut a reply short: that utterance is addressed to the assistant, wake word or not.
     private var bargeInUtterance = false
     private var msSinceReplySpeech = Long.MAX_VALUE
+    // Mic time left to ignore while the end-of-speech earcon and its echo tail play.
+    private var earconMuteLeftMs = 0L
     private var msSinceInterruptOrReply = 0L
     private val overheard = ArrayDeque<String>()
     private var woken = false
@@ -440,6 +447,7 @@ class ChatStore(
     private fun onAudioFrame(frame: ByteArray) {
         val frameDurationMs = (frame.size / config.bytesPerMs).toLong()
         if (hearsOwnReply(frameDurationMs)) return
+        if (hearsEarcon(frameDurationMs)) return
         when (_state.value.livePhase) {
             LivePhase.IDLE -> Unit
             LivePhase.LISTENING -> handleListeningFrame(frame, frameDurationMs)
@@ -462,6 +470,12 @@ class ChatStore(
         }
         if (msSinceReplySpeech >= config.echoTailMs) return false
         msSinceReplySpeech += frameDurationMs
+        return true
+    }
+
+    private fun hearsEarcon(frameDurationMs: Long): Boolean {
+        if (earconMuteLeftMs <= 0L) return false
+        earconMuteLeftMs -= frameDurationMs
         return true
     }
 
@@ -650,10 +664,14 @@ class ChatStore(
 
     // The wake word is acknowledged by its YOU entry and the readout only. A spoken "Yes?" talked over any
     // question that started within a second of the name and garbled it (card 220, Pixel 9 Pro).
+    // The earcon is a short tone, not speech, and the mic is not muted for it: the echo canceller has it as call
+    // audio, and alone it is far shorter than minSpeechMs, so it cannot become an utterance. Muting would clip a
+    // question started right after it. It is skipped when the question has already started.
     private fun ackWakeWord(transcript: String) {
         woken = true
         addVoiceUserBubble(transcript)
         resumeListening()
+        if (endpointer.voicedMs == 0) earcons.play(Earcon.WAKE)
     }
 
     private suspend fun dispatchWakeUtterance(
@@ -719,6 +737,7 @@ class ChatStore(
                 liveLevel = 0f
             )
         }
+        playEndOfSpeechEarcon()
         val prompt = if (modelText != null) {
             LlmPrompt.Text(modelText)
         } else {
@@ -726,6 +745,13 @@ class ChatStore(
             LlmPrompt.Audio(wav, instruction)
         }
         runGeneration(prompt, userText)
+    }
+
+    // Every spoken turn that reaches the model gets the tone. The mic still listens for barge-in while it plays, so
+    // it is ignored for the tone and earconTailMs after: no barge-in can start from the tone or its echo.
+    private fun playEndOfSpeechEarcon() {
+        val ms = earcons.play(Earcon.END_OF_SPEECH)
+        if (ms > 0) earconMuteLeftMs = (ms + config.earconTailMs).toLong()
     }
 
     private fun interruptLiveTurn(resetEndpointer: Boolean) {
@@ -1225,6 +1251,7 @@ class ChatStore(
     }
 
     private fun clearWakeState() {
+        earconMuteLeftMs = 0L
         overheard.clear()
         woken = false
         expectingReplyFromLastReply = false

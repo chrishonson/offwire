@@ -35,10 +35,12 @@ import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
 import com.chrishonson.gemmavoice.setup.SetupScreen
 import com.chrishonson.gemmavoice.voice.AudioStream
+import com.chrishonson.gemmavoice.voice.EarconPlayer
 import com.chrishonson.gemmavoice.voice.EnergyVad
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.MicPermission
 import com.chrishonson.gemmavoice.voice.SettingsStore
+import com.chrishonson.gemmavoice.voice.SilentEarcons
 import com.chrishonson.gemmavoice.voice.SpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.SpeechToText
 import com.chrishonson.gemmavoice.voice.VoiceActivityDetector
@@ -77,6 +79,7 @@ fun App(
     appConfig: AppConfig,
     networkActivity: NetworkActivity = NetworkActivity(now = { 0L }),
     resourceMonitor: ResourceSampler = ResourceMonitor(),
+    earcons: EarconPlayer = SilentEarcons,
     appVersion: String = "",
     onListeningChanged: (Boolean) -> Unit = {},
     onStoreReady: (ChatStore) -> Unit = {}
@@ -101,7 +104,8 @@ fun App(
                 voiceSpec = if (appConfig.clonedVoice) Models.POCKET_TTS else null,
                 network = network,
                 networkActivity = networkActivity,
-                resourceMonitor = resourceMonitor
+                resourceMonitor = resourceMonitor,
+                earcons = earcons
             )
         }
         val limitsStore: LimitsStore = viewModel {

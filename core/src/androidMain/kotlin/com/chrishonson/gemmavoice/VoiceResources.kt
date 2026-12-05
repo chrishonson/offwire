@@ -25,9 +25,11 @@ import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.router.AndroidIntentRouter
 import com.chrishonson.gemmavoice.voice.ActivityMicPermission
 import com.chrishonson.gemmavoice.voice.AndroidAudioStream
+import com.chrishonson.gemmavoice.voice.AndroidEarconPlayer
 import com.chrishonson.gemmavoice.voice.AndroidSettingsStore
 import com.chrishonson.gemmavoice.voice.AndroidSpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.CommunicationAudio
+import com.chrishonson.gemmavoice.voice.EarconPlayer
 import com.chrishonson.gemmavoice.voice.MicPermission
 import com.chrishonson.gemmavoice.voice.ParakeetSpeechToText
 import com.chrishonson.gemmavoice.voice.PocketSpeechSynthesizer
@@ -35,6 +37,7 @@ import com.chrishonson.gemmavoice.voice.ReplyVolume
 import com.chrishonson.gemmavoice.voice.SettingsStore
 import com.chrishonson.gemmavoice.voice.SpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.SileroVad
+import com.chrishonson.gemmavoice.voice.SilentEarcons
 import com.chrishonson.gemmavoice.voice.VoiceConfig
 import com.chrishonson.gemmavoice.voice.startingAssistantName
 import java.io.File
@@ -80,6 +83,8 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
     val stt = ParakeetSpeechToText(application)
     val replyVolume = ReplyVolume(application, callAudio)
     val audioStream = AndroidAudioStream(callAudio = callAudio, onStarted = replyVolume::matchCallToMedia)
+    private val earconPlayer = if (appConfig.earcons) AndroidEarconPlayer(callAudio) else null
+    val earcons: EarconPlayer = earconPlayer ?: SilentEarcons
     val notes: NotesRepository =
         EncryptedFileNotesRepository(File(application.filesDir, "notes.bin"), KeystoreVaultCipher())
     // Loaded with Gemma, off the main thread; AppConfig.intentRouter = false keeps save_note on every turn.
@@ -104,6 +109,7 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
         vad.close()
         stt.close()
         intentRouter?.close()
+        earconPlayer?.release()
     }
 
     companion object {

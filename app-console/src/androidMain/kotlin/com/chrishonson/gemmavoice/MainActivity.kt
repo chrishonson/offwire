@@ -11,7 +11,7 @@ import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatStore
 import com.chrishonson.gemmavoice.voice.ActivityMicPermission
 
-private val APP_CONFIG = AppConfig(clonedVoice = true, renameAssistant = false)
+private val APP_CONFIG = AppConfig(clonedVoice = true, renameAssistant = false, earcons = true)
 
 class MainActivity : ComponentActivity() {
     private val voice: VoiceResources by viewModels { VoiceResources.factory(application, APP_CONFIG) }
@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 appConfig = APP_CONFIG,
                 networkActivity = voice.networkActivity,
                 resourceMonitor = voice.resourceMonitor,
+                earcons = voice.earcons,
                 appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
                 onListeningChanged = { active ->
                     listening = active

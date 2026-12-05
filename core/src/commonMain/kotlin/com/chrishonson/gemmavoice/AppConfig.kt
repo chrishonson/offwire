@@ -13,5 +13,7 @@ data class AppConfig(
      * replies: chat turns get no tool schemas, save requests get save_note alone. Off, every turn offers save_note,
      * as before.
      */
-    val intentRouter: Boolean = true
+    val intentRouter: Boolean = true,
+    /** In live voice, play a short tone when the wake word alone is heard and another when a question ends. */
+    val earcons: Boolean = false
 )
