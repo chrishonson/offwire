@@ -5,7 +5,10 @@ import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceSample
 import com.chrishonson.gemmavoice.resource.ResourceSampler
+import com.chrishonson.gemmavoice.voice.Earcon
+import com.chrishonson.gemmavoice.voice.EarconPlayer
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
+import com.chrishonson.gemmavoice.voice.SilentEarcons
 import com.chrishonson.gemmavoice.voice.FakeVad
 import com.chrishonson.gemmavoice.voice.SpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.VoiceActivityDetector
@@ -65,7 +68,8 @@ class LiveVoiceStoreTest {
         settings: InMemorySettingsStore = InMemorySettingsStore(),
         resourceMonitor: ResourceSampler = FakeResourceSampler(),
         resourceDispatcher: CoroutineDispatcher = testDispatcher,
-        autoListen: Boolean = false
+        autoListen: Boolean = false,
+        earcons: EarconPlayer = SilentEarcons
     ): ChatStore = ChatStore(
         engine = engine,
         repo = FakeModelRepository(downloaded = true),
@@ -80,7 +84,8 @@ class LiveVoiceStoreTest {
         resourceMonitor = resourceMonitor,
         resourceDispatcher = resourceDispatcher,
         autoListen = autoListen,
-        networkActivity = NetworkActivity(now = { 0L })
+        networkActivity = NetworkActivity(now = { 0L }),
+        earcons = earcons
     )
 
     private fun FakeAudioStream.pushUtterance(speechMs: Int = 400, silenceMs: Int = 700) {
@@ -882,6 +887,145 @@ class LiveVoiceStoreTest {
         audioStream.push(audioStream.tone(ms = 640, amplitude = 0.2))
         advanceUntilIdle()
 
+        assertEquals(LivePhase.LISTENING, store.state.value.livePhase)
+        assertEquals(1, engine.cancelCount)
+
+        store.dispatch(ChatIntent.ExitLiveMode)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun wakeWordAlonePlaysTheWakeEarconAndTheQuestionPlaysTheEndOfSpeechEarcon() = runTest {
+        val engine = FakeLlmEngine().apply { chunks = listOf("It is noon.") }
+        val audioStream = FakeAudioStream()
+        val synthesizer = FakeSpeechSynthesizer()
+        val earcons = FakeEarcons()
+        val stt = FakeSpeechToText(listOf("Computer", "what time is it"))
+        val store = createStore(
+            engine = engine,
+            audioStream = audioStream,
+            synthesizer = synthesizer,
+            stt = stt,
+            earcons = earcons
+        )
+        startLive(store, this)
+        store.dispatch(ChatIntent.ToggleWakeWord)
+
+        audioStream.pushUtterance()
+        advanceUntilIdle()
+        assertEquals(listOf(Earcon.WAKE), earcons.played)
+
+        audioStream.pushUtterance()
+        advanceUntilIdle()
+        assertEquals(listOf(Earcon.WAKE, Earcon.END_OF_SPEECH), earcons.played)
+        assertEquals("what time is it", textOf(engine.prompts.single()))
+
+        store.dispatch(ChatIntent.ExitLiveMode)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun overheardSpeechPlaysNoEarcon() = runTest {
+        val audioStream = FakeAudioStream()
+        val earcons = FakeEarcons()
+        val stt = FakeSpeechToText().apply { defaultTranscript = "what should we have for dinner" }
+        val store = createStore(audioStream = audioStream, stt = stt, earcons = earcons)
+        startLive(store, this)
+        store.dispatch(ChatIntent.ToggleWakeWord)
+
+        audioStream.pushUtterance()
+        advanceUntilIdle()
+
+        assertTrue(earcons.played.isEmpty())
+
+        store.dispatch(ChatIntent.ExitLiveMode)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun nameAndQuestionInOneBreathPlayOnlyTheEndOfSpeechEarcon() = runTest {
+        val engine = FakeLlmEngine().apply { chunks = listOf("Once upon a time.") }
+        val audioStream = FakeAudioStream()
+        val earcons = FakeEarcons()
+        val stt = FakeSpeechToText(listOf("Computer tell me a story"))
+        val store = createStore(engine = engine, audioStream = audioStream, stt = stt, earcons = earcons)
+        startLive(store, this)
+        store.dispatch(ChatIntent.ToggleWakeWord)
+
+        audioStream.pushUtterance()
+        advanceUntilIdle()
+
+        assertEquals(listOf(Earcon.END_OF_SPEECH), earcons.played)
+
+        store.dispatch(ChatIntent.ExitLiveMode)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun wakeEarconIsSkippedWhenTheQuestionStartedDuringTranscription() = runTest {
+        val engine = FakeLlmEngine().apply { chunks = listOf("It is noon.") }
+        val audioStream = FakeAudioStream()
+        val synthesizer = FakeSpeechSynthesizer()
+        val earcons = FakeEarcons()
+        val stt = FakeSpeechToText(listOf("Computer", "what time is it")).apply { delayMs = 1_500L }
+        val store = createStore(
+            engine = engine,
+            audioStream = audioStream,
+            synthesizer = synthesizer,
+            stt = stt,
+            earcons = earcons
+        )
+        startLive(store, this)
+        store.dispatch(ChatIntent.ToggleWakeWord)
+
+        audioStream.pushUtterance()
+        audioStream.pushUtterance()
+        advanceTimeBy(1_600L)
+        runCurrent()
+        synthesizer.finishSpeaking()
+        advanceUntilIdle()
+
+        assertEquals(1, engine.prompts.size)
+        assertEquals(listOf(Earcon.END_OF_SPEECH), earcons.played)
+
+        store.dispatch(ChatIntent.ExitLiveMode)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun theEndOfSpeechEarconAndItsTailCannotBargeIn() = runTest {
+        val config = VoiceConfig(earconTailMs = 1_000)
+        val engine = FakeLlmEngine().apply {
+            chunks = listOf("Speaking a long sentence.")
+            holdAfterChunks = true
+        }
+        val audioStream = FakeAudioStream(config)
+        val earcons = FakeEarcons(durationMs = 100)
+        val stt = FakeSpeechToText(listOf("tell me a story"))
+        val store = createStore(
+            engine = engine,
+            audioStream = audioStream,
+            stt = stt,
+            config = config,
+            earcons = earcons
+        )
+        startLive(store, this)
+
+        audioStream.pushUtterance()
+        advanceUntilIdle()
+        assertEquals(listOf(Earcon.END_OF_SPEECH), earcons.played)
+        assertEquals(LivePhase.SPEAKING, store.state.value.livePhase)
+
+        // Inside the earcon's 1.1 s mute: as loud and long as speech that barges in elsewhere, and ignored.
+        audioStream.push(audioStream.tone(ms = 640, amplitude = 0.2))
+        advanceUntilIdle()
+        assertEquals(LivePhase.SPEAKING, store.state.value.livePhase)
+        assertEquals(0, engine.cancelCount)
+
+        // Once the mute has run out, the same speech barges in.
+        audioStream.push(audioStream.silence(ms = 600))
+        audioStream.push(audioStream.tone(ms = 640, amplitude = 0.2))
+        advanceUntilIdle()
         assertEquals(LivePhase.LISTENING, store.state.value.livePhase)
         assertEquals(1, engine.cancelCount)
 

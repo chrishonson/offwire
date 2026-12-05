@@ -21,6 +21,9 @@ data class VoiceConfig(
     // for echoTailMs after, so the reply is never heard as a user turn. A tap still interrupts.
     val ignoreMicWhileSpeaking: Boolean = false,
     val echoTailMs: Int = DEFAULT_ECHO_TAIL_MS,
+    // The end-of-speech earcon plays while the mic still listens for barge-in, so the mic is ignored for the tone
+    // and this much after it: output latency plus the room's echo of it.
+    val earconTailMs: Int = DEFAULT_EARCON_TAIL_MS,
     val firstMinChars: Int = DEFAULT_FIRST_MIN_CHARS,
     val firstMaxChars: Int = DEFAULT_FIRST_MAX_CHARS,
     val laterMinChars: Int = DEFAULT_LATER_MIN_CHARS,
@@ -57,6 +60,7 @@ data class VoiceConfig(
         const val DEFAULT_BARGE_IN_MIN_SPEECH_MS = 200
         const val DEFAULT_MERGE_MS = 600
         const val DEFAULT_ECHO_TAIL_MS = 300
+        const val DEFAULT_EARCON_TAIL_MS = 150
         const val DEFAULT_MAX_MERGE_MS = 10_000
         const val DEFAULT_FIRST_MIN_CHARS = 12
         const val DEFAULT_FIRST_MAX_CHARS = 100
