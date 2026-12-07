@@ -19,9 +19,13 @@ R2 and R3 equal v0.5.0 on every row for both Gemma models. The release APK is 10
   weights out of the fine-tuned ONNX (`finetune_router.bert_from_onnx`, now accepting its own export's `model.`
   prefix; rebuilt encoder within 1.4e-7 of the ONNX vectors). The export is not byte-for-byte repeatable.
 - **Truncation.** The Android EmbeddingEngine API has no input-overflow option and fails on more than 128 tokens
-  (Python's TRUNCATE is not reachable). `WordPieceTokenizer.truncate` cuts a long message to its first 126 word pieces
-  and writes them back as text. On the 78 R5 messages over 128 tokens, that text gives the engine's own TRUNCATE
-  vector (cosine at least 0.9999995), and `RouterParityTest` holds the Kotlin cut to Python's on all 78.
+  (Python's TRUNCATE is not reachable). `WordPieceTokenizer.truncate` keeps the words that make up a long message's
+  first 126 word pieces, as normalized text: whole words as they are, a word cut partway as its kept pieces. A word
+  with no piece stays that word, so it is one [UNK] again; it is never written as the text "[UNK]" (review round 1).
+  On the 78 R5 messages over 128 tokens and two tokenizer edge cases, one with 18 [UNK] words in the part kept, the
+  engine accepts the cut text without TRUNCATE and returns its own TRUNCATE vector (cosine at least 0.9999996).
+  `RouterParityTest` holds the Kotlin cut to Python's on all of them, and `WordPieceTokenizerTest`
+  (`truncateKeepsAWordWithNoPieceSoItStaysOneToken`) checks that the cut text is still within the limit.
 - **VAD context.** The #14 write-up said sherpa-onnx keeps Silero v5's 64-sample context inside. It does not:
   `SileroVadModel::RunV5` runs exactly the samples it is given and keeps only the model state, and its own detector
   passes 576 samples. Passing 512 gave about 0.0005 on every frame, speech included. `SileroVad` keeps the context
@@ -44,7 +48,8 @@ R1 and R5: `router_heldout.py --split test [--file eval/router/long.jsonl]` (r1-
 | R5 save_note on a no-tool message (of 64) | 6 | 4 |
 
 The app's own router gives the same labels on the emulator (`RouterVadBenchmarkTest`, bench-emulator-*.log):
-R1 284/304 before and after, R5 91/105 before and 92/105 after, 0/41 requests with no tool in both.
+R1 284/304 before and after, R5 91/105 before and 92/105 after, 0/41 requests with no tool in both. After the
+truncation fix (bench-emulator-after-truncate-fix.log): R1 284/304, R5 92/105, 0/41. Python R5 is 92/105, 0/41 too.
 
 R2 and R3: `router_eval.py --setups embed_mlp --runs 3 [--fixture eval/fixtures/tool-eval-holdout.json]`, tag
 `lean-runtime-int8`, against `eval/releases/v0.5.0` (fixtures, prompts and Gemma files unchanged since).
@@ -94,9 +99,25 @@ On emulator-5554 (Pixel 3a AVD, arm64, on the Mac), not the phone:
 | Router per message, R5 median / p90 | 132.8 / 229.8 ms | 55.7 / 82.3 ms |
 | VAD per frame, median / p90 | 1.09 / 1.89 ms | 0.145 / 0.236 ms |
 
-**Pixel 9 Pro: not measured.** `adb devices` listed only emulator-5554 for the whole session. To run it, with the
+**Pixel 9 Pro: not measured.** `adb devices -l` listed only emulator-5554 for the whole session, and again at
+review round 1. To run it, with the
 phone's serial: `./gradlew :core:assembleAndroidTest` in each tree, then
 `adb -s <serial> install -r -t core/build/outputs/apk/androidTest/debug/core-debug-androidTest.apk` and
 `adb -s <serial> shell am instrument -w -e bench true -e class com.chrishonson.gemmavoice.RouterVadBenchmarkTest com.chrishonson.gemmavoice.core.test/androidx.test.runner.AndroidJUnitRunner`,
 reading `adb -s <serial> logcat -d -s RouterVadBench`. The test package is `com.chrishonson.gemmavoice.core.test`, so
 the app and its model are not touched.
+
+## Gates
+
+Run on the final code (the truncation fix), `python3 scripts/run-gate.py <gate>`. The script prints no summary of
+its own, so these are Gradle's and Xcode's last lines and the exit code.
+
+| Gate | Command | Result |
+|---|---|---|
+| quality | `python3 scripts/run-gate.py quality` (detekt, assembleDebug, testDebugUnitTest, koverVerify) | each step `BUILD SUCCESSFUL`, exit 0 |
+| device | `ANDROID_SERIAL=emulator-5554 python3 scripts/run-gate.py device` | `Finished 289 tests` (core), `Finished 69 tests` and `Finished 70 tests` (the two apps) on Pixel_3a_API_34_extension_level_7_arm64-v8a(AVD) - 14, `BUILD SUCCESSFUL in 2m 56s`, exit 0 |
+| ios | `python3 scripts/run-gate.py ios` | Kotlin iOS compile and tests `BUILD SUCCESSFUL`, xcodebuild `** BUILD SUCCEEDED **`, exit 0 |
+
+The device run includes `PackagedModelsTest.routerLoadsItsModelAndRoutesASaveRequest` and
+`SileroVadTest.givesTheProbabilitiesOfTheOnnxRuntimeVad`. `RouterVadBenchmarkTest` is skipped there unless run with
+`-e bench true`.

@@ -23,7 +23,8 @@ import embed_router as er
 from tokenizers import Tokenizer
 
 # Tokenizer edge cases the fixtures do not cover: accents, punctuation runs, digits, emoji, CJK, a word longer
-# than WordPiece's 100-character limit, unknown pieces, and a message past the 128-token truncation.
+# than WordPiece's 100-character limit, unknown pieces, and messages past the 128-token truncation, one with
+# [UNK] words in the part kept.
 EDGE_TEXTS = [
     "Café résumé naïve: São Paulo, Zürich & Ångström!",
     "Wi-Fi password is hunter2... (don't tell!) $5.99 @ 7:30pm #notes",
@@ -33,6 +34,7 @@ EDGE_TEXTS = [
     "supercalifragilisticexpialidocious antidisestablishmentarianism",
     "  Hey   computer,\tremember\nthe   spacing ",
     " ".join(["remember the milk and the eggs and the bread"] * 20),
+    " ".join(["x" * 120 + " remember the milk and the eggs"] * 30),  # [UNK] words inside the first 128 tokens
     "ＦＵＬＬＷＩＤＴＨ text and ﬁ ligature",
     "",
 ]
@@ -60,18 +62,21 @@ def main(argv=None) -> None:
         return enc.ids[:1 + MAX_PIECES] + enc.ids[-1:] if len(enc.ids) > MAX_PIECES + 2 else enc.ids
 
     def truncate(text: str) -> str | None:
-        """The first MAX_PIECES pieces of a longer message written back out as text, as WordPieceTokenizer.truncate
-        does for the app's EmbeddingEngine; None when the message fits."""
-        pieces = tokenizer.encode(text, add_special_tokens=False).tokens
-        if len(pieces) <= MAX_PIECES:
-            return None
-        words = []
-        for piece in pieces[:MAX_PIECES]:
-            if piece.startswith("##"):
-                words[-1] += piece[2:]
-            else:
-                words.append(piece)
-        return " ".join(words)
+        """The words that make up a longer message's first MAX_PIECES pieces, as normalized text, as
+        WordPieceTokenizer.truncate writes them for the app's EmbeddingEngine; None when the message fits. Whole words
+        stay as they are (a word with no piece stays the word, never "[UNK]"); a word cut partway is its kept pieces."""
+        words = [w for w, _ in tokenizer.pre_tokenizer.pre_tokenize_str(tokenizer.normalizer.normalize_str(text))]
+        kept, count = [], 0
+        for word in words:
+            pieces = [t.value for t in tokenizer.model.tokenize(word)]
+            if count + len(pieces) > MAX_PIECES:
+                room = pieces[:MAX_PIECES - count]
+                if room:
+                    kept.append("".join(p.removeprefix("##") for p in room))
+                return " ".join(kept)
+            kept.append(word)
+            count += len(pieces)
+        return None
 
     cases = []
     for fixture in er.FIXTURES:

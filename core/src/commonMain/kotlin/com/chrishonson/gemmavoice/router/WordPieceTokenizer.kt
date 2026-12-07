@@ -32,25 +32,30 @@ class WordPieceTokenizer(
     fun encode(text: String): IntArray = (listOf(clsId) + pieces(text) + sepId).toIntArray()
 
     /**
-     * [text] itself when it fits in [maxTokens], else its first [maxTokens] - 2 pieces written back out as text,
-     * which tokenizes to those same pieces (WordPiece is greedy longest-match-first, so a prefix of a word's pieces
-     * spells a prefix of the word that splits the same way). For LiteRT-LM's EmbeddingEngine, which tokenizes on its
-     * own and, from Android, refuses a message longer than its model instead of truncating it as Python's does.
+     * [text] itself when it fits in [maxTokens], else the words that make up its first [maxTokens] - 2 pieces, as
+     * normalized text. For LiteRT-LM's EmbeddingEngine, which tokenizes on its own and, from Android, refuses a
+     * message longer than its model instead of truncating it as Python's does.
+     *
+     * Whole words are written as they are, so a word with no piece stays that word, one [UNK] again, never the text
+     * "[UNK]". A word cut partway is written as its kept pieces joined, which splits the same way again (WordPiece is
+     * greedy longest-match-first, so a prefix of a word's pieces spells a prefix of the word that splits the same).
+     * Normalizing twice changes nothing, so the engine gets exactly [maxTokens] - 2 pieces.
      */
     fun truncate(text: String): String {
-        val pieces = pieces(text, maxTokens - 1)
-        if (pieces.size <= maxTokens - 2) return text
-        val out = StringBuilder()
-        for (id in pieces.take(maxTokens - 2)) {
-            val token = tokens.getValue(id)
-            if (token.startsWith(CONTINUATION)) {
-                out.append(token, CONTINUATION.length, token.length)
-            } else {
-                if (out.isNotEmpty()) out.append(' ')
-                out.append(token)
+        val limit = maxTokens - 2
+        val kept = ArrayList<String>()
+        var count = 0
+        for (word in preTokenize(normalize(text))) {
+            val pieces = wordPiece(word)
+            if (count + pieces.size > limit) {
+                val room = pieces.take(limit - count)
+                if (room.isNotEmpty()) kept += room.joinToString("") { tokens.getValue(it).removePrefix(CONTINUATION) }
+                return kept.joinToString(" ")
             }
+            kept += word
+            count += pieces.size
         }
-        return out.toString()
+        return text
     }
 
     /** The word pieces of [text], without [CLS] and [SEP], cut to [limit]. */
