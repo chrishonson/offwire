@@ -1,0 +1,42 @@
+[
+  {
+    "file": "2026-12-06-router-eval-lean-runtime-int8-gemma-4-E2B-it-embed_mlp.jsonl",
+    "rows": 144,
+    "pass": 141,
+    "no_tool": 87,
+    "tool_on_no_tool": 0,
+    "save_note_on_no_tool": 0,
+    "save_cases": 27,
+    "save_pass": 27
+  },
+  {
+    "file": "2026-12-06-router-eval-lean-runtime-int8-gemma-4-E2B-it-tool-eval-holdout-embed_mlp.jsonl",
+    "rows": 72,
+    "pass": 69,
+    "no_tool": 30,
+    "tool_on_no_tool": 0,
+    "save_note_on_no_tool": 0,
+    "save_cases": 21,
+    "save_pass": 21
+  },
+  {
+    "file": "2026-12-06-router-eval-lean-runtime-int8-gemma-4-E4B-it-embed_mlp.jsonl",
+    "rows": 144,
+    "pass": 139,
+    "no_tool": 87,
+    "tool_on_no_tool": 0,
+    "save_note_on_no_tool": 0,
+    "save_cases": 27,
+    "save_pass": 27
+  },
+  {
+    "file": "2026-12-06-router-eval-lean-runtime-int8-gemma-4-E4B-it-tool-eval-holdout-embed_mlp.jsonl",
+    "rows": 72,
+    "pass": 71,
+    "no_tool": 30,
+    "tool_on_no_tool": 0,
+    "save_note_on_no_tool": 0,
+    "save_cases": 21,
+    "save_pass": 20
+  }
+]
