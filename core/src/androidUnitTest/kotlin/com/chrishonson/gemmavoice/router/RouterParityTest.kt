@@ -15,17 +15,17 @@ import kotlin.test.assertTrue
 
 /**
  * Holds the Kotlin router to the Python one (scripts/eval/embed_router.py), case by case, on every message in both
- * eval fixtures, the training sentences and the held-out set: eval/router/parity-all-MiniLM-L6-v2-router-mlp.json,
- * written by scripts/eval/export_router_parity.py. The ONNX model itself is not run here (no JVM ONNX Runtime in
- * unit tests); this checks the tokenizer and the split into pieces exactly, and the scoring from Python's own
- * embeddings.
+ * eval fixtures, the training sentences, the held-out set and the long messages:
+ * eval/router/parity-all-MiniLM-L6-v2-router-int8-mlp.json, written by scripts/eval/export_router_parity.py. The
+ * model itself is not run here (LiteRT-LM has no JVM build for unit tests); this checks the tokenizer, the cut to 128
+ * tokens and the split into pieces exactly, and the scoring from Python's own embeddings.
  */
 class RouterParityTest {
     private val root = generateSequence(File(".").canonicalFile) { it.parentFile }
         .first { File(it, "THIRD_PARTY_NOTICES.md").exists() }
     private val assets = File(root, "core/src/androidMain/assets")
     private val parity = Json.parseToJsonElement(
-        File(root, "eval/router/parity-all-MiniLM-L6-v2-router-mlp.json").readText()
+        File(root, "eval/router/parity-all-MiniLM-L6-v2-router-int8-mlp.json").readText()
     ).jsonObject
     private val cases = parity.getValue("cases").jsonArray.map { it.jsonObject }
     private val vocab = parseVocab(File(assets, ROUTER_VOCAB_ASSET).readText())
@@ -39,10 +39,11 @@ class RouterParityTest {
     @Test
     fun theAppShipsTheFittedConfigAndModel() {
         assertEquals(
-            File(root, "eval/router/embed-all-MiniLM-L6-v2-router-mlp.json").readText(),
+            File(root, "eval/router/embed-all-MiniLM-L6-v2-router-int8-mlp.json").readText(),
             File(assets, ROUTER_CONFIG_ASSET).readText()
         )
-        assertEquals("all-MiniLM-L6-v2-router", config.model)
+        assertEquals("all-MiniLM-L6-v2-router-int8", config.model)
+        assertEquals(config.model, parity.str("model"))
         assertEquals(parity.getValue("head_words").jsonPrimitive.int, config.headWords)
         assertEquals(parity.getValue("split").jsonPrimitive.content.toBoolean(), config.split)
         assertEquals(30522, vocab.size)
@@ -73,7 +74,21 @@ class RouterParityTest {
     fun tokenizesTheEdgeCasesLikePython() {
         for (edge in parity.getValue("tokenizer_edges").jsonArray.map { it.jsonObject }) {
             assertEquals(edge.ints("ids"), tokenizer.encode(edge.str("text")).toList(), edge.str("text"))
+            val cut = edge["truncated"]?.jsonPrimitive?.content ?: edge.str("text")
+            assertEquals(cut, tokenizer.truncate(edge.str("text")), edge.str("text"))
         }
+    }
+
+    @Test
+    fun cutsLongMessagesTo128TokensLikePython() {
+        var cutCases = 0
+        for (case in cases) {
+            val normalized = case.str("normalized")
+            val cut = case["truncated"]?.jsonPrimitive?.content
+            if (cut != null) cutCases++
+            assertEquals(cut ?: normalized, tokenizer.truncate(normalized), case.str("id"))
+        }
+        assertTrue(cutCases >= 70)
     }
 
     @Test

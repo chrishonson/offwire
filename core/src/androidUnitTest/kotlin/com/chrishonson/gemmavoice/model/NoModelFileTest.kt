@@ -1,8 +1,13 @@
 package com.chrishonson.gemmavoice.model
 
+import com.chrishonson.gemmavoice.router.ROUTER_MODEL_ASSET
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+
+/** The router's encoder (25 MB, card 369) is the one .litertlm the app bundles; Gemma is always downloaded. */
+private const val ROUTER_MODEL_PATH = "core/src/androidMain/assets/$ROUTER_MODEL_ASSET"
+private const val ROUTER_MODEL_MAX_BYTES = 50_000_000L
 
 class NoModelFileTest {
 
@@ -31,7 +36,7 @@ class NoModelFileTest {
                         continue
                     }
                     scan(file)
-                } else if (file.name.endsWith(".litertlm")) {
+                } else if (file.name.endsWith(".litertlm") && !isRouterModel(root, file)) {
                     foundFiles.add(file)
                 }
             }
@@ -54,7 +59,7 @@ class NoModelFileTest {
             for (file in children) {
                 if (file.isDirectory) {
                     scan(file)
-                } else if (file.name.endsWith(".litertlm")) {
+                } else if (file.name.endsWith(".litertlm") && !isRouterModel(root, file)) {
                     val path = file.canonicalPath
                     if (path.contains("/assets/") || path.contains("/resources/")) {
                         foundFiles.add(file)
@@ -69,6 +74,17 @@ class NoModelFileTest {
             "No *.litertlm files should exist under any assets or resources directory. Found: $foundFiles"
         )
     }
+
+    @Test
+    fun theRouterModelIsSmall() {
+        val router = File(findRepoRoot(), ROUTER_MODEL_PATH)
+        assertTrue(router.isFile && router.length() < ROUTER_MODEL_MAX_BYTES, "$router: ${router.length()} bytes")
+    }
+
+    /** The router asset where the app keeps it, or as the build merges it into an assets folder. */
+    private fun isRouterModel(root: File, file: File): Boolean =
+        file.canonicalFile == File(root, ROUTER_MODEL_PATH).canonicalFile ||
+            file.invariantSeparatorsPath.let { "/assets/" in it && it.endsWith("/$ROUTER_MODEL_ASSET") }
 
     @Test
     fun gemmaModelUrlPointsToHuggingFace() {

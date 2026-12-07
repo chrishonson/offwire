@@ -26,17 +26,41 @@ class WordPieceTokenizer(
     private val clsId = checkNotNull(vocab[CLS]) { "vocab has no $CLS" }
     private val sepId = checkNotNull(vocab[SEP]) { "vocab has no $SEP" }
     private val unkId = checkNotNull(vocab[UNK]) { "vocab has no $UNK" }
+    private val tokens: Map<Int, String> by lazy { vocab.entries.associate { it.value to it.key } }
 
     /** Token ids with [CLS] first and [SEP] last, cut to [maxTokens] in all. */
-    fun encode(text: String): IntArray {
+    fun encode(text: String): IntArray = (listOf(clsId) + pieces(text) + sepId).toIntArray()
+
+    /**
+     * [text] itself when it fits in [maxTokens], else its first [maxTokens] - 2 pieces written back out as text,
+     * which tokenizes to those same pieces (WordPiece is greedy longest-match-first, so a prefix of a word's pieces
+     * spells a prefix of the word that splits the same way). For LiteRT-LM's EmbeddingEngine, which tokenizes on its
+     * own and, from Android, refuses a message longer than its model instead of truncating it as Python's does.
+     */
+    fun truncate(text: String): String {
+        val pieces = pieces(text, maxTokens - 1)
+        if (pieces.size <= maxTokens - 2) return text
+        val out = StringBuilder()
+        for (id in pieces.take(maxTokens - 2)) {
+            val token = tokens.getValue(id)
+            if (token.startsWith(CONTINUATION)) {
+                out.append(token, CONTINUATION.length, token.length)
+            } else {
+                if (out.isNotEmpty()) out.append(' ')
+                out.append(token)
+            }
+        }
+        return out.toString()
+    }
+
+    /** The word pieces of [text], without [CLS] and [SEP], cut to [limit]. */
+    private fun pieces(text: String, limit: Int = maxTokens - 2): List<Int> {
         val ids = ArrayList<Int>()
-        ids += clsId
         for (word in preTokenize(normalize(text))) {
             ids += wordPiece(word)
-            if (ids.size >= maxTokens - 1) break
+            if (ids.size >= limit) break
         }
-        val body = ids.take(maxTokens - 1)
-        return (body + sepId).toIntArray()
+        return ids.take(limit)
     }
 
     /** BertNormalizer: clean text, space out CJK characters, strip accents, lowercase. */

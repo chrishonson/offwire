@@ -36,7 +36,7 @@ Version numbers: PATCH for fixes that leave the AI architecture alone. MINOR whe
 
 Google Play takes an app bundle, not an APK. `./gradlew :app-classic:bundleRelease` writes `app-classic/build/outputs/bundle/release/app-classic-release.aab`, signed like the release APK.
 
-Play caps an app's base module at 200 MB, and the Parakeet and MiniLM models are 183 MB. A bundle build leaves `assets/parakeet` and `assets/router` out of the base module and ships them in the install-time asset pack `:model-pack`. Play installs the pack with the app, and the app opens the files through `AssetManager` at the same paths. APK builds are unchanged and keep the models in the app's own assets. The files stay in `core/src/androidMain/assets`, and `model-pack/src/main/assets` holds symlinks to them.
+Play caps an app's base module at 200 MB, and the Parakeet and MiniLM models are 162 MB. A bundle build leaves `assets/parakeet` and `assets/router` out of the base module and ships them in the install-time asset pack `:model-pack`. Play installs the pack with the app, and the app opens the files through `AssetManager` at the same paths. APK builds are unchanged and keep the models in the app's own assets. The files stay in `core/src/androidMain/assets`, and `model-pack/src/main/assets` holds symlinks to them.
 
 To check a bundle on a device, install it the way Play does and run `PackagedModelsTest` against it. Use `bundleDebug` on the emulator, which already holds debug-signed installs:
 
@@ -96,7 +96,7 @@ Four suites live in `scripts/eval`. Three are release evals. One is research.
 
 Add `--app-tools` to R2, R3 and B1 to score Gemma with the tools the Android app gives it today. The app has only save_note: a turn the router sends to ACTION gets the chat prompt with no tools, and SAVE+ACTION gets save_note alone (`turnToolsFor` in `router/TurnRouting.kt`). The flag also skips cases that expect do_action. Without it, ACTION turns get do_action, a prompt the app never uses.
 
-`scripts/release-evals.sh <tag>` runs R1 to R6 and copies the results into `eval/releases/<tag>/`. It took about 55 minutes on the Mac before R6, which adds roughly 25 more. It needs the Gemma files in `~/models/gemma4` and the router models from `scripts/fetch-router-model.sh` (the shipped fine-tuned MiniLM in `~/models/all-MiniLM-L6-v2-router`, the stock one in `~/models/all-MiniLM-L6-v2/onnx`).
+`scripts/release-evals.sh <tag>` runs R1 to R6 and copies the results into `eval/releases/<tag>/`. It took about 55 minutes on the Mac before R6, which adds roughly 25 more. It needs the Gemma files in `~/models/gemma4` and the router models from `scripts/fetch-router-model.sh` (the fine-tuned MiniLM in `~/models/all-MiniLM-L6-v2-router`, both the fp32 `model.onnx` and the int8 `all-MiniLM-L6-v2-router-int8.litertlm` the app ships, which the router evals load by default; the stock one in `~/models/all-MiniLM-L6-v2/onnx`).
 
 The evals run the Python LiteRT-LM build on the Mac with the same prompts and router numbers as the app. `RouterParityTest` holds the app's router to the Python one. They do not measure the phone's speed, speech recognition, speech output or the thinking switch. The acceptance checks cover those.
 

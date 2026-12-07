@@ -1,16 +1,16 @@
 """Writes what the Python embedding router does on every known message, for the app's Kotlin port to match.
 
-The app runs the same router (core/.../router/) on the phone: the same WordPiece tokenizer, the same MiniLM ONNX
-model, the same "whole message averaged with its first words" embedding, the same split into sentences and
+The app runs the same router (core/.../router/) on the phone: the same WordPiece tokenizer, the same MiniLM model, the same "whole message averaged with its first words" embedding, the same split into sentences and
 clauses, and the same fitted linear layer and thresholds. Its JVM tests read this file and check, case by case:
   - the normalized text, head words and pieces (segments) of every message
   - token ids for the whole message and for its head words (the tokenizer port, exactly)
   - the route intents and margins, given this file's embeddings of the message and its pieces (the scoring port)
-Cases: both eval fixtures, every training sentence and every held-out sentence. Vectors are written only for the
+Cases: both eval fixtures, every training sentence, every held-out sentence and every long message (R5), whose
+truncated text checks the app's cut to 128 tokens. Vectors are written only for the
 fixture cases and the first held-out sentences that split, to keep the file small.
 
 Usage (from scripts/eval, with onnxruntime, tokenizers and numpy installed):
-  python export_router_parity.py [--model-dir DIR] [--model-file model.onnx] [--scorer mlp]
+  python export_router_parity.py [--model-dir DIR] [--model-file all-MiniLM-L6-v2-router-int8.litertlm] [--scorer mlp]
 writes eval/router/parity-<model>-<scorer>.json
 """
 import argparse
@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 import embed_router as er
+from tokenizers import Tokenizer
 
 # Tokenizer edge cases the fixtures do not cover: accents, punctuation runs, digits, emoji, CJK, a word longer
 # than WordPiece's 100-character limit, unknown pieces, and a message past the 128-token truncation.
@@ -36,23 +37,41 @@ EDGE_TEXTS = [
     "",
 ]
 HELDOUT_VECTORS = 40
+MAX_PIECES = 126  # 128 tokens with [CLS] and [SEP]
 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model-dir", default=str(er.DEFAULT_MODEL_DIR))
-    parser.add_argument("--model-file", default="model.onnx")
+    parser.add_argument("--model-file", default=er.APP_MODEL_FILE)
     parser.add_argument("--scorer", default=er.APP_SCORER, choices=["linear", "mlp"])
     args = parser.parse_args(argv)
 
-    encoder = er.OnnxEncoder(Path(args.model_dir).expanduser(), args.model_file)
-    router = er.load_router(Path(args.model_dir).expanduser(), args.model_file, args.scorer, er.CachedEncoder(encoder))
-    tokenizer = encoder.tokenizer
+    model_dir = Path(args.model_dir).expanduser()
+    encoder = er.make_encoder(model_dir, args.model_file)
+    router = er.load_router(model_dir, args.model_file, args.scorer, er.CachedEncoder(encoder))
+    tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
+    tokenizer.no_padding()
+    tokenizer.no_truncation()
 
     def ids(text: str) -> list[int]:
-        """Without the padding tokenizer.json adds; the encoder masks padding out, and the app sends none."""
+        """[CLS], the first MAX_PIECES pieces and [SEP], as the app's tokenizer cuts a message."""
         enc = tokenizer.encode(text)
-        return [i for i, m in zip(enc.ids, enc.attention_mask) if m]
+        return enc.ids[:1 + MAX_PIECES] + enc.ids[-1:] if len(enc.ids) > MAX_PIECES + 2 else enc.ids
+
+    def truncate(text: str) -> str | None:
+        """The first MAX_PIECES pieces of a longer message written back out as text, as WordPieceTokenizer.truncate
+        does for the app's EmbeddingEngine; None when the message fits."""
+        pieces = tokenizer.encode(text, add_special_tokens=False).tokens
+        if len(pieces) <= MAX_PIECES:
+            return None
+        words = []
+        for piece in pieces[:MAX_PIECES]:
+            if piece.startswith("##"):
+                words[-1] += piece[2:]
+            else:
+                words.append(piece)
+        return " ".join(words)
 
     cases = []
     for fixture in er.FIXTURES:
@@ -64,6 +83,8 @@ def main(argv=None) -> None:
     split_rows = [row["id"] for row in heldout if er.segments(row["text"])][:HELDOUT_VECTORS]
     cases += [{"source": "heldout.jsonl", "id": row["id"], "text": row["text"], "vector": row["id"] in split_rows}
               for row in heldout]
+    long = [json.loads(line) for line in (er.ROUTER_DIR / "long.jsonl").read_text().splitlines() if line.strip()]
+    cases += [{"source": "long.jsonl", "id": row["id"], "text": row["text"], "vector": False} for row in long]
 
     out = []
     for case in cases:
@@ -77,12 +98,14 @@ def main(argv=None) -> None:
         row = {"source": case["source"], "id": case["id"], "text": text, "normalized": normalized, "head": head,
                "segments": pieces, "ids": ids(normalized), "head_ids": ids(head),
                "margins": {r: round(float(m[0]), 6) for r, m in margins.items()}, "intent": d.intent}
+        if cut := truncate(normalized):
+            row["truncated"] = cut
         if case["vector"]:
             row["vector"] = [round(float(v), 7) for v in vector[0]]
             vectors = router.embed(pieces) if pieces else []
             row["segment_vectors"] = [[round(float(v), 7) for v in vec] for vec in vectors]
         out.append(row)
-    edges = [{"text": t, "ids": ids(t)} for t in EDGE_TEXTS]
+    edges = [{"text": t, "ids": ids(t), **({"truncated": cut} if (cut := truncate(t)) else {})} for t in EDGE_TEXTS]
 
     path = er.ROUTER_DIR / f"parity-{encoder.name}-{args.scorer}.json"
     data = {"_comment": "Written by scripts/eval/export_router_parity.py; read by the app's router tests.",

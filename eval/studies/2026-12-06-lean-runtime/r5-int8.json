@@ -1,0 +1,143 @@
+{
+  "embed_mlp": {
+    "n": 105,
+    "right": 92,
+    "right_95": [
+      85,
+      98
+    ],
+    "over_call": 8,
+    "no_call_n": 64,
+    "over_call_95": [
+      3,
+      14
+    ],
+    "save_on_none": 4,
+    "missed": 0,
+    "call_n": 41,
+    "missed_95": [
+      0,
+      0
+    ],
+    "missed_save": 0,
+    "save_n": 34,
+    "missed_save_95": [
+      0,
+      0
+    ],
+    "by": {
+      "kind": {
+        "action-calendar": [
+          2,
+          2
+        ],
+        "action-email": [
+          2,
+          4
+        ],
+        "action-nav": [
+          1,
+          1
+        ],
+        "brainstorm": [
+          7,
+          7
+        ],
+        "chat": [
+          7,
+          9
+        ],
+        "knowledge": [
+          10,
+          10
+        ],
+        "memory-talk": [
+          8,
+          9
+        ],
+        "multi": [
+          11,
+          12
+        ],
+        "recall": [
+          6,
+          6
+        ],
+        "save-end": [
+          5,
+          5
+        ],
+        "save-indirect": [
+          6,
+          6
+        ],
+        "save-middle": [
+          4,
+          6
+        ],
+        "save-start": [
+          5,
+          5
+        ],
+        "story": [
+          7,
+          7
+        ],
+        "unsupported": [
+          5,
+          10
+        ],
+        "vent": [
+          6,
+          6
+        ]
+      },
+      "style": {
+        "clean": [
+          45,
+          50
+        ],
+        "ramble": [
+          15,
+          18
+        ],
+        "stt": [
+          32,
+          37
+        ]
+      },
+      "intent": {
+        "ACTION": [
+          5,
+          7
+        ],
+        "NONE": [
+          56,
+          64
+        ],
+        "SAVE": [
+          20,
+          22
+        ],
+        "SAVE+ACTION": [
+          11,
+          12
+        ]
+      },
+      "words": {
+        "120+": [
+          22,
+          24
+        ],
+        "45-79": [
+          42,
+          46
+        ],
+        "80-119": [
+          28,
+          35
+        ]
+      }
+    }
+  }
+}

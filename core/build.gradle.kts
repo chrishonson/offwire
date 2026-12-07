@@ -26,7 +26,6 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             api(libs.litertlm.android)
-            implementation(libs.onnxruntime)
             api(mapOf("name" to "sherpa-onnx-static-link-onnxruntime-2.0.1", "ext" to "aar"))
             implementation(libs.commons.compress)
             implementation(libs.androidx.activity)
@@ -65,13 +64,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-    packaging {
-        jniLibs {
-            // The instrumented test APK merges the sherpa-onnx AAR with onnxruntime-android, and only their x86
-            // emulator builds both ship libonnxruntime.so; arm64 has none.
-            pickFirsts += "lib/x86/libonnxruntime.so"
-        }
     }
 }
 

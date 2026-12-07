@@ -12,6 +12,23 @@ class WordPieceTokenizerTest {
     private val tokenizer = WordPieceTokenizer(vocab, decompose = { it }, maxTokens = 8)
 
     @Test
+    fun truncateLeavesAMessageThatFitsAsItIs() {
+        assertEquals("Remember THE gate, code!", tokenizer.truncate("Remember THE gate, code!"))
+    }
+
+    @Test
+    fun truncateWritesTheFirstPiecesBackOutAsText() {
+        // 8 tokens leave 6 pieces: remember un ##aff ##able , zebra([UNK]) | the
+        assertEquals("remember unaffable , [UNK]", tokenizer.truncate("Remember unaffable, zebra! the gate"))
+        // A cut inside a word keeps the pieces before it, joined.
+        assertEquals("the the the the unaff", tokenizer.truncate("the the the the unaffable"))
+        assertContentEquals(
+            tokenizer.encode("the the the the unaffable"),
+            tokenizer.encode(tokenizer.truncate("the the the the unaffable"))
+        )
+    }
+
+    @Test
     fun vocabIdsAreLineNumbers() {
         assertEquals(4, vocab["remember"])
         assertEquals(15, vocab["東"])
