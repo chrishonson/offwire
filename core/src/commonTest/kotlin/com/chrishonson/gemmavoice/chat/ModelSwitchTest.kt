@@ -208,8 +208,11 @@ class ModelSwitchTest {
     }
 
     @Test
-    fun theDefaultCatalogOffersE2bThenE4b() {
-        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B), Models.GEMMA)
+    fun theDefaultCatalogOffersGemma4AndGatedMedGemma() {
+        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B, Models.MEDGEMMA_2_E4B), Models.GEMMA)
+        assertEquals(false, Models.GEMMA_4_E2B.gated)
+        assertEquals(false, Models.GEMMA_4_E4B.gated)
+        assertEquals(true, Models.MEDGEMMA_2_E4B.gated)
     }
 
     @Test

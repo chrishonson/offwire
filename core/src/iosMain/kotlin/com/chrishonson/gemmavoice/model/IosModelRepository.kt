@@ -70,7 +70,9 @@ class IosModelRepository(
     override fun modelPath(spec: ModelSpec): String = "$modelsDir/${spec.fileName}"
 
     override fun isDownloaded(spec: ModelSpec): Boolean =
-        !spec.isArchive && fileSize(modelPath(spec)) == spec.sizeBytes
+        !spec.isArchive && fileSize(modelPath(spec)).let { size ->
+            if (spec.sizeBytes > 0L) size == spec.sizeBytes else (size ?: 0L) > 0L
+        }
 
     override fun download(spec: ModelSpec): Flow<Long> = flow {
         if (spec.isArchive) {
@@ -80,7 +82,7 @@ class IosModelRepository(
         progress.transformWhile { update ->
             when (update) {
                 is Progress.Running -> emit(update.bytes)
-                Progress.Done -> emit(spec.sizeBytes)
+                Progress.Done -> emit(fileSize(modelPath(spec)) ?: spec.sizeBytes)
                 is Progress.Failed -> throw IllegalStateException(update.message)
             }
             update is Progress.Running
@@ -161,9 +163,10 @@ private class DownloadDelegate(
         val moved = fileManager.moveItemAtURL(temporary, toURL = NSURL.fileURLWithPath(target), error = null)
         val size = (fileManager.attributesOfItemAtPath(target, error = null)?.get(NSFileSize) as? NSNumber)
             ?.longLongValue
+        val invalidSize = if (spec.sizeBytes > 0L) size != spec.sizeBytes else (size ?: 0L) <= 0L
         return when {
             !moved -> Progress.Failed("Could not store ${spec.fileName}")
-            size != spec.sizeBytes -> {
+            invalidSize -> {
                 fileManager.removeItemAtPath(target, error = null)
                 Progress.Failed("Downloaded $size bytes of ${spec.sizeBytes} for ${spec.fileName}")
             }

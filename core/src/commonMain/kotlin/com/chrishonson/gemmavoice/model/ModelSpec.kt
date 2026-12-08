@@ -17,7 +17,8 @@ data class ModelSpec(
     val fileName: String,
     val sizeBytes: Long,
     val unpacked: List<ModelFile> = emptyList(),
-    val minRamBytes: Long = 0L
+    val minRamBytes: Long = 0L,
+    val gated: Boolean = false
 ) {
     val isArchive: Boolean
         get() = unpacked.isNotEmpty()
@@ -42,8 +43,19 @@ object Models {
         minRamBytes = 6_000_000_000L
     )
 
+    val MEDGEMMA_2_E4B = ModelSpec(
+        id = "medgemma-2-e4b-it",
+        displayName = "MedGemma 2 E4B",
+        url = "https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/" +
+            "resolve/main/medgemma-2-e4b-it.litertlm",
+        fileName = "medgemma-2-e4b-it.litertlm",
+        sizeBytes = 0L,
+        minRamBytes = 6_000_000_000L,
+        gated = true
+    )
+
     /** The language models the user can pick from; the first is the default. */
-    val GEMMA = listOf(GEMMA_4_E2B, GEMMA_4_E4B)
+    val GEMMA = listOf(GEMMA_4_E2B, GEMMA_4_E4B, MEDGEMMA_2_E4B)
 
     /** The language models a device with [totalRamBytes] can run. */
     fun languageModelsFor(totalRamBytes: Long): List<ModelSpec> = GEMMA.filter { totalRamBytes >= it.minRamBytes }

@@ -1,5 +1,6 @@
 package com.chrishonson.gemmavoice.net
 
+import com.chrishonson.gemmavoice.security.SecretToken
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
@@ -17,12 +18,16 @@ private val REDIRECT_CODES = setOf(
     308
 )
 
+internal fun isAuthorizedHuggingFaceUrl(url: URL): Boolean =
+    url.protocol.equals("https", ignoreCase = true) && isHuggingFaceHost(url.host)
+
 class NetworkResponse(
     private val connection: HttpURLConnection,
     private val request: NetworkRequest
 ) : Closeable {
     val code: Int get() = connection.responseCode
     val isPartial: Boolean get() = code == HttpURLConnection.HTTP_PARTIAL
+    val contentLength: Long get() = connection.contentLengthLong
 
     val inputStream: InputStream by lazy {
         CountingInputStream(connection.inputStream, request)
@@ -37,13 +42,21 @@ class NetworkResponse(
     }
 }
 
-class NetworkClient(private val activity: NetworkActivity) {
+class NetworkClient(
+    private val activity: NetworkActivity,
+    private val authUrlMatcher: (URL) -> Boolean = ::isAuthorizedHuggingFaceUrl
+) {
 
-    fun open(url: String, purpose: String, resumeOffset: Long = 0L): NetworkResponse {
+    fun open(
+        url: String,
+        purpose: String,
+        resumeOffset: Long = 0L,
+        bearerToken: SecretToken? = null
+    ): NetworkResponse {
         // Begun before the first connect so the indicator covers redirect hops too.
         val request = activity.begin(URL(url).host, purpose)
         return try {
-            NetworkResponse(openConnectionFollowingRedirects(url, resumeOffset), request)
+            NetworkResponse(openConnectionFollowingRedirects(url, resumeOffset, bearerToken), request)
         } catch (expected: IOException) {
             request.finish()
             throw expected
@@ -52,19 +65,13 @@ class NetworkClient(private val activity: NetworkActivity) {
 
     private fun openConnectionFollowingRedirects(
         urlString: String,
-        resumeOffset: Long
+        resumeOffset: Long,
+        bearerToken: SecretToken?
     ): HttpURLConnection {
         var currentUrl = URL(urlString)
         var redirects = 0
         while (redirects < MAX_REDIRECTS) {
-            val conn = (currentUrl.openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                if (resumeOffset > 0L) {
-                    setRequestProperty("Range", "bytes=$resumeOffset-")
-                }
-            }
+            val conn = openHopConnection(currentUrl, resumeOffset, bearerToken)
             val code = conn.responseCode
             if (code !in REDIRECT_CODES) {
                 return conn
@@ -78,6 +85,22 @@ class NetworkClient(private val activity: NetworkActivity) {
             redirects++
         }
         throw IOException("Too many redirects ($MAX_REDIRECTS)")
+    }
+
+    private fun openHopConnection(
+        url: URL,
+        resumeOffset: Long,
+        bearerToken: SecretToken?
+    ): HttpURLConnection = (url.openConnection() as HttpURLConnection).apply {
+        instanceFollowRedirects = false
+        connectTimeout = CONNECT_TIMEOUT_MS
+        readTimeout = READ_TIMEOUT_MS
+        if (resumeOffset > 0L) {
+            setRequestProperty("Range", "bytes=$resumeOffset-")
+        }
+        if (bearerToken != null && authUrlMatcher(url)) {
+            setRequestProperty("Authorization", "Bearer ${bearerToken.value()}")
+        }
     }
 }
 

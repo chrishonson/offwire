@@ -2,13 +2,16 @@ package com.chrishonson.gemmavoice.model
 
 import android.content.Context
 import com.chrishonson.gemmavoice.net.NetworkClient
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
-import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import com.chrishonson.gemmavoice.security.HfTokenStore
+import com.chrishonson.gemmavoice.security.InMemoryHfTokenStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -16,6 +19,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.HttpURLConnection
 
 private const val MODELS_DIR = "models"
 private const val BUFFER_SIZE = 64 * 1024
@@ -25,16 +29,22 @@ private const val HTTP_OK_END = 299
 
 class AndroidModelRepository internal constructor(
     private val modelsDir: File,
-    private val client: NetworkClient
+    private val client: NetworkClient,
+    private val hfTokenStore: HfTokenStore = InMemoryHfTokenStore()
 ) : ModelRepository {
-    constructor(context: Context, client: NetworkClient) : this(
+    constructor(
+        context: Context,
+        client: NetworkClient,
+        hfTokenStore: HfTokenStore = InMemoryHfTokenStore()
+    ) : this(
         File(
             (context.applicationContext ?: context).let { ctx ->
                 ctx.getExternalFilesDir(null) ?: ctx.filesDir
             },
             MODELS_DIR
         ).apply { mkdirs() },
-        client
+        client,
+        hfTokenStore
     )
 
     override fun modelPath(spec: ModelSpec): String =
@@ -46,32 +56,74 @@ class AndroidModelRepository internal constructor(
             return spec.unpacked.all { File(dir, it.name).let { f -> f.exists() && f.length() == it.sizeBytes } }
         }
         val file = modelFile(spec)
-        return file.exists() && file.length() == spec.sizeBytes
+        return if (spec.sizeBytes > 0L) {
+            file.exists() && file.length() == spec.sizeBytes
+        } else {
+            file.exists() && file.length() > 0L
+        }
     }
 
-    override fun download(spec: ModelSpec): Flow<Long> = flow {
+    override fun download(spec: ModelSpec): Flow<Long> =
+        downloadProgress(spec).map { it.bytesDownloaded }
+
+    override fun downloadProgress(spec: ModelSpec): Flow<DownloadProgress> = flow {
         val targetFile = modelFile(spec)
-        val parentDir = targetFile.parentFile
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs()
+        targetFile.parentFile?.let { parentDir ->
+            if (!parentDir.exists()) parentDir.mkdirs()
         }
-        val partFile = File(parentDir, "${spec.fileName}.part")
+        val token = if (spec.gated) {
+            hfTokenStore.load() ?: throw ModelAuthException(ModelAuthFailure.MISSING_TOKEN)
+        } else {
+            null
+        }
+        val partFile = File(targetFile.parentFile, "${spec.fileName}.part")
         val existingBytes = if (partFile.exists()) partFile.length() else 0L
-        val response = client.open(spec.url, "model download: ${spec.id}", existingBytes)
+        val response = client.open(
+            url = spec.url,
+            purpose = "model download: ${spec.id}",
+            resumeOffset = existingBytes,
+            bearerToken = token
+        )
         response.use { resp ->
-            val code = resp.code
-            if (code !in HTTP_OK_START..HTTP_OK_END) {
-                throw IOException("Download failed with HTTP $code")
-            }
+            validateResponse(spec, resp.code)
             val append = existingBytes > 0L && resp.isPartial
             val startingBytes = if (append) existingBytes else 0L
-            streamResponseToPartFile(resp.inputStream, partFile, append, startingBytes)
+            val totalBytes = resolveTotalBytes(spec, startingBytes, resp.contentLength)
+            val bytesWritten = streamResponseToPartFile(
+                input = resp.inputStream,
+                partFile = partFile,
+                append = append,
+                startingBytes = startingBytes,
+                totalBytes = totalBytes
+            )
+            if (totalBytes != null && bytesWritten != totalBytes) {
+                throw IOException("Download incomplete: received $bytesWritten of $totalBytes bytes")
+            }
         }
         finalizePartFile(partFile, targetFile)
         if (spec.isArchive) {
             unpack(targetFile, spec)
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun validateResponse(spec: ModelSpec, code: Int) {
+        val error: Throwable? = when {
+            spec.gated && code == HttpURLConnection.HTTP_UNAUTHORIZED ->
+                ModelAuthException(ModelAuthFailure.UNAUTHORIZED)
+            spec.gated && code == HttpURLConnection.HTTP_FORBIDDEN ->
+                ModelAuthException(ModelAuthFailure.FORBIDDEN)
+            code !in HTTP_OK_START..HTTP_OK_END ->
+                IOException("Download failed with HTTP $code")
+            else -> null
+        }
+        if (error != null) throw error
+    }
+
+    private fun resolveTotalBytes(spec: ModelSpec, startingBytes: Long, contentLength: Long): Long? = when {
+        contentLength >= 0L -> startingBytes + contentLength
+        spec.sizeBytes > 0L -> spec.sizeBytes
+        else -> null
+    }
 
     // Keeps only the files the spec names, flattened, and drops the archive once they are out.
     private fun unpack(archive: File, spec: ModelSpec) {
@@ -92,45 +144,45 @@ class AndroidModelRepository internal constructor(
         }
     }
 
-
     private fun modelFile(spec: ModelSpec): File = File(modelsDir, spec.fileName)
 
     private fun unpackDir(spec: ModelSpec): File = File(modelsDir, spec.id)
 
-    private suspend fun FlowCollector<Long>.streamResponseToPartFile(
+    private suspend fun FlowCollector<DownloadProgress>.streamResponseToPartFile(
         input: InputStream,
         partFile: File,
         append: Boolean,
-        startingBytes: Long
-    ) {
-        FileOutputStream(partFile, append).use { output ->
-            copyWithProgress(input, output, startingBytes)
-        }
+        startingBytes: Long,
+        totalBytes: Long?
+    ): Long = FileOutputStream(partFile, append).use { output ->
+        copyWithProgress(input, output, startingBytes, totalBytes)
     }
 
-    private suspend fun FlowCollector<Long>.copyWithProgress(
+    private suspend fun FlowCollector<DownloadProgress>.copyWithProgress(
         input: InputStream,
         output: OutputStream,
-        startingBytes: Long
-    ) {
-        var totalBytes = startingBytes
+        startingBytes: Long,
+        totalBytes: Long?
+    ): Long {
+        var totalWritten = startingBytes
         var lastEmittedBytes = startingBytes
-        emit(totalBytes)
+        emit(DownloadProgress(bytesDownloaded = totalWritten, totalBytes = totalBytes))
         val buffer = ByteArray(BUFFER_SIZE)
         var bytesRead = input.read(buffer)
         while (bytesRead >= 0) {
             output.write(buffer, 0, bytesRead)
-            totalBytes += bytesRead
-            if (totalBytes - lastEmittedBytes >= EMIT_INTERVAL_BYTES) {
-                emit(totalBytes)
-                lastEmittedBytes = totalBytes
+            totalWritten += bytesRead
+            if (totalWritten - lastEmittedBytes >= EMIT_INTERVAL_BYTES) {
+                emit(DownloadProgress(bytesDownloaded = totalWritten, totalBytes = totalBytes))
+                lastEmittedBytes = totalWritten
             }
             bytesRead = input.read(buffer)
         }
         output.flush()
-        if (totalBytes != lastEmittedBytes) {
-            emit(totalBytes)
+        if (totalWritten != lastEmittedBytes) {
+            emit(DownloadProgress(bytesDownloaded = totalWritten, totalBytes = totalBytes))
         }
+        return totalWritten
     }
 
     private fun finalizePartFile(partFile: File, targetFile: File) {

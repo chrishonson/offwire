@@ -11,6 +11,8 @@ import com.chrishonson.gemmavoice.devicecheck.DeviceCheckCompletionStore
 import com.chrishonson.gemmavoice.devicecheck.DeviceInfo
 import com.chrishonson.gemmavoice.limits.AcknowledgementStore
 import com.chrishonson.gemmavoice.limits.AndroidAcknowledgementStore
+import com.chrishonson.gemmavoice.security.EncryptedHfTokenStore
+import com.chrishonson.gemmavoice.security.HfTokenStore
 import com.chrishonson.gemmavoice.security.KeystoreVaultCipher
 import com.chrishonson.gemmavoice.notes.EncryptedFileNotesRepository
 import com.chrishonson.gemmavoice.notes.NotesRepository
@@ -56,8 +58,9 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
         now = System::currentTimeMillis,
         sink = FileNetworkLogSink(File(application.filesDir, "network-log.jsonl"))
     )
+    val hfTokenStore: HfTokenStore = EncryptedHfTokenStore(application)
     val networkClient = NetworkClient(networkActivity)
-    val repo = AndroidModelRepository(application, networkClient)
+    val repo = AndroidModelRepository(application, networkClient, hfTokenStore)
     val network = AndroidNetworkMonitor(application)
     val resourceMonitor = ResourceMonitor(application)
 
