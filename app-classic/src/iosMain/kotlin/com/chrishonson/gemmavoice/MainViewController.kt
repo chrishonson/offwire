@@ -69,6 +69,7 @@ fun MainViewController(
         deviceCheckCompletionStore = InMemoryDeviceCheckCompletionStore(),
         deviceCheckConfig = IOS_DEVICE_CHECK_CONFIG,
         appConfig = AppConfig(clonedVoice = false, renameAssistant = true),
+        gatedDownloadsSupported = false,
         appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
         networkActivity = NetworkActivity(now = { (NSDate().timeIntervalSince1970 * MILLIS_PER_SECOND).toLong() }),
         benchmarkHost = if (isDebugBinary && bridge != null) IosBenchmarkHost() else null

@@ -57,8 +57,16 @@ object Models {
     /** The language models the user can pick from; the first is the default. */
     val GEMMA = listOf(GEMMA_4_E2B, GEMMA_4_E4B, MEDGEMMA_2_E4B)
 
-    /** The language models a device with [totalRamBytes] can run. */
-    fun languageModelsFor(totalRamBytes: Long): List<ModelSpec> = GEMMA.filter { totalRamBytes >= it.minRamBytes }
+    /**
+     * The language models a device with [totalRamBytes] can run. Pass [gatedDownloadsSupported] = false
+     * on platforms that cannot send bearer tokens for gated downloads.
+     */
+    fun languageModelsFor(
+        totalRamBytes: Long,
+        gatedDownloadsSupported: Boolean = true
+    ): List<ModelSpec> = GEMMA.filter {
+        totalRamBytes >= it.minRamBytes && (gatedDownloadsSupported || !it.gated)
+    }
 
     // Kyutai Pocket TTS as exported for sherpa-onnx. The archive's reference encoder is not used (see
     // PocketSpeechSynthesizer), so it is left in the archive and never unpacked.

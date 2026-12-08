@@ -85,6 +85,7 @@ fun App(
     networkActivity: NetworkActivity = NetworkActivity(now = { 0L }),
     resourceMonitor: ResourceSampler = ResourceMonitor(),
     hfTokenStore: HfTokenStore = InMemoryHfTokenStore(),
+    gatedDownloadsSupported: Boolean = true,
     appVersion: String = "",
     /** Null hides the benchmark; apps pass one in debug builds only. */
     benchmarkHost: BenchmarkHost? = null,
@@ -107,7 +108,10 @@ fun App(
                 config = config,
                 vad = vad,
                 settings = settings,
-                models = Models.languageModelsFor(deviceInfo.totalRamBytes),
+                models = Models.languageModelsFor(
+                    totalRamBytes = deviceInfo.totalRamBytes,
+                    gatedDownloadsSupported = gatedDownloadsSupported
+                ),
                 voiceSpec = if (appConfig.clonedVoice) Models.POCKET_TTS else null,
                 network = network,
                 networkActivity = networkActivity,

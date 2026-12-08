@@ -227,6 +227,23 @@ class ModelSwitchTest {
     }
 
     @Test
+    fun gatedModelsAreExcludedWhenUnsupportedAndIncludedWhenSupported() {
+        val supported = Models.languageModelsFor(
+            totalRamBytes = 16_000_000_000L,
+            gatedDownloadsSupported = true
+        )
+        val unsupported = Models.languageModelsFor(
+            totalRamBytes = 16_000_000_000L,
+            gatedDownloadsSupported = false
+        )
+
+        assertEquals(Models.GEMMA, supported)
+        assertTrue(supported.any { it.gated })
+        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B), unsupported)
+        assertTrue(unsupported.none { it.gated })
+    }
+
+    @Test
     fun theStateListsTheModelsTheStoreWasGiven() {
         assertEquals(listOf(small, large), createStore().state.value.models)
     }
