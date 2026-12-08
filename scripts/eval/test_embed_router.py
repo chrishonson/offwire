@@ -355,6 +355,20 @@ def test_hosted_sends_reasoning_effort_only_when_set(monkeypatch):
     assert bodies[0]["reasoning_effort"] == "none" and "reasoning_effort" not in bodies[1]
 
 
+def test_hosted_caps_tokens_only_on_turns_without_tools(monkeypatch):
+    import hosted
+    bodies = []
+
+    def post(url, body, key):
+        bodies.append(body)
+        return [b'data: {"choices":[{"delta":{"content":"ok"}}]}', b"data: [DONE]"]
+    monkeypatch.setenv("HOSTED_MAX_TOKENS", "400")
+    send = hosted.openai_open_send("http://localhost:11434/v1", "m", post=post)
+    for specs in ([], [te.SAVE_NOTE]):
+        list(send("s", [], specs, 1)({"role": "user", "content": [{"type": "text", "text": "hi"}]}))
+    assert bodies[0]["max_tokens"] == 400 and "max_tokens" not in bodies[1]
+
+
 def test_the_app_ships_the_fine_tuned_router():
     assets = er.REPO / "core" / "src" / "androidMain" / "assets" / "router"
     shipped = assets / "embed-all-MiniLM-L6-v2-router-mlp.json"

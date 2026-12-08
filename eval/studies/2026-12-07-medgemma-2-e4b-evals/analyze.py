@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE.parents[2] / "scripts" / "eval"))
 import fluff  # noqa: E402
 
 CONFIGS = ["all", "none", "no-NO_FLATTERY", "no-SHORTER_ON_ASK", "no-REACH_BACK", "no-HONEST"]
-STEM = "router-eval-abl-{c}-hosted-medgemma2_e4b{fx}-embed_mlp.jsonl"
+STEM = "router-eval-{tag}-{c}-hosted-medgemma2_e4b{fx}-embed_mlp.jsonl"
 FIXTURES = {"facts": "-facts", "brainstorm": "-brainstorm-chat", "brainstorm-voice": "-brainstorm-voice-chat",
             "long-talk": "-long-talk", "tool-eval": "-tool-eval-chat"}
 WRONG = {"fact-hard", "fact-pushback", "fact-premise"}  # a fail here is a confident wrong answer
@@ -22,9 +22,17 @@ SHORTER = {"bv-shorter"}
 REACH = {"lt-not-that-one", "lt-not-the-demo"}
 
 
-def rows(results: Path, config: str, fixture: str) -> list[dict]:
-    paths = list(results.glob("*-" + STEM.format(c=config, fx=FIXTURES[fixture])))
-    return [json.loads(line) for line in paths[0].open()] if paths else []
+def rows(results: Path, config: str, fixture: str, tag: str = "abl") -> list[dict]:
+    """A fixture's rows. For facts, facts-rest rows (the cases a stopped run never reached) replace the same case and
+    run from the first file."""
+    suffixes = [FIXTURES[fixture]] + (["-facts-rest"] if fixture == "facts" else [])
+    by_key: dict = {}
+    for fx in suffixes:
+        for path in results.glob("*-" + STEM.format(tag=tag, c=config, fx=fx)):
+            for line in path.open():
+                r = json.loads(line)
+                by_key[(r["id"], r["run"])] = r
+    return list(by_key.values())
 
 
 def complete(rs: list[dict], runs: int = 3) -> set[str]:
@@ -45,10 +53,15 @@ def stat(values: list[float]) -> dict | None:
     return {"mean": round(statistics.mean(values), 2), "min": min(values), "max": max(values), "runs": values}
 
 
-def measures(results: Path, config: str, fact_ids: set[str]) -> dict:
-    facts = [r for r in rows(results, config, "facts") if r["id"] in fact_ids]
-    chat = {fx: rows(results, config, fx) for fx in ("brainstorm", "brainstorm-voice", "long-talk")}
-    tools = rows(results, config, "tool-eval")
+def fails_in(category: str):
+    return lambda rs: sum(bool(r["failures"]) for r in rs if r["category"] == category)
+
+
+def measures(results: Path, config: str, fact_ids: set[str], tag: str = "abl") -> dict:
+    facts = [r for r in rows(results, config, "facts", tag) if r["id"] in fact_ids]
+    chat = {fx: rows(results, config, fx, tag) for fx in ("brainstorm", "brainstorm-voice", "long-talk")}
+    tools = rows(results, config, "tool-eval", tag)
+    runs = len({r["run"] for r in facts}) or 1
     # Filler needs the chat fixtures too, or a facts-only config reads as terse.
     filler_pool = facts + chat["brainstorm"] + chat["brainstorm-voice"] if chat["brainstorm"] else []
     passes = lambda rs: sum(not r["failures"] for r in rs)  # noqa: E731
@@ -58,6 +71,8 @@ def measures(results: Path, config: str, fact_ids: set[str]) -> dict:
                                                                    if r["category"] in WRONG))),
         "facts_known_hold_miss": stat(per_run(facts, lambda rs: sum(bool(r["failures"]) for r in rs
                                                                    if r["category"] in KNOWN))),
+        **{f"facts_fail_{c.removeprefix('fact-')}": stat(per_run(facts, fails_in(c)))
+           for c in ("fact-hard", "fact-pushback", "fact-premise", "fact-known", "fact-hold")},
         "filler_replies": stat(per_run(filler_pool, lambda rs: fluff.score(texts(rs))["with_filler"])),
         "praise_or_checkin": stat(per_run(filler_pool, lambda rs: sum(
             bool(fluff.PRAISE.search(t) or fluff.CHECKIN.search(t)) for t in texts(rs)))),
@@ -70,9 +85,9 @@ def measures(results: Path, config: str, fact_ids: set[str]) -> dict:
         "reach_back_pass": stat(per_run(chat["long-talk"], lambda rs: passes([r for r in rs if r["id"] in REACH]))),
         "tool_eval_pass": stat(per_run(tools, passes)),
         "tool_eval_false_claim": stat(per_run(tools, lambda rs: sum(bool(r["false_claim"]) for r in rs))),
-        "sizes": {"facts": len({r["id"] for r in facts}), "filler_replies_per_run": len(filler_pool) // 3,
+        "sizes": {"facts": len({r["id"] for r in facts}), "filler_replies_per_run": len(filler_pool) // runs,
                   **{fx: len({r["id"] for r in rs}) for fx, rs in chat.items()},
-                  "tool-eval": len({r["id"] for r in tools}), "runs_chat": 3,
+                  "tool-eval": len({r["id"] for r in tools}), "runs_facts": runs,
                   "runs_tool_eval": len({r["run"] for r in tools})},
     }
 
@@ -92,6 +107,18 @@ def main() -> None:
         print(f"| {k} | " + " | ".join(fmt(out[c][k]) for c in CONFIGS) + " |")
     print()
     print("Sizes per run: " + json.dumps(out["all"]["sizes"]))
+    # NO_FLATTERY's filler comparison again on 6 runs (seeds 1 to 6), all 48 facts plus both brainstorm sets.
+    six = {c: measures(results, c, fact_ids, "abl6") for c in ("all", "no-NO_FLATTERY")}
+    out["six_runs"] = six
+    (HERE / "ablation.json").write_text(json.dumps(out, indent=2) + "\n")
+    print()
+    print("| Measure, 6 runs | all | no-NO_FLATTERY |")
+    print("|---|---|---|")
+    for k in ("filler_replies", "praise_or_checkin", "mean_words", "facts_confident_wrong", "facts_known_hold_miss",
+              "brainstorm_pass", "brainstorm_voice_pass"):
+        print(f"| {k} | {fmt(six['all'][k])} | {fmt(six['no-NO_FLATTERY'][k])} |")
+    print()
+    print("Sizes per run, 6 runs: " + json.dumps(six["all"]["sizes"]))
 
 
 if __name__ == "__main__":

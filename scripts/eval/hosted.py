@@ -139,6 +139,8 @@ def openai_open_send(base_url: str, model: str, api_key_env: str | None = None,
     url = base_url.rstrip("/") + "/chat/completions"
     # "none" turns off thinking on servers that default it on (Ollama's Gemma 4 tags). The app never thinks.
     reasoning_effort = os.environ.get("HOSTED_REASONING_EFFORT")
+    # Ollama's MLX runner can repeat without end on a reply with no tools, which no read timeout catches.
+    max_tokens = os.environ.get("HOSTED_MAX_TOKENS")
     key_env = api_key_env or default_key_env(base_url)
     api_key = os.environ.get(key_env) if key_env else None
     if key_env and not api_key:
@@ -160,6 +162,8 @@ def openai_open_send(base_url: str, model: str, api_key_env: str | None = None,
                 body["tools"] = specs
             if reasoning_effort:
                 body["reasoning_effort"] = reasoning_effort
+            if max_tokens and not specs:  # a cap cuts a tool call off, so only turns without tools get one
+                body["max_tokens"] = int(max_tokens)
             text = ""
             buffer = CallBuffer()
             for event in sse_events(post(url, body, api_key)):

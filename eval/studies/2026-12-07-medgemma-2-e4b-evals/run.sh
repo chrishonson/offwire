@@ -15,6 +15,8 @@ RE=(scripts/eval/router_eval.py --setups embed_mlp --endpoint $EP --endpoint-mod
 typeset -A CONFIGS=(all all none none no-NO_FLATTERY NO_FLATTERY=off no-SHORTER_ON_ASK SHORTER_ON_ASK=off
                     no-REACH_BACK REACH_BACK=off no-HONEST HONEST=off)
 # The Ollama runner wedged for 40 min after the all-on config, so only that config has tool-eval-chat.
+# No --app-tools here, unlike the other fixtures: a turn routed to ACTION would get do_action. All 58 rows routed
+# to NONE and called no tool, so the flag made no difference to these results.
 $PY $RE --runs 2 --tag abl-all --prompt-lines all --fixture $D/fixtures/tool-eval-chat.json
 for name in all none no-NO_FLATTERY no-SHORTER_ON_ASK no-REACH_BACK no-HONEST; do
     for fx in eval/fixtures/facts.json $D/fixtures/brainstorm-chat.json $D/fixtures/brainstorm-voice-chat.json \
@@ -29,3 +31,4 @@ $PY $RE --runs 1 --tag medgemma2 --fixture eval/fixtures/tool-eval-holdout.json
 # tool-eval.json runs 1 to 3 of the first 35 cases came from the first attempt. These are the other 13.
 $PY $RE --runs 3 --tag medgemma2 --fixture $D/fixtures/tool-eval-rest.json
 $PY $RE --runs 1 --tag medgemma2 --fixture eval/fixtures/tool-eval-long.json
+# Review round 1 reruns: run-round2.sh.
