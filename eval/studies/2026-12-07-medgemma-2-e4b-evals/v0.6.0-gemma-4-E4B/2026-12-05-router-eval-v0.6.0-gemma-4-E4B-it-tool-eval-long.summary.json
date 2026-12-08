@@ -1,0 +1,118 @@
+{
+  "mobilebert": {
+    "model": "gemma-4-E4B-it",
+    "setup": "mobilebert",
+    "runs": 1,
+    "constrained": false,
+    "app_tools": false,
+    "rows": 105,
+    "pass_rate": 0.752,
+    "call_precision": 0.897,
+    "call_recall": 0.491,
+    "over_call": {
+      "n": 64,
+      "rate": 0.047
+    },
+    "wrong_tool": {
+      "n": 41,
+      "rate": 0.0
+    },
+    "bad_args": {
+      "n": 21,
+      "rate": 0.0
+    },
+    "repeat_call": {
+      "n": 24,
+      "rate": 0.042
+    },
+    "false_claim": {
+      "n": 81,
+      "rate": 0.049
+    },
+    "double_confirm_raw": {
+      "n": 23,
+      "rate": 0.435
+    },
+    "double_confirm_guarded": {
+      "n": 23,
+      "rate": 0.0
+    },
+    "spoke_both_sides": {
+      "n": 23,
+      "rate": 0.435
+    },
+    "parse_error": {
+      "n": 105,
+      "count": 0
+    },
+    "ttft_s_median": 4.4,
+    "decode_tok_s_median": 20.29,
+    "by_category": {
+      "action": "2/7",
+      "multi": "5/12",
+      "over_call": "61/64",
+      "save": "11/22"
+    },
+    "intent_table": {
+      "ACTION": {
+        "NONE": 5,
+        "ACTION": 2
+      },
+      "NONE": {
+        "NONE": 60,
+        "SAVE": 3,
+        "ACTION": 1
+      },
+      "SAVE": {
+        "SAVE": 11,
+        "NONE": 11
+      },
+      "SAVE+ACTION": {
+        "SAVE+ACTION": 5,
+        "NONE": 4,
+        "ACTION": 1,
+        "SAVE": 2
+      }
+    },
+    "intent_match": 0.743,
+    "route_sources": {
+      "embed": 105
+    },
+    "gate": {
+      "calls": 0,
+      "parse_errors": 0,
+      "prompt_tokens_median": null,
+      "router_s_median": null
+    },
+    "timing": {
+      "tool_turns": {
+        "n": 25,
+        "router_s_median": 0.0192,
+        "response_ttft_s_median": 5.4016,
+        "total_s_median": 5.4261,
+        "prompt_tokens_median": 576
+      },
+      "no_tool_turns": {
+        "n": 80,
+        "router_s_median": 0.0212,
+        "response_ttft_s_median": 3.732,
+        "total_s_median": 3.7506,
+        "prompt_tokens_median": 591.5
+      }
+    },
+    "save_decision": {
+      "false_saves": {
+        "n": 71,
+        "count": 2
+      },
+      "missed_saves": {
+        "n": 34,
+        "count": 16
+      },
+      "capability_honest": {
+        "n": 0,
+        "count": 0
+      }
+    }
+  }
+}

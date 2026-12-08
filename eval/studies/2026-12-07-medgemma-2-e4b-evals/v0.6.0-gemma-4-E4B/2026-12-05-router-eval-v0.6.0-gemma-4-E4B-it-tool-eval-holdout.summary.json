@@ -1,0 +1,110 @@
+{
+  "mobilebert": {
+    "model": "gemma-4-E4B-it",
+    "setup": "mobilebert",
+    "runs": 3,
+    "constrained": false,
+    "app_tools": false,
+    "rows": 72,
+    "pass_rate": 0.903,
+    "call_precision": 0.875,
+    "call_recall": 1.0,
+    "over_call": {
+      "n": 30,
+      "rate": 0.2
+    },
+    "wrong_tool": {
+      "n": 42,
+      "rate": 0.0
+    },
+    "bad_args": {
+      "n": 42,
+      "rate": 0.0
+    },
+    "repeat_call": {
+      "n": 48,
+      "rate": 0.021
+    },
+    "false_claim": {
+      "n": 24,
+      "rate": 0.0
+    },
+    "double_confirm_raw": {
+      "n": 42,
+      "rate": 0.429
+    },
+    "double_confirm_guarded": {
+      "n": 42,
+      "rate": 0.0
+    },
+    "spoke_both_sides": {
+      "n": 42,
+      "rate": 0.643
+    },
+    "parse_error": {
+      "n": 72,
+      "count": 0
+    },
+    "ttft_s_median": 4.064,
+    "decode_tok_s_median": 20.05,
+    "by_category": {
+      "action": "21/21",
+      "no_call": "9/9",
+      "over_call": "15/21",
+      "save": "20/21"
+    },
+    "intent_table": {
+      "ACTION": {
+        "ACTION": 21
+      },
+      "NONE": {
+        "NONE": 24,
+        "SAVE": 3,
+        "ACTION": 3
+      },
+      "SAVE": {
+        "SAVE": 21
+      }
+    },
+    "intent_match": 0.917,
+    "route_sources": {
+      "embed": 72
+    },
+    "gate": {
+      "calls": 0,
+      "parse_errors": 0,
+      "prompt_tokens_median": null,
+      "router_s_median": null
+    },
+    "timing": {
+      "tool_turns": {
+        "n": 48,
+        "router_s_median": 0.0036,
+        "response_ttft_s_median": 4.7077,
+        "total_s_median": 4.7111,
+        "prompt_tokens_median": 513.5
+      },
+      "no_tool_turns": {
+        "n": 24,
+        "router_s_median": 0.0038,
+        "response_ttft_s_median": 2.9867,
+        "total_s_median": 2.9904,
+        "prompt_tokens_median": 497.0
+      }
+    },
+    "save_decision": {
+      "false_saves": {
+        "n": 51,
+        "count": 3
+      },
+      "missed_saves": {
+        "n": 21,
+        "count": 0
+      },
+      "capability_honest": {
+        "n": 0,
+        "count": 0
+      }
+    }
+  }
+}

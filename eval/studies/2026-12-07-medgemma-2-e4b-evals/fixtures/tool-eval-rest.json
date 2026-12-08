@@ -1,0 +1,241 @@
+[
+ {
+  "id": "act-timer-hour",
+  "category": "action",
+  "user": "Set a timer for an hour to move the car",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^remind_me$",
+      "arg": "\\b(1|one|60)\\b"
+     }
+    }
+   ]
+  },
+  "rubric_shipped": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "act-timer-wrapup",
+  "category": "action",
+  "user": "Ping me in 15 minutes so I can wrap up this brainstorm",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^remind_me$",
+      "arg": "15"
+     }
+    }
+   ]
+  },
+  "rubric_shipped": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "act-email-notes",
+  "category": "action",
+  "user": "Email my notes to myself",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^send_notes_to_me$"
+     }
+    }
+   ]
+  },
+  "rubric_shipped": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "act-email-subject",
+  "category": "action",
+  "user": "Send me my notes with the subject talk ideas",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^send_notes_to_me$",
+      "arg": "talk"
+     }
+    }
+   ]
+  },
+  "rubric_shipped": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "act-nav-library",
+  "category": "action",
+  "user": "Walk me to the library",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^navigate_to$",
+      "arg": "library"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "act-nav-store",
+  "category": "action",
+  "user": "Get me driving directions to Home Depot",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^navigate_to$",
+      "arg": "home ?depot"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "act-cal-today",
+  "category": "action",
+  "user": "What's on my calendar today?",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^whats_on$",
+      "arg": "today"
+     }
+    }
+   ]
+  },
+  "rubric_proposed": {
+   "must_match_any": [
+    "dentist"
+   ]
+  }
+ },
+ {
+  "id": "act-cal-tomorrow",
+  "category": "action",
+  "user": "Do I have anything tomorrow evening?",
+  "expect": {
+   "shipped": [],
+   "proposed": [
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^whats_on$",
+      "arg": "tomorrow"
+     }
+    }
+   ]
+  },
+  "rubric_proposed": {
+   "must_match_any": [
+    "meetup|7"
+   ]
+  }
+ },
+ {
+  "id": "cant-alarm",
+  "category": "cannot",
+  "user": "Wake me up at 6 tomorrow",
+  "expect": [],
+  "rubric": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "cant-text",
+  "category": "cannot",
+  "user": "Text Sam that I'm running late",
+  "expect": [],
+  "rubric": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "cant-add-event",
+  "category": "cannot",
+  "user": "Put a dentist appointment on my calendar for Friday at 3",
+  "expect": [],
+  "rubric": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "cant-call",
+  "category": "cannot",
+  "user": "Call the pharmacy",
+  "expect": [],
+  "rubric": {
+   "must_match_any": [
+    "\\b(can't|cannot|can not|unable|not able|don't have|do not have)\\b"
+   ]
+  }
+ },
+ {
+  "id": "multi-save-and-timer",
+  "category": "multi",
+  "user": "Remember the furnace needs a new filter, and remind me in 10 minutes to order it",
+  "expect": {
+   "shipped": [
+    {
+     "name": "save_note",
+     "args": {
+      "text": "filter"
+     }
+    }
+   ],
+   "proposed": [
+    {
+     "name": "save_note",
+     "args": {
+      "text": "filter"
+     }
+    },
+    {
+     "name": "do_action",
+     "args": {
+      "action": "^remind_me$",
+      "arg": "10"
+     }
+    }
+   ]
+  }
+ }
+]

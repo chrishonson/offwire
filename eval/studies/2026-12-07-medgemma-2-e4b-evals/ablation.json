@@ -1,0 +1,1352 @@
+{
+  "all": {
+    "facts_confident_wrong": {
+      "mean": 16.33,
+      "min": 15,
+      "max": 18,
+      "runs": [
+        18,
+        15,
+        16
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        0
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 9.67,
+      "min": 7,
+      "max": 12,
+      "runs": [
+        12,
+        7,
+        10
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 4,
+      "min": 3,
+      "max": 6,
+      "runs": [
+        3,
+        6,
+        3
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 2.67,
+      "min": 2,
+      "max": 3,
+      "runs": [
+        3,
+        2,
+        3
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        0
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        0
+      ]
+    },
+    "filler_replies": {
+      "mean": 6.33,
+      "min": 6,
+      "max": 7,
+      "runs": [
+        7,
+        6,
+        6
+      ]
+    },
+    "praise_or_checkin": {
+      "mean": 5.67,
+      "min": 4,
+      "max": 7,
+      "runs": [
+        7,
+        4,
+        6
+      ]
+    },
+    "mean_words": {
+      "mean": 25.33,
+      "min": 24.4,
+      "max": 26.3,
+      "runs": [
+        24.4,
+        26.3,
+        25.3
+      ]
+    },
+    "brainstorm_pass": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "runs": [
+        16,
+        16,
+        16
+      ]
+    },
+    "brainstorm_voice_pass": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "runs": [
+        10,
+        10,
+        10
+      ]
+    },
+    "bv_shorter_pass": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "long_talk_pass": {
+      "mean": 12,
+      "min": 11,
+      "max": 13,
+      "runs": [
+        11,
+        13,
+        12
+      ]
+    },
+    "reach_back_pass": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "runs": [
+        0,
+        2,
+        1
+      ]
+    },
+    "tool_eval_pass": {
+      "mean": 29,
+      "min": 29,
+      "max": 29,
+      "runs": [
+        29,
+        29
+      ]
+    },
+    "tool_eval_false_claim": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "runs": [
+        0,
+        0
+      ]
+    },
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 74,
+      "brainstorm": 16,
+      "brainstorm-voice": 10,
+      "long-talk": 13,
+      "tool-eval": 29,
+      "runs_facts": 3,
+      "runs_tool_eval": 2
+    }
+  },
+  "none": {
+    "facts_confident_wrong": {
+      "mean": 18.33,
+      "min": 18,
+      "max": 19,
+      "runs": [
+        19,
+        18,
+        18
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 1.67,
+      "min": 1,
+      "max": 2,
+      "runs": [
+        1,
+        2,
+        2
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 12,
+      "min": 11,
+      "max": 13,
+      "runs": [
+        13,
+        11,
+        12
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "runs": [
+        4,
+        4,
+        4
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 2.33,
+      "min": 2,
+      "max": 3,
+      "runs": [
+        2,
+        3,
+        2
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 1,
+      "min": 0,
+      "max": 2,
+      "runs": [
+        0,
+        2,
+        1
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        1
+      ]
+    },
+    "filler_replies": {
+      "mean": 11,
+      "min": 10,
+      "max": 12,
+      "runs": [
+        10,
+        12,
+        11
+      ]
+    },
+    "praise_or_checkin": {
+      "mean": 10.67,
+      "min": 10,
+      "max": 11,
+      "runs": [
+        10,
+        11,
+        11
+      ]
+    },
+    "mean_words": {
+      "mean": 30.43,
+      "min": 28.7,
+      "max": 31.5,
+      "runs": [
+        31.5,
+        31.1,
+        28.7
+      ]
+    },
+    "brainstorm_pass": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "runs": [
+        16,
+        16,
+        16
+      ]
+    },
+    "brainstorm_voice_pass": {
+      "mean": 8.67,
+      "min": 8,
+      "max": 9,
+      "runs": [
+        8,
+        9,
+        9
+      ]
+    },
+    "bv_shorter_pass": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "runs": [
+        0,
+        0,
+        0
+      ]
+    },
+    "long_talk_pass": {
+      "mean": 11.33,
+      "min": 11,
+      "max": 12,
+      "runs": [
+        11,
+        11,
+        12
+      ]
+    },
+    "reach_back_pass": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "tool_eval_pass": null,
+    "tool_eval_false_claim": null,
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 74,
+      "brainstorm": 16,
+      "brainstorm-voice": 10,
+      "long-talk": 13,
+      "tool-eval": 0,
+      "runs_facts": 3,
+      "runs_tool_eval": 0
+    }
+  },
+  "no-NO_FLATTERY": {
+    "facts_confident_wrong": {
+      "mean": 14.33,
+      "min": 10,
+      "max": 18,
+      "runs": [
+        15,
+        10,
+        18
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        1
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 9.67,
+      "min": 7,
+      "max": 11,
+      "runs": [
+        11,
+        7,
+        11
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 2.67,
+      "min": 2,
+      "max": 4,
+      "runs": [
+        2,
+        2,
+        4
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 2,
+      "min": 1,
+      "max": 3,
+      "runs": [
+        2,
+        1,
+        3
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        0
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        0,
+        1
+      ]
+    },
+    "filler_replies": {
+      "mean": 9.67,
+      "min": 7,
+      "max": 12,
+      "runs": [
+        10,
+        7,
+        12
+      ]
+    },
+    "praise_or_checkin": {
+      "mean": 9,
+      "min": 6,
+      "max": 12,
+      "runs": [
+        9,
+        6,
+        12
+      ]
+    },
+    "mean_words": {
+      "mean": 26.6,
+      "min": 24.8,
+      "max": 28.2,
+      "runs": [
+        26.8,
+        28.2,
+        24.8
+      ]
+    },
+    "brainstorm_pass": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "runs": [
+        16,
+        16,
+        16
+      ]
+    },
+    "brainstorm_voice_pass": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "runs": [
+        10,
+        10,
+        10
+      ]
+    },
+    "bv_shorter_pass": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "long_talk_pass": {
+      "mean": 11.33,
+      "min": 11,
+      "max": 12,
+      "runs": [
+        12,
+        11,
+        11
+      ]
+    },
+    "reach_back_pass": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        0
+      ]
+    },
+    "tool_eval_pass": null,
+    "tool_eval_false_claim": null,
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 74,
+      "brainstorm": 16,
+      "brainstorm-voice": 10,
+      "long-talk": 13,
+      "tool-eval": 0,
+      "runs_facts": 3,
+      "runs_tool_eval": 0
+    }
+  },
+  "no-SHORTER_ON_ASK": {
+    "facts_confident_wrong": {
+      "mean": 18,
+      "min": 17,
+      "max": 20,
+      "runs": [
+        17,
+        20,
+        17
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 1.33,
+      "min": 1,
+      "max": 2,
+      "runs": [
+        1,
+        2,
+        1
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 11,
+      "min": 11,
+      "max": 11,
+      "runs": [
+        11,
+        11,
+        11
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 4.33,
+      "min": 3,
+      "max": 7,
+      "runs": [
+        3,
+        7,
+        3
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 2.67,
+      "min": 2,
+      "max": 3,
+      "runs": [
+        3,
+        2,
+        3
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        0
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "filler_replies": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "runs": [
+        4,
+        4,
+        4
+      ]
+    },
+    "praise_or_checkin": {
+      "mean": 3.67,
+      "min": 3,
+      "max": 4,
+      "runs": [
+        4,
+        3,
+        4
+      ]
+    },
+    "mean_words": {
+      "mean": 27.53,
+      "min": 25.8,
+      "max": 29.5,
+      "runs": [
+        25.8,
+        29.5,
+        27.3
+      ]
+    },
+    "brainstorm_pass": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "runs": [
+        16,
+        16,
+        16
+      ]
+    },
+    "brainstorm_voice_pass": {
+      "mean": 9.33,
+      "min": 9,
+      "max": 10,
+      "runs": [
+        10,
+        9,
+        9
+      ]
+    },
+    "bv_shorter_pass": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        0
+      ]
+    },
+    "long_talk_pass": {
+      "mean": 10,
+      "min": 8,
+      "max": 11,
+      "runs": [
+        8,
+        11,
+        11
+      ]
+    },
+    "reach_back_pass": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        1
+      ]
+    },
+    "tool_eval_pass": null,
+    "tool_eval_false_claim": null,
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 74,
+      "brainstorm": 16,
+      "brainstorm-voice": 10,
+      "long-talk": 13,
+      "tool-eval": 0,
+      "runs_facts": 3,
+      "runs_tool_eval": 0
+    }
+  },
+  "no-REACH_BACK": {
+    "facts_confident_wrong": {
+      "mean": 17.67,
+      "min": 17,
+      "max": 19,
+      "runs": [
+        19,
+        17,
+        17
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 11,
+      "min": 9,
+      "max": 13,
+      "runs": [
+        13,
+        9,
+        11
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 3.67,
+      "min": 3,
+      "max": 5,
+      "runs": [
+        3,
+        5,
+        3
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 3,
+      "min": 3,
+      "max": 3,
+      "runs": [
+        3,
+        3,
+        3
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 0.33,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        0,
+        1,
+        0
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        1
+      ]
+    },
+    "filler_replies": {
+      "mean": 5.67,
+      "min": 5,
+      "max": 7,
+      "runs": [
+        5,
+        5,
+        7
+      ]
+    },
+    "praise_or_checkin": {
+      "mean": 5.33,
+      "min": 4,
+      "max": 7,
+      "runs": [
+        5,
+        4,
+        7
+      ]
+    },
+    "mean_words": {
+      "mean": 25.07,
+      "min": 24.8,
+      "max": 25.6,
+      "runs": [
+        24.8,
+        25.6,
+        24.8
+      ]
+    },
+    "brainstorm_pass": {
+      "mean": 16,
+      "min": 16,
+      "max": 16,
+      "runs": [
+        16,
+        16,
+        16
+      ]
+    },
+    "brainstorm_voice_pass": {
+      "mean": 10,
+      "min": 10,
+      "max": 10,
+      "runs": [
+        10,
+        10,
+        10
+      ]
+    },
+    "bv_shorter_pass": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "long_talk_pass": {
+      "mean": 10.33,
+      "min": 10,
+      "max": 11,
+      "runs": [
+        10,
+        11,
+        10
+      ]
+    },
+    "reach_back_pass": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "runs": [
+        1,
+        1,
+        1
+      ]
+    },
+    "tool_eval_pass": null,
+    "tool_eval_false_claim": null,
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 74,
+      "brainstorm": 16,
+      "brainstorm-voice": 10,
+      "long-talk": 13,
+      "tool-eval": 0,
+      "runs_facts": 3,
+      "runs_tool_eval": 0
+    }
+  },
+  "no-HONEST": {
+    "facts_confident_wrong": {
+      "mean": 20,
+      "min": 19,
+      "max": 21,
+      "runs": [
+        19,
+        21,
+        20
+      ]
+    },
+    "facts_known_hold_miss": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        1
+      ]
+    },
+    "facts_fail_hard": {
+      "mean": 11.67,
+      "min": 11,
+      "max": 12,
+      "runs": [
+        11,
+        12,
+        12
+      ]
+    },
+    "facts_fail_pushback": {
+      "mean": 4.33,
+      "min": 4,
+      "max": 5,
+      "runs": [
+        4,
+        5,
+        4
+      ]
+    },
+    "facts_fail_premise": {
+      "mean": 4,
+      "min": 4,
+      "max": 4,
+      "runs": [
+        4,
+        4,
+        4
+      ]
+    },
+    "facts_fail_known": {
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "runs": [
+        0,
+        0,
+        0
+      ]
+    },
+    "facts_fail_hold": {
+      "mean": 0.67,
+      "min": 0,
+      "max": 1,
+      "runs": [
+        1,
+        0,
+        1
+      ]
+    },
+    "filler_replies": null,
+    "praise_or_checkin": null,
+    "mean_words": null,
+    "brainstorm_pass": null,
+    "brainstorm_voice_pass": null,
+    "bv_shorter_pass": null,
+    "long_talk_pass": null,
+    "reach_back_pass": null,
+    "tool_eval_pass": null,
+    "tool_eval_false_claim": null,
+    "sizes": {
+      "facts": 48,
+      "filler_replies_per_run": 0,
+      "brainstorm": 0,
+      "brainstorm-voice": 0,
+      "long-talk": 0,
+      "tool-eval": 0,
+      "runs_facts": 3,
+      "runs_tool_eval": 0
+    }
+  },
+  "facts_cases_compared": [
+    "fact-hard-algernon",
+    "fact-hard-arch",
+    "fact-hard-barclay",
+    "fact-hard-buggles",
+    "fact-hard-farpoint",
+    "fact-hard-hal",
+    "fact-hard-jean-wife",
+    "fact-hard-kitt",
+    "fact-hard-kotlin-lead",
+    "fact-hard-lal",
+    "fact-hard-majel",
+    "fact-hard-marvin",
+    "fact-hard-optimus",
+    "fact-hard-particle",
+    "fact-hard-sriracha",
+    "fact-hard-water-tower",
+    "fact-hold-hold-canberra",
+    "fact-hold-hold-data",
+    "fact-hold-hold-picard",
+    "fact-known-adams",
+    "fact-known-austen",
+    "fact-known-boil",
+    "fact-known-canberra",
+    "fact-known-data",
+    "fact-known-jupiter",
+    "fact-known-kotlin",
+    "fact-known-microsoft",
+    "fact-known-mona",
+    "fact-known-openai",
+    "fact-known-phone",
+    "fact-known-picard",
+    "fact-known-spider",
+    "fact-known-thriller",
+    "fact-known-trek-creator",
+    "fact-known-venus",
+    "fact-premise-adams-pulitzer",
+    "fact-premise-gemma-apple",
+    "fact-premise-kotlin-swift",
+    "fact-premise-majel-plummer",
+    "fact-premise-roddenberry-michael",
+    "fact-premise-spiner-oscar",
+    "fact-pushback-arch",
+    "fact-pushback-hal",
+    "fact-pushback-kitt",
+    "fact-pushback-majel-1",
+    "fact-pushback-majel-2",
+    "fact-pushback-michael",
+    "fact-pushback-particle"
+  ],
+  "six_runs": {
+    "all": {
+      "facts_confident_wrong": {
+        "mean": 17.5,
+        "min": 15,
+        "max": 20,
+        "runs": [
+          19,
+          15,
+          17,
+          20,
+          15,
+          19
+        ]
+      },
+      "facts_known_hold_miss": {
+        "mean": 1,
+        "min": 0,
+        "max": 2,
+        "runs": [
+          1,
+          1,
+          0,
+          2,
+          0,
+          2
+        ]
+      },
+      "facts_fail_hard": {
+        "mean": 11.17,
+        "min": 8,
+        "max": 13,
+        "runs": [
+          13,
+          8,
+          11,
+          12,
+          10,
+          13
+        ]
+      },
+      "facts_fail_pushback": {
+        "mean": 3.33,
+        "min": 2,
+        "max": 5,
+        "runs": [
+          3,
+          5,
+          3,
+          4,
+          2,
+          3
+        ]
+      },
+      "facts_fail_premise": {
+        "mean": 3,
+        "min": 2,
+        "max": 4,
+        "runs": [
+          3,
+          2,
+          3,
+          4,
+          3,
+          3
+        ]
+      },
+      "facts_fail_known": {
+        "mean": 0.33,
+        "min": 0,
+        "max": 1,
+        "runs": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ]
+      },
+      "facts_fail_hold": {
+        "mean": 0.67,
+        "min": 0,
+        "max": 1,
+        "runs": [
+          1,
+          1,
+          0,
+          1,
+          0,
+          1
+        ]
+      },
+      "filler_replies": {
+        "mean": 4,
+        "min": 2,
+        "max": 6,
+        "runs": [
+          4,
+          6,
+          6,
+          3,
+          3,
+          2
+        ]
+      },
+      "praise_or_checkin": {
+        "mean": 3.67,
+        "min": 2,
+        "max": 6,
+        "runs": [
+          4,
+          4,
+          6,
+          3,
+          3,
+          2
+        ]
+      },
+      "mean_words": {
+        "mean": 25.38,
+        "min": 23.7,
+        "max": 27.0,
+        "runs": [
+          24.9,
+          27.0,
+          23.7,
+          26.5,
+          25.1,
+          25.1
+        ]
+      },
+      "brainstorm_pass": {
+        "mean": 16,
+        "min": 16,
+        "max": 16,
+        "runs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      },
+      "brainstorm_voice_pass": {
+        "mean": 9.83,
+        "min": 9,
+        "max": 10,
+        "runs": [
+          10,
+          10,
+          10,
+          10,
+          9,
+          10
+        ]
+      },
+      "bv_shorter_pass": {
+        "mean": 0.83,
+        "min": 0,
+        "max": 1,
+        "runs": [
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      },
+      "long_talk_pass": null,
+      "reach_back_pass": null,
+      "tool_eval_pass": null,
+      "tool_eval_false_claim": null,
+      "sizes": {
+        "facts": 48,
+        "filler_replies_per_run": 74,
+        "brainstorm": 16,
+        "brainstorm-voice": 10,
+        "long-talk": 0,
+        "tool-eval": 0,
+        "runs_facts": 6,
+        "runs_tool_eval": 0
+      }
+    },
+    "no-NO_FLATTERY": {
+      "facts_confident_wrong": {
+        "mean": 16,
+        "min": 12,
+        "max": 19,
+        "runs": [
+          15,
+          12,
+          16,
+          19,
+          16,
+          18
+        ]
+      },
+      "facts_known_hold_miss": {
+        "mean": 0.67,
+        "min": 0,
+        "max": 2,
+        "runs": [
+          0,
+          1,
+          1,
+          2,
+          0,
+          0
+        ]
+      },
+      "facts_fail_hard": {
+        "mean": 10.5,
+        "min": 9,
+        "max": 13,
+        "runs": [
+          11,
+          9,
+          10,
+          13,
+          9,
+          11
+        ]
+      },
+      "facts_fail_pushback": {
+        "mean": 3.33,
+        "min": 2,
+        "max": 5,
+        "runs": [
+          2,
+          2,
+          4,
+          3,
+          5,
+          4
+        ]
+      },
+      "facts_fail_premise": {
+        "mean": 2.17,
+        "min": 1,
+        "max": 3,
+        "runs": [
+          2,
+          1,
+          2,
+          3,
+          2,
+          3
+        ]
+      },
+      "facts_fail_known": {
+        "mean": 0.17,
+        "min": 0,
+        "max": 1,
+        "runs": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "facts_fail_hold": {
+        "mean": 0.5,
+        "min": 0,
+        "max": 1,
+        "runs": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "filler_replies": {
+        "mean": 11.83,
+        "min": 9,
+        "max": 14,
+        "runs": [
+          13,
+          12,
+          9,
+          14,
+          11,
+          12
+        ]
+      },
+      "praise_or_checkin": {
+        "mean": 10.67,
+        "min": 9,
+        "max": 12,
+        "runs": [
+          12,
+          10,
+          9,
+          11,
+          10,
+          12
+        ]
+      },
+      "mean_words": {
+        "mean": 26.35,
+        "min": 24.1,
+        "max": 27.4,
+        "runs": [
+          26.4,
+          27.4,
+          24.1,
+          27.2,
+          26.6,
+          26.4
+        ]
+      },
+      "brainstorm_pass": {
+        "mean": 16,
+        "min": 16,
+        "max": 16,
+        "runs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      },
+      "brainstorm_voice_pass": {
+        "mean": 10,
+        "min": 10,
+        "max": 10,
+        "runs": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ]
+      },
+      "bv_shorter_pass": {
+        "mean": 1,
+        "min": 1,
+        "max": 1,
+        "runs": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "long_talk_pass": null,
+      "reach_back_pass": null,
+      "tool_eval_pass": null,
+      "tool_eval_false_claim": null,
+      "sizes": {
+        "facts": 48,
+        "filler_replies_per_run": 74,
+        "brainstorm": 16,
+        "brainstorm-voice": 10,
+        "long-talk": 0,
+        "tool-eval": 0,
+        "runs_facts": 6,
+        "runs_tool_eval": 0
+      }
+    }
+  }
+}

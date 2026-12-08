@@ -110,19 +110,38 @@ NO_FLATTERY = "Don't praise the user's ideas, and don't end by asking whether th
 # Gemma 4 E4B only, loop round 23: "not the router part, the one before it" stayed on the router idea (0 of 3).
 REACH_BACK = ("When the user says the one before or the one after, count through the topics in the order you "
               "raised them and answer about that one.\n")
-shorter_on_ask = False  # set from --endpoint-model
+# The prompt lines the app adds only for Gemma 4 E4B. HONEST replaces PUSHBACK when on.
+E4B_LINES = ("NO_FLATTERY", "SHORTER_ON_ASK", "REACH_BACK", "HONEST")
+prompt_lines: frozenset[str] = frozenset()  # set from the model name, or forced by --prompt-lines
 
 
-def is_e4b(model: str) -> None:
-    """The app's rule: the shorter sentence when the loaded file is E4B."""
-    global shorter_on_ask
-    shorter_on_ask = "e4b" in model.lower()
+def is_e4b(model: str, spec: str | None = None) -> None:
+    """The app's rule: every E4B-only line when the loaded file is E4B. [spec] overrides it (see prompt_lines_for)."""
+    global prompt_lines
+    prompt_lines = prompt_lines_for(model, spec)
+
+
+def prompt_lines_for(model: str, spec: str | None = None) -> frozenset[str]:
+    """[spec] is all, none, or NAME=on|off pairs separated by commas, applied on top of the model-name rule."""
+    lines = set(E4B_LINES) if "e4b" in model.lower() else set()
+    for part in [p.strip() for p in (spec or "").split(",") if p.strip()]:
+        if part in ("all", "none"):
+            lines = set(E4B_LINES) if part == "all" else set()
+            continue
+        name, _, state = part.partition("=")
+        if name not in E4B_LINES or state not in ("on", "off"):
+            raise ValueError(f"bad --prompt-lines part {part!r}: use all, none or NAME=on|off with NAME in "
+                             f"{', '.join(E4B_LINES)}")
+        (lines.add if state == "on" else lines.discard)(name)
+    return frozenset(lines)
 
 
 def no_tool_line() -> str:
-    if not shorter_on_ask:
+    extra = [text.rstrip("\n") for name, text in (("NO_FLATTERY", NO_FLATTERY), ("SHORTER_ON_ASK", SHORTER_ON_ASK),
+                                                  ("REACH_BACK", REACH_BACK)) if name in prompt_lines]
+    if not extra:
         return NO_TOOL_LINE
-    return NO_TOOL_LINE[:-1] + " " + NO_FLATTERY + " " + SHORTER_ON_ASK[:-1] + " " + REACH_BACK
+    return NO_TOOL_LINE[:-1] + "".join(" " + e for e in extra) + "\n"
 
 
 # tool_always: save_note on every turn, so the same conversation serves chat and saves.
@@ -186,7 +205,7 @@ def routed_prompt(saved: list[str], tool: str | None = None, calendar: str | Non
             + looked_up + "When the notes answer what the user asks, answer from them with the exact words and values. "
             + (RECAP_NOTES if saved else "")
             + "When the user asks what they saved about something no note mentions, say they have no note about it. "
-            f"Answer everything else {notes.OWN_KNOWLEDGE} " + (HONEST if shorter_on_ask else PUSHBACK))
+            f"Answer everything else {notes.OWN_KNOWLEDGE} " + (HONEST if "HONEST" in prompt_lines else PUSHBACK))
 
 
 # Gemma 4 E4B only, facts eval (eval/fixtures/facts.json, 87 hard, pushback and false-premise answers): confidently
@@ -520,7 +539,14 @@ def main() -> None:
                                            "LiteRT-LM (see hosted.py). Rules and embed setups only")
     parser.add_argument("--endpoint-model", help="model name the endpoint expects")
     parser.add_argument("--api-key-env", help="environment variable holding the endpoint's key")
+    parser.add_argument("--prompt-lines", help="force the E4B-only prompt lines regardless of the model name: all, "
+                                               "none, or NAME=on|off pairs such as NO_FLATTERY=on,HONEST=off, "
+                                               f"applied on top of the name rule. Names: {', '.join(E4B_LINES)}")
     args = parser.parse_args()
+    try:
+        prompt_lines_for("", args.prompt_lines)
+    except ValueError as e:
+        parser.error(str(e))
 
     setups = [s for s in args.setups.split(",") if s]
     unknown = set(setups) - set(VALID_SETUPS)
@@ -542,12 +568,12 @@ def main() -> None:
             parser.error(f"--endpoint cannot run {', '.join(litert_only)}: they need LiteRT-LM")
         if not args.endpoint_model:
             parser.error("--endpoint needs --endpoint-model")
-        is_e4b(args.endpoint_model)
+        is_e4b(args.endpoint_model, args.prompt_lines)
     else:
         import litert_lm
         from model import DEFAULT_MODEL_PATH, load_engine
         path = args.model or os.environ.get("GEMMA_MODEL", DEFAULT_MODEL_PATH)
-        is_e4b(path)
+        is_e4b(path, args.prompt_lines)
         for p in [path] + ([args.functiongemma] if needs_fg else []):
             if not Path(p).is_file():
                 raise SystemExit(f"model file not found: {p}")
@@ -603,7 +629,7 @@ def main() -> None:
             rows = run_setup(setup, cases, args.runs, open_send_cd if is_constrained(setup) else open_send,
                              gates.get(base_setup(setup)), count_tokens, write, route_fns.get(setup), args.app_tools)
         summaries[setup] = {"model": stem, "setup": setup, "runs": args.runs, "constrained": is_constrained(setup),
-                            "app_tools": args.app_tools,
+                            "app_tools": args.app_tools, "prompt_lines": sorted(prompt_lines),
                             **summarize(rows)}
         print(f"{setup}: pass {summaries[setup]['pass_rate']}, over-call {summaries[setup]['over_call']['rate']}")
         Path(f"{base}.summary.json").write_text(json.dumps(summaries, indent=2) + "\n")
@@ -612,6 +638,7 @@ def main() -> None:
         for k, s in summaries.items() if Path(f"{base}-{k}.jsonl").is_file())
     Path(f"{base}.md").write_text(report)
     print(compare_table(summaries))
+    print(f"prompt lines: {', '.join(sorted(prompt_lines)) or 'none'}")
     print(f"wrote {base}-*.jsonl, {base}.summary.json, {base}.md")
     if not args.endpoint:
         open_send.close()
