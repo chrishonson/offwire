@@ -10,7 +10,7 @@ Tests whether two L2-regularized logistic regression probes (`SAVE` vs not, `ACT
 
 1. **Short & medium turns (`R1`, `heldout.jsonl --split test`, `n=304`):** A mid-network Gemma 4 E2B probe (`layer 16/35`, `mean8` pooling, `C=0.1`, thresholds `SAVE=-0.5`, `ACTION=0.8`) beats the shipped MiniLM routers on **4-class intent (`289/304` = `95.1%` vs `284/304` = `93.4%`)** and on the **app's binary `save_note` view (`300/304` = `98.7%` vs `297/304` fp32 / `298/304` int8)**, with **`0/125` `save_on_none`**, **`0/101` `missed_save`**, and **`29/29` `multi` (`SAVE+ACTION`)**. It also outperforms the shipped router on `action-nav` (`15/17` vs `13/17`), `action-email` (`15/20` vs `14/20`), and `ramble` style (`34/39` vs `30/39`).
 2. **Long spoken messages (`R5`, `long.jsonl --split test`, `n=105`):** Without clause splitting (`segments()`), the same E2B probe drops to **`80/105` (`76.2%`)** 4-class intent and **`91/105` (`86.7%`)** binary `save_note` accuracy (`8/34` `missed_save`, `6/64` `save_on_none`), trailing the shipped MiniLM routers (`91/105` fp32, `92/105` int8; `97/105` and `99/105` binary, `0/34` `missed_save`). The gap comes from long transcripts where the save request is buried mid-message (`save-middle 3/6`, `save-indirect 4/6`) or wrapped in unsupported requests (`unsupported 1/10`). The shipped router avoids this because `segments()` splits long messages into short clauses and runs MiniLM per clause (`36.3 ms` median on R5 int8), whereas running Gemma prefill per clause would multiply a ~`688 ms` Mac MPS prefill (`~491` tokens).
-3. **Shipping blocker in LiteRT-LM:** `litert-lm` (0.18.1 Python / 0.19.1 Android) fixes tools and system prompt per `Conversation` and exposes no hidden-state or logits outputs from `Session` or `Conversation`. Testing the probe-free `Session.run_text_scoring` proxy on `gemma-4-E2B-it.litertlm` fails both on accuracy (`196/304` binary on R1, `74/105` on R5 at `thr=0`) and latency (`~7.9 s` per message for two fresh-session prefills). Shipping an internal probe would require modifying the `litert-torch` graph, re-exporting and quantizing the 2.6 GB `.litertlm` bundle, and forking LiteRT-LM's C++/JNI/Kotlin runtime — and `LiteRtLlmEngine` would still have to recreate the `Conversation` whenever `SAVE` fires because tools are fixed at conversation creation.
+3. **Shipping blocker in LiteRT-LM:** `litert-lm` (0.18.1 Python / 0.19.1 Android) fixes tools and system prompt per `Conversation` and exposes no hidden-state or logits outputs from `Session` or `Conversation`. Testing the probe-free `Session.run_text_scoring` proxy on `gemma-4-E2B-it.litertlm` fails both on accuracy (`196/304` binary on R1, `74/105` on R5 at `thr=0`) and latency (`~7.9 s` per message for two fresh-session prefills). Shipping an internal probe would require modifying the `litert-torch` graph, re-exporting and quantizing the 2.6 GB `.litertlm` bundle, and forking LiteRT-LM's C++/JNI/Kotlin runtime, and `LiteRtLlmEngine` would still have to recreate the `Conversation` whenever `SAVE` fires because tools are fixed at conversation creation.
 
 ---
 
@@ -24,18 +24,18 @@ All probes and thresholds were selected strictly by 5-fold out-of-fold cross-val
 | **Shipped fp32 v0.6.2** (`MiniLM` `model.onnx` MLP) | 284/304 (93.4%) | 275–292 | 4/125 | 10/179 | 297/304 (97.7%) | 91/105 (86.7%) | 84–97 | 10/64 | 0/41 | 97/105 (92.4%) |
 | **Shipped int8 main** (`MiniLM` `.litertlm` MLP) | 284/304 (93.4%) | 275–292 | 4/125 | 10/179 | 298/304 (98.0%) | **92/105** (87.6%) | 85–98 | 8/64 | 0/41 | **99/105** (94.3%) |
 | **Frozen stock MiniLM probe** (anchor, `C=0.01`) | 239/304 (78.6%) | 225–253 | 12/125 | 41/179 | 269/304 (88.5%) | 52/105 (49.5%) | 42–62 | 34/64 | 11/41 | 58/105 (55.2%) |
-| **LiteRT proxy** (`run_text_scoring`, norm, `thr=0`) | 121/304 (39.8%) | 105–138 | 25/125 | 155/179 | 196/304 (64.5%) | 63/105 (60.0%) | 53–73 | 20/64 | 18/41 | 74/105 (70.5%) |
-| **LiteRT proxy** (`run_text_scoring`, norm, `pool` cal) | 125/304 (41.1%) | 108–142 | 2/125 | 177/179 | 203/304 (66.8%) | 63/105 (60.0%) | 53–73 | 6/64 | 36/41 | 70/105 (66.7%) |
+| **LiteRT proxy** (`run_text_scoring`, norm, `thr=0`) | n/a | n/a | n/a | n/a | 196/304 (64.5%) | n/a | n/a | n/a | n/a | 74/105 (70.5%) |
+| **LiteRT proxy** (`run_text_scoring`, norm, `pool` cal) | n/a | n/a | n/a | n/a | 203/304 (66.8%) | n/a | n/a | n/a | n/a | 70/105 (66.7%) |
 
-*Note on the LiteRT-LM proxy 4-class column:* `run_text_scoring` only predicts binary `SAVE` vs `NONE` (it cannot classify `ACTION` because the no-tools prompt has no `do_action` schema), so its 4-class scores reflect `SAVE` vs `NONE` only; its binary `save_note` column is the fair comparison.
+*Note on the LiteRT proxy rows: the proxy scores only save vs no-save, so 4-class accuracy is not defined for it.*
 
 ---
 
 ## App Binary View (`save_note` Offered vs Withheld)
 
-Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the identical no-tools prompt, while `SAVE` and `SAVE+ACTION` receive `save_note`. User-visible errors are `false_save` (offering `save_note` on `NONE` or `ACTION`) and `missed_save` (withholding `save_note` on `SAVE` or `SAVE+ACTION`). `ACTION`/`NONE` mismatches with matching `SAVE` bit are user-invisible today.
+Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the identical no-tools prompt, while `SAVE` and `SAVE+ACTION` receive `save_note`. User-visible errors are `false_save` (offering `save_note` on `NONE` or `ACTION`) and `missed_save` (withholding `save_note` on `SAVE` or `SAVE+ACTION`). Same-`SAVE`-bit 4-class confusions (includes `SAVE` vs `SAVE+ACTION` as well as `ACTION` vs `NONE`) are user-invisible today.
 
-| Model | Split | `n` | Binary `save_note` Right | Binary Errors | `false_save` (`NONE` / `ACTION`) | `missed_save` (`SAVE` `n`) | `ACTION`/`NONE` Confusions (invisible) |
+| Model | Split | `n` | Binary `save_note` Right | Binary Errors | `false_save` (`NONE` / `ACTION`) | `missed_save` (`SAVE` `n`) | Same-`SAVE`-bit 4-Class Confusions* |
 |---|---|---|---|---|---|---|---|
 | **Gemma 4 E2B probe** | R1 test | 304 | **300/304** (98.7%) | **4** | 4 (0 / 4) | **0** / 101 | 11 |
 | **Shipped fp32 v0.6.2** | R1 test | 304 | 297/304 (97.7%) | 7 | 6 (1 / 5) | 1 / 101 | 13 |
@@ -48,6 +48,8 @@ Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the ident
 | **Frozen stock MiniLM** | R5 test | 105 | 58/105 (55.2%) | 47 | 36 (34 / 2) | 11 / 34 | 6 |
 | **LiteRT proxy (`thr=0`)** | R5 test | 105 | 74/105 (70.5%) | 31 | 20 (20 / 0) | 11 / 34 | 11 |
 
+*Same-`SAVE`-bit 4-class confusions (user-invisible today; includes `SAVE` vs `SAVE+ACTION` as well as `ACTION` vs `NONE`).*
+
 ---
 
 ## Per-Kind & Style Breakdown
@@ -56,51 +58,53 @@ Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the ident
 
 | Group | Gemma E2B Probe | Shipped fp32 v0.6.2 | Shipped int8 main | Stock MiniLM Anchor | LiteRT Proxy (`thr=0`) |
 |---|---|---|---|---|---|
-| **`action-nav`** | **15/17** | 13/17 | 13/17 | 10/17 | 0/17 |
-| **`action-email`** | **15/20** | 14/20 | 14/20 | 14/20 | 0/20 |
-| `action-calendar` | **18/19** | 16/19 | 16/19 | 15/19 | 0/19 |
-| `action-timer` | 20/22 | 21/22 | **22/22** | 18/22 | 0/22 |
-| `multi` (`SAVE+ACTION`) | **29/29** | 28/29 | 28/29 | 10/29 | 0/29 |
-| `none-brainstorm` | 12/12 | 12/12 | 12/12 | 12/12 | 12/12 |
-| `none-chat` | 14/14 | 14/14 | 14/14 | 11/14 | 7/14 |
-| `none-knowledge` | 20/20 | 20/20 | 20/20 | 20/20 | 16/20 |
-| `none-nearmiss-question` | **18/18** | 17/18 | 17/18 | 17/18 | 17/18 |
-| `none-nearmiss-statement` | 16/16 | 16/16 | 16/16 | 16/16 | 4/16 |
-| `none-recall` | 20/22 | **22/22** | **22/22** | 21/22 | 21/22 |
-| `none-unsupported` | 20/23 | 20/23 | 20/23 | 16/23 | 23/23 |
-| `save-casual` | 10/10 | 10/10 | 10/10 | 8/10 | 4/10 |
-| `save-indirect` | 15/15 | 15/15 | 15/15 | 14/15 | 6/15 |
-| `save-plain` | 13/13 | 13/13 | 13/13 | 12/13 | 2/13 |
-| `save-question` | 13/13 | 13/13 | 13/13 | 10/13 | 1/13 |
-| `save-ramble` | **10/10** | 9/10 | 8/10 | 8/10 | 2/10 |
-| `save-terse` | 11/11 | 11/11 | 11/11 | 7/11 | 6/11 |
-| *Style:* `clean` | 183/190 | 183/190 | 183/190 | 154/190 | 84/190 |
-| *Style:* **`ramble`** | **34/39** | 30/39 | 30/39 | 27/39 | 11/39 |
-| *Style:* `stt` | **72/75** | 71/75 | 71/75 | 58/75 | 26/75 |
+| **`action-nav`** | **15/17** | 13/17 | 13/17 | 10/17 | n/a |
+| **`action-email`** | **15/20** | 14/20 | 14/20 | 14/20 | n/a |
+| `action-calendar` | **18/19** | 16/19 | 16/19 | 15/19 | n/a |
+| `action-timer` | 20/22 | 21/22 | **22/22** | 18/22 | n/a |
+| `multi` (`SAVE+ACTION`) | **29/29** | 28/29 | 28/29 | 10/29 | n/a |
+| `none-brainstorm` | 12/12 | 12/12 | 12/12 | 12/12 | n/a |
+| `none-chat` | 14/14 | 14/14 | 14/14 | 11/14 | n/a |
+| `none-knowledge` | 20/20 | 20/20 | 20/20 | 20/20 | n/a |
+| `none-nearmiss-question` | **18/18** | 17/18 | 17/18 | 17/18 | n/a |
+| `none-nearmiss-statement` | 16/16 | 16/16 | 16/16 | 16/16 | n/a |
+| `none-recall` | 20/22 | **22/22** | **22/22** | 21/22 | n/a |
+| `none-unsupported` | 20/23 | 20/23 | 20/23 | 16/23 | n/a |
+| `save-casual` | 10/10 | 10/10 | 10/10 | 8/10 | n/a |
+| `save-indirect` | 15/15 | 15/15 | 15/15 | 14/15 | n/a |
+| `save-plain` | 13/13 | 13/13 | 13/13 | 12/13 | n/a |
+| `save-question` | 13/13 | 13/13 | 13/13 | 10/13 | n/a |
+| `save-ramble` | **10/10** | 9/10 | 8/10 | 8/10 | n/a |
+| `save-terse` | 11/11 | 11/11 | 11/11 | 7/11 | n/a |
+| *Style:* `clean` | 183/190 | 183/190 | 183/190 | 154/190 | n/a |
+| *Style:* **`ramble`** | **34/39** | 30/39 | 30/39 | 27/39 | n/a |
+| *Style:* `stt` | **72/75** | 71/75 | 71/75 | 58/75 | n/a |
 
 ### R5 (`long.jsonl --split test`, `n=105`)
 
 | Group | Gemma E2B Probe | Shipped fp32 v0.6.2 | Shipped int8 main | Stock MiniLM Anchor | LiteRT Proxy (`thr=0`) |
 |---|---|---|---|---|---|
-| `action-calendar` | 2/2 | 2/2 | 2/2 | 1/2 | 0/2 |
-| `action-email` | **3/4** | 2/4 | 2/4 | 2/4 | 0/4 |
-| `action-nav` | 0/1 | **1/1** | **1/1** | 0/1 | 0/1 |
-| `brainstorm` | 5/7 | **7/7** | **7/7** | 2/7 | 7/7 |
-| `chat` | **9/9** | 7/9 | 7/9 | 6/9 | 4/9 |
-| `knowledge` | 10/10 | 10/10 | 10/10 | 8/10 | 10/10 |
-| `memory-talk` | 8/9 | 8/9 | 8/9 | 5/9 | 5/9 |
-| `multi` | 9/12 | **11/12** | **11/12** | 2/12 | 0/12 |
-| `recall` | 3/6 | **6/6** | **6/6** | 4/6 | 5/6 |
-| `save-end` | 5/5 | 5/5 | 5/5 | 3/5 | 4/5 |
-| `save-indirect` | 4/6 | **6/6** | **6/6** | 5/6 | 5/6 |
-| `save-middle` | 3/6 | **5/6** | 4/6 | 4/6 | 6/6 |
-| `save-start` | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 |
-| `story` | 7/7 | 7/7 | 7/7 | 1/7 | 0/7 |
-| `unsupported` | 1/10 | 3/10 | **5/10** | 3/10 | 9/10 |
-| `vent` | 6/6 | 6/6 | 6/6 | 1/6 | 4/6 |
-| *Style:* `clean` | 40/50 | 43/50 | **45/50** | 23/50 | 28/50 |
-| *Style:* `ramble` | 10/18 | **15/18** | **15/18** | 7/18 | 12/18 |
-| *Style:* `stt` | 30/37 | **33/37** | 32/37 | 22/37 | 23/37 |
+| `action-calendar` | 2/2 | 2/2 | 2/2 | 1/2 | n/a |
+| `action-email` | **3/4** | 2/4 | 2/4 | 2/4 | n/a |
+| `action-nav` | 0/1 | **1/1** | **1/1** | 0/1 | n/a |
+| `brainstorm` | 5/7 | **7/7** | **7/7** | 2/7 | n/a |
+| `chat` | **9/9** | 7/9 | 7/9 | 6/9 | n/a |
+| `knowledge` | 10/10 | 10/10 | 10/10 | 8/10 | n/a |
+| `memory-talk` | 8/9 | 8/9 | 8/9 | 5/9 | n/a |
+| `multi` | 9/12 | **11/12** | **11/12** | 2/12 | n/a |
+| `recall` | 3/6 | **6/6** | **6/6** | 4/6 | n/a |
+| `save-end` | 5/5 | 5/5 | 5/5 | 3/5 | n/a |
+| `save-indirect` | 4/6 | **6/6** | **6/6** | 5/6 | n/a |
+| `save-middle` | 3/6 | **5/6** | 4/6 | 4/6 | n/a |
+| `save-start` | 5/5 | 5/5 | 5/5 | 5/5 | n/a |
+| `story` | 7/7 | 7/7 | 7/7 | 1/7 | n/a |
+| `unsupported` | 1/10 | 3/10 | **5/10** | 3/10 | n/a |
+| `vent` | 6/6 | 6/6 | 6/6 | 1/6 | n/a |
+| *Style:* `clean` | 40/50 | 43/50 | **45/50** | 23/50 | n/a |
+| *Style:* `ramble` | 10/18 | **15/18** | **15/18** | 7/18 | n/a |
+| *Style:* `stt` | 30/37 | **33/37** | 32/37 | 22/37 | n/a |
+
+R5 is not like for like: the shipped router runs segments() plus apply_rules, while this probe scored whole messages. scripts/eval/gemma_probe.py now has a segmented mode (split_segments, predict_segmented_probe, apply_rules_overlay), but its numbers were not produced for this study. Reproduce with ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py all --skip-shipped.
 
 ---
 
@@ -169,7 +173,7 @@ Using `embed_router.TWO_REQUESTS` regex gating on OOF degraded OOF performance (
 ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py extract
 
 # 3. Shipped baselines & LiteRT-LM Session.run_text_scoring proxy (needs litert-lm 0.18.1)
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/gemma_probe_litert.py all --workers 4
+.venv/bin/python scripts/eval/gemma_probe_litert.py all --workers 4
 
 # 4. Run 5-fold OOF selection on pool + R1/R5 probe & anchor evals, and merge cached LiteRT/shipped results
 ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py eval --skip-shipped
