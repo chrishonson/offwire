@@ -8,6 +8,14 @@ import com.chrishonson.gemmavoice.security.InMemoryHfTokenStore
 import com.chrishonson.gemmavoice.security.SecretToken
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume
 import java.io.File
 import java.net.HttpURLConnection
@@ -19,10 +27,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 private const val PUBLIC_REDIRECT_URL =
     "https://huggingface.co/openai-community/gpt2/resolve/main/model.safetensors"
+private const val MEDGEMMA_MODEL_API_URL =
+    "https://huggingface.co/api/models/litert-community/medgemma-2-e4b-it-litert-lm"
 private const val SAMPLE_BYTE_COUNT = 16
 
 class LiveHuggingFaceDownloadTest {
@@ -77,7 +88,9 @@ class LiveHuggingFaceDownloadTest {
             bearerToken = null
         ).use { resp ->
             assertEquals(HttpURLConnection.HTTP_UNAUTHORIZED, resp.code)
+            assertEquals("GatedRepo", resp.header("x-error-code"))
         }
+        assertMedGemmaMetadataGated(client)
 
         val dir = checkNotNull(tempDir)
         val anonymousRepo = AndroidModelRepository(dir, client, InMemoryHfTokenStore())
@@ -101,5 +114,29 @@ class LiveHuggingFaceDownloadTest {
         assertTrue(rejectedError.message.orEmpty().contains("huggingface.co"))
         assertFalse(rejectedError.message.orEmpty().contains("401"))
         assertFalse(rejectedError.message.orEmpty().contains(dummyToken))
+    }
+
+    private fun assertMedGemmaMetadataGated(client: NetworkClient) {
+        val body = client.open(
+            url = MEDGEMMA_MODEL_API_URL,
+            purpose = "live medgemma metadata check",
+            bearerToken = null
+        ).use { resp ->
+            assertEquals(HttpURLConnection.HTTP_OK, resp.code)
+            resp.inputStream.bufferedReader().use { it.readText() }
+        }
+        val metadata = Json.parseToJsonElement(body).jsonObject
+        val gated = metadata["gated"]
+        assertTrue(gated is JsonPrimitive && gated !is JsonNull, "Expected gated field, got $gated")
+        assertNotEquals(false, gated.booleanOrNull, "Expected gated != false, got $gated")
+        assertFalse(gated.content.equals("false", ignoreCase = true), "Expected gated != false, got $gated")
+        assertTrue(gated.content.isNotBlank(), "Expected non-blank gated value, got $gated")
+
+        val siblings = metadata["siblings"]?.jsonArray.orEmpty()
+            .mapNotNull { it.jsonObject["rfilename"]?.jsonPrimitive?.contentOrNull }
+        assertTrue(
+            Models.MEDGEMMA_2_E4B.fileName in siblings,
+            "Expected ${Models.MEDGEMMA_2_E4B.fileName} in siblings, got $siblings"
+        )
     }
 }

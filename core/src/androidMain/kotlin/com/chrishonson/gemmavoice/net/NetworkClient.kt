@@ -29,6 +29,8 @@ class NetworkResponse(
     val isPartial: Boolean get() = code == HttpURLConnection.HTTP_PARTIAL
     val contentLength: Long get() = connection.contentLengthLong
 
+    fun header(name: String): String? = connection.getHeaderField(name)
+
     val inputStream: InputStream by lazy {
         CountingInputStream(connection.inputStream, request)
     }
