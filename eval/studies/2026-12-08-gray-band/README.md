@@ -6,11 +6,13 @@ Card 377 (`agent/card-377`). Measures whether a narrow low-confidence band aroun
 
 **Use the one-sided fired-`SAVE` gray band `[0, +1.75]` (`eff_delta_save in [0, +1.75]`) with the spoken question `"Save that as a note?"`.**
 
-- On the v0.6.2 fp32 ONNX baseline (`SAVE` threshold `1.0`), this asks when `SAVE` fires with effective margin in **`[1.00, 2.75]`**.
-- On current `main` (`20fccfc`, PR #23 int8 LiteRT-LM, `SAVE` threshold `1.3`), this asks when `SAVE` fires with effective margin in **`[1.30, 3.05]`**.
+- On the v0.6.2 fp32 ONNX baseline (`SAVE` threshold `1.0`), when `ACTION` does not compete (`two=True` or `margin_action < t_a`), this asks when `SAVE` fires with `margin_save` in **`[1.00, 2.75]`**.
+- On current `main` (`20fccfc`, PR #23 int8 LiteRT-LM, `SAVE` threshold `1.3`), when `ACTION` does not compete (`two=True` or `margin_action < t_a`), this asks when `SAVE` fires with `margin_save` in **`[1.30, 3.05]`**.
 - Selected strictly on `combined_dev` (`heldout dev + long dev`) under the `<= 5%` ask budget, `upper 0/+1.75` independently wins for both models and clears the `<= 5%` ask & `>= 60%` caught bar on `combined_test` for both:
   - **fp32 (`model.onnx`) combined test**: asks **18/409 (4.40%)**, catches **11/15 (73.3%)** save errors (`11/14` false saves, `0/1` missed).
   - **int8 (`all-MiniLM-L6-v2-router-int8.litertlm`) combined test**: asks **15/409 (3.67%)**, catches **8/12 (66.7%)** save errors (`8/11` false saves, `0/1` missed).
+- **Borderline pass — decision for Nick:** The `<= 5%` ask & `>= 60%` caught bar is met **only on combined test**: `combined_dev` recall is below 60% (`47.6%` fp32, `47.4%` int8), `heldout_test` (R1) alone is below 60% (`4/7 = 57.1%` fp32, `3/6 = 50.0%` int8), and `long_test` (R5) alone is above 5% ask (`9/105 = 8.57%` fp32, `7/105 = 6.67%` int8). With only `15` (fp32) and `12` (int8) combined-test save errors, a single turn moves recall by 7 to 8 percentage points (`1/15 = 6.7` pts fp32, `1/12 = 8.3` pts int8), making this a borderline pass that Nick should decide whether to ship.
+- **App implementation requirement:** Any app implementation must use `eff_delta_save` as defined in `scripts/eval/gray_band.py` — i.e., the distance to `margin_action` (`margin_save - max(t_s, margin_action)`) when `ACTION` also fires on a single-request turn (`not two and margin_action >= t_a`), and `margin_save - t_s` otherwise — **not** raw `margin_save - t_s` (which mis-scores competing `ACTION` turns and asks on suppressed `ACTION` turns where `SAVE` did not fire, pushing fp32 combined-test ask to `5.38%`).
 - **Do NOT use a symmetric band**: `sym +/-0.75` fails the bar everywhere (`4.65%` ask / `53.3%` caught on fp32 combined test; `5.87%` / `58.3%` on int8) because ~93% of test save errors (`14/15` fp32, `11/12` int8) are false saves above the threshold.
 - **Do NOT use `"save anyway + undo"` (`"Saved. Say undo to drop it."`)**: more than half of upper-band saves are wrong (`11/18 = 61.1%` on fp32 combined test, `8/15 = 53.3%` on int8; `7/9 = 77.8%` fp32 and `5/7 = 71.4%` int8 on long messages), so saving anyway creates more bogus notes than valid ones.
 - **Why not just raise `SAVE` threshold by `+1.75`?** Inside `[0, +1.75]` on combined test, `7/18` (fp32) and `7/15` (int8) are true saves. Raising `t_s` by `+1.75` would turn those 7 true saves into missed saves (raising missed saves from `1` to `8`); asking catches the false saves while keeping the true saves, interrupting only `7/409 (1.7%)` true-save turns.
@@ -19,7 +21,7 @@ Card 377 (`agent/card-377`). Measures whether a narrow low-confidence band aroun
 
 1. **Combined test passes; individual splits miss on one metric each.** On `heldout_test` (R1) alone, `upper 0/+1.75` is one error short of 60% (`4/7 = 57.1%` fp32 at `2.96%` ask; `3/6 = 50.0%` int8 at `2.63%` ask). On `long_test` (R5) alone, it catches `7/8 = 87.5%` (fp32) and `5/6 = 83.3%` (int8) but asks on `9/105 = 8.57%` and `7/105 = 6.67%` (> 5%). On `combined_dev`, recall is `47.6%` (fp32) and `47.4%` (int8).
 2. **Small error denominators.** Combined test has only `15` (fp32) and `12` (int8) save errors, so 1–2 turns shift recall by 7–17 percentage points.
-3. **Half of test false saves are `ACTION -> SAVE+ACTION` (`action-email` with `two=True`).** Fixing over-calling of `SAVE` on email/multi-clause `ACTION` prompts in the router itself (card 376) would eliminate those errors without asking the user.
+3. **Half of test false saves are `ACTION -> SAVE+ACTION` (`two=True`).** On fp32, `7/14` test false saves are `ACTION -> SAVE+ACTION`, of which `6` are `action-email` and `1` (`h101cd717`) is `action-timer`. On int8, `6/11` test false saves are `ACTION -> SAVE+ACTION`, all `6` of which are `action-email`. Fixing over-calling of `SAVE` on email/multi-clause `ACTION` prompts in the router itself (card 376) would eliminate those errors without asking the user.
 
 ---
 
@@ -32,7 +34,7 @@ Both shipped baselines reproduce the expected release-gate counts (`router_heldo
 | **fp32 (v0.6.2 baseline)** | `~/models/all-MiniLM-L6-v2-router/model.onnx` + `eval/router/embed-all-MiniLM-L6-v2-router-mlp.json` | `1.0`, `1.3` | **284/304** (save_on_none 1/125, missed_save 1/101) | **91/105** (save_on_none 6/64, missed_save 0/34) |
 | **int8 (current `main` `20fccfc`, PR #23)** | `all-MiniLM-L6-v2-router-int8.litertlm` + `eval/router/embed-all-MiniLM-L6-v2-router-int8-mlp.json` | `1.3`, `1.05` | **284/304** (save_on_none 1/125, missed_save 1/101) | **92/105** (save_on_none 4/64, missed_save 0/34) |
 
-**Card 376 check:** `gh pr list --state all --search 376` failed TLS verification (`x509: "api.github.com" certificate is not trusted`), local branch `agent/card-376` sits at `af59941` (PR #22 / card 373, ancestor of `main`), there is no `origin/agent/card-376` branch, and no card-376 router model exists under `~/models/`. Therefore this study covers both `fp32` (v0.6.2 baseline) and `int8` (current `main`).
+**Card 376:** No card-376 router model was available locally, so only `main`'s model (alongside the v0.6.2 `fp32` baseline) was run.
 
 ---
 
@@ -43,7 +45,7 @@ Both shipped baselines reproduce the expected release-gate counts (`router_heldo
    - `false_save`: `save_note` offered when gold is `NONE` or `ACTION`.
    - `missed_save`: `save_note` withheld when gold is `SAVE` or `SAVE+ACTION`.
    - `ACTION`/`NONE` confusions where the `SAVE` bit matches (`ACTION <-> NONE`, `SAVE <-> SAVE+ACTION`) are reported separately.
-3. **Raw `delta_save` vs effective fired-SAVE margin `eff_delta_save`:** On single-request messages (`two=False`) where `ACTION` fires with `margin_action > margin_save >= t_s`, `fire()` suppresses `SAVE`. Thus `eff_delta_save = margin_save - max(t_s, margin_action)` when `not two and margin_action >= t_a`, else `margin_save - t_s`, so `eff_delta_save >= 0` iff `SAVE` actually fired (`pred_save == True`). Using raw `delta_save` would pointlessly ask `"Save that as a note?"` on 4 single-request `ACTION` test messages (`haa4115af`, `hea5f15cf`, `h386eca41`, `hb8d24d93`) where the router already suppressed `SAVE`. Both metrics are reported below.
+3. **Raw `delta_save` vs effective fired-SAVE margin `eff_delta_save`:** On single-request messages (`two=False`) where `ACTION` fires with `margin_action > margin_save >= t_s`, `fire()` suppresses `SAVE`. Thus `eff_delta_save = margin_save - max(t_s, margin_action)` when `not two and margin_action >= t_a`, else `margin_save - t_s`, so `eff_delta_save >= 0` iff `SAVE` actually fired (`pred_save == True`). Using raw `delta_save` would pointlessly ask `"Save that as a note?"` on 4 single-request `ACTION` test messages (`haa4115af`, `hea5f15cf`, `h386eca41`, `hb8d24d93`) where the router already suppressed `SAVE`. Any app implementation must compute `eff_delta_save` (distance to `margin_action` when `not two and margin_action >= t_a`), not `margin_save - t_s`. Both metrics are reported below.
 4. **Dev-only band selection & success bar:** `select_best_band()` sweeps symmetric, asymmetric, and upper-only bands on dev (`grid_step=0.25`, `max_width=3.0`) under `ask_pct <= 5.0%` and maximizes error capture. Success bar: `ask_pct <= 5.0%` and `caught_pct >= 60.0%` on test.
 
 ---
@@ -230,6 +232,8 @@ Listed for diagnosis only (nothing was chosen on test). Every test save error ha
 
 ## How to Rerun
 
+Only `margins-fp32.jsonl` and `margins-int8.jsonl` are committed in this directory; `summary-fp32.json` and `summary-int8.json` (~16k lines of derived tables summarized above) are omitted from git and regenerated whenever `--out-dir` is passed to `scripts/eval/gray_band.py`. Omit `--out-dir` to print tables to stdout without writing files, or pass a scratch directory (such as `/tmp/gray-band`) to keep the worktree clean.
+
 From the repo root (using the repo virtualenv at `/Users/nick/git/offwire/.venv`, or any Python environment with `scripts/eval/requirements.txt` + `litert_lm`):
 
 ```bash
@@ -239,9 +243,9 @@ From the repo root (using the repo virtualenv at `/Users/nick/git/offwire/.venv`
 /Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --split test --setups embed_mlp
 /Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --file eval/router/long.jsonl --split test --setups embed_mlp
 
-# 2. Reproduce margins, dev band selection, and test curves
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/gray_band.py --model-file model.onnx --tag fp32 --out-dir eval/studies/2026-12-08-gray-band
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/gray_band.py --model-file all-MiniLM-L6-v2-router-int8.litertlm --tag int8 --out-dir eval/studies/2026-12-08-gray-band
+# 2. Print tables to stdout (or pass --out-dir /tmp/gray-band to also write margins-*.jsonl and summary-*.json)
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/gray_band.py --model-file model.onnx --tag fp32
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/gray_band.py --model-file all-MiniLM-L6-v2-router-int8.litertlm --tag int8
 
 # 3. Unit tests
 /Users/nick/git/offwire/.venv/bin/pytest scripts/eval/test_gray_band.py -v
