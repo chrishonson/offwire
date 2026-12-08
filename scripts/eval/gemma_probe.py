@@ -184,10 +184,8 @@ def extract_gemma_split(
         with torch.inference_mode():
             out = model(**enc_dev, output_hidden_states=True, use_cache=False)
             for j, layer_idx in enumerate(layer_indices):
-                h = out.hidden_states[layer_idx][0]
-                last_arr[i, j] = h[-1].float().cpu().numpy()
-                k = min(8, h.shape[0])
-                mean8_arr[i, j] = h[-k:].float().mean(dim=0).cpu().numpy()
+                h = out.hidden_states[layer_idx][0].float().cpu().numpy()
+                last_arr[i, j], mean8_arr[i, j] = pool_hidden_states(h, tail_k=8)
         _sync_device(device)
         times_s[i] = time.perf_counter() - t0
         if (i + 1) % 100 == 0 or i + 1 == n:
@@ -246,6 +244,13 @@ def extract_minilm_stock(splits: dict[str, list[str]], out_path: Path, threads: 
     return timing
 
 
+def split_segments(rows: list[dict]) -> tuple[list[list[str]], list[str]]:
+    """Split each row's text via embed_router.segments() and return (per_row_pieces, flat_segments)."""
+    pieces = [er.segments(r["text"]) for r in rows]
+    flat = [p for ps in pieces for p in ps]
+    return pieces, flat
+
+
 def run_extract(args) -> None:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -256,21 +261,28 @@ def run_extract(args) -> None:
     pool = er.load_pool()
     r1_test = rh.load_heldout(er.ROUTER_DIR / "heldout.jsonl", split="test")
     r5_test = rh.load_heldout(LONG_PATH, split="test")
-    splits = {
+    _, r1_segs = split_segments(r1_test)
+    _, r5_segs = split_segments(r5_test)
+    minilm_splits = {
         "pool": [r["text"] for r in pool],
         "r1_test": [r["text"] for r in r1_test],
         "r5_test": [r["text"] for r in r5_test],
+    }
+    gemma_splits = {
+        **minilm_splits,
+        "r1_test_segs": r1_segs,
+        "r5_test_segs": r5_segs,
     }
 
     minilm_path = cache_dir / "minilm_stock.npz"
     if args.force or not minilm_path.is_file():
         print(f"Extracting stock MiniLM vectors -> {minilm_path}")
-        minilm_timing = extract_minilm_stock(splits, minilm_path)
+        minilm_timing = extract_minilm_stock(minilm_splits, minilm_path)
         (cache_dir / "minilm_timing.json").write_text(json.dumps(minilm_timing, indent=2) + "\n")
     else:
         print(f"Using cached {minilm_path}")
 
-    gemma_paths = {k: cache_dir / f"e2b_{k}.npz" for k in splits}
+    gemma_paths = {k: cache_dir / f"e2b_{k}.npz" for k in gemma_splits}
     if not args.force and all(p.is_file() for p in gemma_paths.values()):
         print(f"All Gemma cache files already exist in {cache_dir}")
         return
@@ -291,8 +303,13 @@ def run_extract(args) -> None:
     print(f"Loaded in {time.perf_counter() - t_load:.1f}s; layers={layers}")
 
     sys_prompt = routed_system_instruction(assistant_name="Computer", notes=(), save_note=False)
-    timing = {"device": device, "dtype": str(dtype), "model": model_dir, "system_prompt_chars": len(sys_prompt)}
-    for name, texts in splits.items():
+    timing_path = cache_dir / "e2b_timing.json"
+    if not args.force and timing_path.is_file():
+        timing = json.loads(timing_path.read_text())
+    else:
+        timing = {}
+    timing.update({"device": device, "dtype": str(dtype), "model": model_dir, "system_prompt_chars": len(sys_prompt)})
+    for name, texts in gemma_splits.items():
         out_path = gemma_paths[name]
         if not args.force and out_path.is_file():
             print(f"Skipping cached {out_path}")
@@ -300,8 +317,8 @@ def run_extract(args) -> None:
         print(f"Extracting Gemma E2B hidden states for {name} ({len(texts)} messages)...")
         timing[name] = extract_gemma_split(model, tokenizer, device, texts, sys_prompt, layers, out_path)
 
-    (cache_dir / "e2b_timing.json").write_text(json.dumps(timing, indent=2) + "\n")
-    print(f"Saved extraction timing to {cache_dir / 'e2b_timing.json'}")
+    timing_path.write_text(json.dumps(timing, indent=2) + "\n")
+    print(f"Saved extraction timing to {timing_path}")
 
 
 def _make_probe(c_val: float):
@@ -341,6 +358,24 @@ def oof_probe_margins(
     return margins
 
 
+def fit_probe(x_train: np.ndarray, train_intents: list[str], c_val: float):
+    """Fit (SAVE, ACTION) L2 logistic regressions on training pool."""
+    y_save = _binary_labels(train_intents, router.SAVE)
+    y_action = _binary_labels(train_intents, router.ACTION)
+    clf_s = _make_probe(c_val).fit(x_train, y_save)
+    clf_a = _make_probe(c_val).fit(x_train, y_action)
+    return clf_s, clf_a
+
+
+def probe_margins(clfs, x: np.ndarray) -> dict[str, np.ndarray]:
+    """Compute SAVE and ACTION decision_function margins from fitted probes."""
+    clf_s, clf_a = clfs
+    return {
+        router.SAVE: clf_s.decision_function(x),
+        router.ACTION: clf_a.decision_function(x),
+    }
+
+
 def fit_and_predict_probe(
     x_train: np.ndarray,
     train_intents: list[str],
@@ -350,18 +385,68 @@ def fit_and_predict_probe(
     two_test: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     """Train two L2 logistic regressions on full pool and predict test intents."""
-    y_save = _binary_labels(train_intents, router.SAVE)
-    y_action = _binary_labels(train_intents, router.ACTION)
-    clf_s = _make_probe(c_val).fit(x_train, y_save)
-    clf_a = _make_probe(c_val).fit(x_train, y_action)
-    margins = {
-        router.SAVE: clf_s.decision_function(x_test),
-        router.ACTION: clf_a.decision_function(x_test),
-    }
+    clfs = fit_probe(x_train, train_intents, c_val)
+    margins = probe_margins(clfs, x_test)
     if two_test is None:
         two_test = np.ones(len(x_test), dtype=bool)
     preds = er.predict(margins, thresholds, two_test)
     return preds, margins
+
+
+def predict_segmented_probe(
+    texts: list[str],
+    whole_margins: dict[str, np.ndarray],
+    pieces: list[list[str]],
+    seg_margins: dict[str, np.ndarray],
+    thresholds: dict[str, float],
+) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Combine whole-message and segment margins using EmbeddingRouter.split_margins() semantics."""
+    best_margins = {r: whole_margins[r].copy() for r in er.TOOL_INTENTS}
+    best_piece = {r: np.zeros(len(texts), dtype=int) for r in er.TOOL_INTENTS}
+    j = 0
+    for i, ps in enumerate(pieces):
+        for k in range(len(ps)):
+            for r in er.TOOL_INTENTS:
+                if seg_margins[r][j] > best_margins[r][i]:
+                    best_margins[r][i], best_piece[r][i] = seg_margins[r][j], k + 1
+            j += 1
+    assert j == len(seg_margins[router.SAVE]), f"segment count mismatch: {j} != {len(seg_margins[router.SAVE])}"
+    two = np.array(
+        [
+            bool(er.TWO_REQUESTS.search(t)) or best_piece[router.SAVE][i] != best_piece[router.ACTION][i]
+            for i, t in enumerate(texts)
+        ],
+        dtype=bool,
+    )
+    preds = er.predict(best_margins, thresholds, two)
+    return preds, best_margins
+
+
+def segmented_timing(whole_times_s: np.ndarray, pieces: list[list[str]], seg_times_s: np.ndarray) -> dict:
+    """Per-message wall time summing whole prefill plus all segment prefills."""
+    total = np.zeros(len(whole_times_s), dtype=np.float64)
+    j = 0
+    for i, ps in enumerate(pieces):
+        seg_sum = float(seg_times_s[j : j + len(ps)].sum()) if ps else 0.0
+        total[i] = whole_times_s[i] + seg_sum
+        j += len(ps)
+    assert j == len(seg_times_s), f"segment timing mismatch: {j} != {len(seg_times_s)}"
+    summary = _timing_summary(total)
+    summary["split_n"] = sum(bool(ps) for ps in pieces)
+    summary["seg_count"] = int(len(seg_times_s))
+    return summary
+
+
+def apply_rules_overlay(texts: list[str], probe_preds: list[str]) -> list[str]:
+    """Apply embed_router.route_with_rules() logic on top of probe predictions."""
+    out = []
+    for text, pred in zip(texts, probe_preds):
+        hit = router.apply_rules(text)
+        if hit and (hit.intent == pred or not er.QUESTION.search(er.normalize(text))):
+            out.append(hit.intent)
+        else:
+            out.append(pred)
+    return out
 
 
 def binary_save_metrics(rows: list[dict], routed: list[str]) -> dict:
@@ -373,7 +458,7 @@ def binary_save_metrics(rows: list[dict], routed: list[str]) -> dict:
     false_save_none = sum((not g) and p and r["intent"] == router.NONE for r, g, p in zip(rows, gold_save, pred_save))
     false_save_action = sum((not g) and p and r["intent"] == router.ACTION for r, g, p in zip(rows, gold_save, pred_save))
     missed_save = sum(g and (not p) for g, p in zip(gold_save, pred_save))
-    action_none_conf = sum(
+    same_save_mismatches = sum(
         (g == p) and (r["intent"] != pred)
         for r, g, p, pred in zip(rows, gold_save, pred_save, routed)
     )
@@ -389,7 +474,7 @@ def binary_save_metrics(rows: list[dict], routed: list[str]) -> dict:
         "missed_save": missed_save,
         "save_n": sum(gold_save),
         "non_save_n": n - sum(gold_save),
-        "action_none_confusions": action_none_conf,
+        "same_save_mismatches": same_save_mismatches,
     }
 
 
@@ -506,20 +591,26 @@ def run_eval(args) -> dict:
     win_layer, win_pool = best_e2b["key"]
     win_li = layers.index(win_layer)
     train_intents = [r["intent"] for r in pool_rows]
-    p1_e2b, _ = fit_and_predict_probe(
-        e2b_pool[win_pool][:, win_li, :],
-        train_intents,
-        e2b_r1[win_pool][:, win_li, :],
-        best_e2b["C"],
-        best_e2b["thresholds"],
-    )
-    p5_e2b, _ = fit_and_predict_probe(
-        e2b_pool[win_pool][:, win_li, :],
-        train_intents,
-        e2b_r5[win_pool][:, win_li, :],
-        best_e2b["C"],
-        best_e2b["thresholds"],
-    )
+    clfs_e2b = fit_probe(e2b_pool[win_pool][:, win_li, :], train_intents, best_e2b["C"])
+    m1_e2b = probe_margins(clfs_e2b, e2b_r1[win_pool][:, win_li, :])
+    m5_e2b = probe_margins(clfs_e2b, e2b_r5[win_pool][:, win_li, :])
+    p1_e2b = er.predict(m1_e2b, best_e2b["thresholds"], np.ones(len(r1_rows), dtype=bool))
+    p5_e2b = er.predict(m5_e2b, best_e2b["thresholds"], np.ones(len(r5_rows), dtype=bool))
+
+    e2b_r1_segs = np.load(cache_dir / "e2b_r1_test_segs.npz")
+    e2b_r5_segs = np.load(cache_dir / "e2b_r5_test_segs.npz")
+    r1_seg_li = [int(v) for v in e2b_r1_segs["layers"]].index(win_layer)
+    r5_seg_li = [int(v) for v in e2b_r5_segs["layers"]].index(win_layer)
+    r1_texts = [r["text"] for r in r1_rows]
+    r5_texts = [r["text"] for r in r5_rows]
+    r1_pieces, _ = split_segments(r1_rows)
+    r5_pieces, _ = split_segments(r5_rows)
+    m1_seg = probe_margins(clfs_e2b, e2b_r1_segs[win_pool][:, r1_seg_li, :])
+    m5_seg = probe_margins(clfs_e2b, e2b_r5_segs[win_pool][:, r5_seg_li, :])
+    p1_e2b_seg, _ = predict_segmented_probe(r1_texts, m1_e2b, r1_pieces, m1_seg, best_e2b["thresholds"])
+    p5_e2b_seg, _ = predict_segmented_probe(r5_texts, m5_e2b, r5_pieces, m5_seg, best_e2b["thresholds"])
+    p1_e2b_seg_rules = apply_rules_overlay(r1_texts, [str(p) for p in p1_e2b_seg])
+    p5_e2b_seg_rules = apply_rules_overlay(r5_texts, [str(p) for p in p5_e2b_seg])
 
     # Frozen stock MiniLM anchor using identical 2-binary-logreg probe procedure
     minilm = np.load(cache_dir / "minilm_stock.npz")
@@ -545,6 +636,20 @@ def run_eval(args) -> dict:
                 "r1_median_tokens": int(np.median(e2b_r1["token_lens"])),
                 "r5_median_tokens": int(np.median(e2b_r5["token_lens"])),
             },
+        },
+        "gemma_e2b_probe_segmented": {
+            "selected": best_e2b,
+            "r1_test": _eval_split(r1_rows, [str(p) for p in p1_e2b_seg]),
+            "r5_test": _eval_split(r5_rows, [str(p) for p in p5_e2b_seg]),
+            "timing": {
+                "r1_test": segmented_timing(e2b_r1["times_s"], r1_pieces, e2b_r1_segs["times_s"]),
+                "r5_test": segmented_timing(e2b_r5["times_s"], r5_pieces, e2b_r5_segs["times_s"]),
+            },
+        },
+        "gemma_e2b_probe_segmented_with_rules": {
+            "selected": best_e2b,
+            "r1_test": _eval_split(r1_rows, p1_e2b_seg_rules),
+            "r5_test": _eval_split(r5_rows, p5_e2b_seg_rules),
         },
         "minilm_stock_probe": {
             "selected": best_minilm,
@@ -575,6 +680,20 @@ def run_eval(args) -> dict:
         f"OOF {best_e2b['oof_right']}/{best_e2b['oof_n']} (cost {best_e2b['oof_cost']}); "
         f"R1 {results['gemma_e2b_probe']['r1_test']['right']}/304, "
         f"R5 {results['gemma_e2b_probe']['r5_test']['right']}/105"
+    )
+    print(
+        f"Gemma E2B probe (segmented): "
+        f"R1 {results['gemma_e2b_probe_segmented']['r1_test']['right']}/304 "
+        f"(bin {results['gemma_e2b_probe_segmented']['r1_test']['binary']['binary_right']}/304), "
+        f"R5 {results['gemma_e2b_probe_segmented']['r5_test']['right']}/105 "
+        f"(bin {results['gemma_e2b_probe_segmented']['r5_test']['binary']['binary_right']}/105)"
+    )
+    print(
+        f"Gemma E2B probe (segmented + apply_rules): "
+        f"R1 {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['right']}/304 "
+        f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['binary']['binary_right']}/304), "
+        f"R5 {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['right']}/105 "
+        f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['binary']['binary_right']}/105)"
     )
     print(
         f"Stock MiniLM anchor (C={best_minilm['C']}, thr={best_minilm['thresholds']}): "

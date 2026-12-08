@@ -87,16 +87,118 @@ def test_binary_save_metrics_semantics():
         {"intent": router.ACTION},
         {"intent": router.SAVE},
         {"intent": f"{router.SAVE}+{router.ACTION}"},
+        {"intent": f"{router.SAVE}+{router.ACTION}"},
     ]
-    preds = [router.SAVE, router.NONE, router.NONE, f"{router.SAVE}+{router.ACTION}"]
+    preds = [router.SAVE, router.NONE, router.NONE, f"{router.SAVE}+{router.ACTION}", router.SAVE]
     m = gp.binary_save_metrics(rows, preds)
-    assert m["binary_right"] == 2
+    assert m["binary_right"] == 3
     assert m["binary_errors"] == 2
     assert m["false_save"] == 1
     assert m["false_save_on_none"] == 1
     assert m["false_save_on_action"] == 0
     assert m["missed_save"] == 1
-    assert m["action_none_confusions"] == 1
+    assert m["same_save_mismatches"] == 2
+    assert "action_none_confusions" not in m
+    assert m["binary_errors"] + m["same_save_mismatches"] == 4
+
+
+def test_extract_gemma_split_uses_pool_hidden_states(tmp_path, monkeypatch):
+    import types
+    import torch
+
+    calls = []
+    orig_pool = gp.pool_hidden_states
+
+    def spy_pool(hidden, tail_k=8):
+        calls.append((hidden.shape, tail_k))
+        return orig_pool(hidden, tail_k=tail_k)
+
+    monkeypatch.setattr(gp, "pool_hidden_states", spy_pool)
+
+    class FakeTokenizer:
+        bos_token_id = 2
+
+        def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True):
+            return msgs[-1]["content"]
+
+        def __call__(self, rendered, return_tensors="pt", add_special_tokens=False):
+            n_tok = 10 if "long" in rendered else 3
+            return {"input_ids": torch.tensor([[2] + list(range(10, 10 + n_tok - 1))], dtype=torch.long)}
+
+    class FakeModel:
+        config = types.SimpleNamespace(hidden_size=4)
+
+        def __call__(self, input_ids, output_hidden_states=True, use_cache=False):
+            seq_len = input_ids.shape[1]
+            h0 = torch.zeros((1, seq_len, 4), dtype=torch.float32)
+            h1 = torch.arange(seq_len * 4, dtype=torch.float32).reshape(1, seq_len, 4)
+            h2 = h1 + 100.0
+            return types.SimpleNamespace(hidden_states=(h0, h1, h2))
+
+    out_path = tmp_path / "e2b_test.npz"
+    summary = gp.extract_gemma_split(
+        FakeModel(),
+        FakeTokenizer(),
+        "cpu",
+        ["short", "long message"],
+        "sys",
+        [1, 2],
+        out_path,
+        warmup=0,
+        log=lambda *_: None,
+    )
+    assert summary["n"] == 2
+    assert len(calls) == 4
+    data = np.load(out_path)
+    expected_short = np.arange(3 * 4, dtype=np.float32).reshape(3, 4)
+    np.testing.assert_allclose(data["last"][0, 0], expected_short[-1])
+    np.testing.assert_allclose(data["mean8"][0, 0], expected_short.mean(axis=0))
+    expected_long = np.arange(10 * 4, dtype=np.float32).reshape(10, 4) + 100.0
+    np.testing.assert_allclose(data["last"][1, 1], expected_long[-1])
+    np.testing.assert_allclose(data["mean8"][1, 1], expected_long[-8:].mean(axis=0))
+
+
+def test_predict_segmented_probe_and_rules_overlay():
+    texts = [
+        "we landed and it rained. remember my gate code 42",
+        "save the code, timer for 5 min",
+        "single sentence over both thresholds",
+    ]
+    whole_margins = {
+        router.SAVE: np.array([-2.0, -2.0, 2.0]),
+        router.ACTION: np.array([-2.0, -2.0, 1.5]),
+    }
+    pieces = [
+        ["we landed and it rained", "remember my gate code 42"],
+        ["save the code", "timer for 5 min"],
+        [],
+    ]
+    seg_margins = {
+        router.SAVE: np.array([-1.0, 1.5, 1.5, -1.0]),
+        router.ACTION: np.array([-1.0, -1.0, -1.0, 1.2]),
+    }
+    thresholds = {router.SAVE: -0.5, router.ACTION: 0.8}
+    preds, _ = gp.predict_segmented_probe(texts, whole_margins, pieces, seg_margins, thresholds)
+    assert preds.tolist() == [router.SAVE, f"{router.SAVE}+{router.ACTION}", router.SAVE]
+
+    t_summary = gp.segmented_timing(
+        np.array([0.5, 0.4, 0.3]),
+        pieces,
+        np.array([0.1, 0.2, 0.1, 0.1]),
+    )
+    assert t_summary["split_n"] == 2
+    assert t_summary["seg_count"] == 4
+    assert t_summary["median_ms"] == pytest.approx(600.0, abs=0.1)
+
+    overlay = gp.apply_rules_overlay(
+        [
+            "Remind me in 20 minutes to check the oven",
+            "Remember that movie with the talking dog?",
+            "What's on my calendar today?",
+        ],
+        [router.NONE, router.NONE, router.ACTION],
+    )
+    assert overlay == [router.ACTION, router.NONE, router.ACTION]
 
 
 def test_pool_and_test_splits_have_no_text_overlap():

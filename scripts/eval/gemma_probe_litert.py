@@ -1,8 +1,8 @@
 """LiteRT-LM Session.run_text_scoring probe-free proxy and shipped baseline eval (card-378).
 
 Run with the repo virtualenv that has litert-lm 0.18.1 installed:
-  /Users/nick/git/offwire/.venv/bin/python scripts/eval/gemma_probe_litert.py shipped
-  /Users/nick/git/offwire/.venv/bin/python scripts/eval/gemma_probe_litert.py proxy --workers 4
+  .venv/bin/python scripts/eval/gemma_probe_litert.py shipped
+  .venv/bin/python scripts/eval/gemma_probe_litert.py proxy --workers 4
 """
 import argparse
 import json
