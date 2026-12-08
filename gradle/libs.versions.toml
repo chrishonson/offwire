@@ -19,7 +19,6 @@ detekt = "1.23.6"
 kover = "0.8.3"
 coroutines = "1.10.2"
 litertlm = "0.19.1"
-onnxruntime = "1.31.1"
 kotlinx-serialization = "1.8.0"
 commons-compress = "1.28.0"
 
@@ -43,7 +42,6 @@ androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-te
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "composeMultiplatform" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "composeMultiplatform" }
 litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
-onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 

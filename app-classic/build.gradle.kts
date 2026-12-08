@@ -119,10 +119,6 @@ android {
     }
     assetPacks += ":model-pack"
     packaging {
-        jniLibs {
-            // Only the x86 emulator build of the sherpa-onnx AAR ships libonnxruntime.so; arm64 has none.
-            pickFirsts += "lib/x86/libonnxruntime.so"
-        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
