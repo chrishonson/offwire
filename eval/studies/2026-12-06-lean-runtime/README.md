@@ -1,11 +1,19 @@
 # Lean runtime: router on int8 LiteRT-LM, VAD on sherpa-onnx, no standalone ONNX Runtime (card 369)
 
+> **Owner decision needed at acceptance: bundled `.litertlm` exception.** This change commits one `.litertlm` file,
+> the 25.2 MB router encoder `core/src/androidMain/assets/router/all-MiniLM-L6-v2-router-int8.litertlm` (Git LFS,
+> `.gitattributes`). Until now no `.litertlm` was allowed in the repo or the APK. The change adds a `.gitignore`
+> negation for that one path and makes `NoModelFileTest` skip it (by path, and by name inside merged `assets/`
+> folders), with a new `theRouterModelIsSmall` test capping it at 50 MB. Gemma stays download-only. This exception is
+> not yet approved.
+
 Run on the Mac and emulator-5554 on 2026-12-06, branch `agent/card-369`. Follows `eval/studies/2026-11-27-router-quant`
 (#14), whose candidate D' this ships, with the shipped fine-tuned MiniLM instead of the stock one.
 
 **Result: no release eval row changed.** R1 284/304 and R5 92/105 (shipped 91) with 0/41 requests left with no tool;
 R2 and R3 equal v0.5.0 on every row for both Gemma models. The release APK is 103 MB smaller and the Play download
-75 MB smaller. Not measured on the Pixel 9 Pro: it was not attached (see "Speed").
+75 MB smaller. Every timing below is from emulator-5554, not the Pixel 9 Pro. The owner accepted emulator timings
+for this card (escalation esc_5MXSAMzd71BCEU8ARYkY), with Pixel timing as a follow-up.
 
 ## What changed
 
@@ -34,7 +42,8 @@ R2 and R3 equal v0.5.0 on every row for both Gemma models. The release APK is 10
 
 ## Accuracy
 
-R1 and R5: `router_heldout.py --split test [--file eval/router/long.jsonl]` (r1-*.json, r5-*.json).
+R1 and R5: `router_heldout.py --split test [--file eval/router/long.jsonl]` (r1-*.json, r5-*.json). Rerun after the
+rebase onto af59941: int8 scores identical to r1-int8.json and r5-int8.json.
 
 | Row | fp32 ONNX (shipped) | int8 LiteRT-LM |
 |---|---|---|
@@ -90,16 +99,17 @@ still carry `lib/x86/libonnxruntime.so` from that AAR's x86 build; release build
 `RouterVadBenchmarkTest` (core instrumented, run with `-e bench true`): router decide() per message, fastest of 3
 passes; VAD speechProbability() per 512-sample frame over 1121 frames. Same test file built against both trees.
 
-On emulator-5554 (Pixel 3a AVD, arm64, on the Mac), not the phone:
+All numbers are emulator-5554 numbers (Pixel 3a AVD, arm64, on the Mac), not Pixel 9 Pro numbers. The owner
+accepted them for the speed line of the definition of done (esc_5MXSAMzd71BCEU8ARYkY).
 
-| | Before | After |
+| emulator-5554 | Before | After |
 |---|---|---|
-| Router first load | 1923 ms | 915 ms |
-| Router per message, R1 median / p90 | 14.3 / 59.6 ms | 5.4 / 20.2 ms |
-| Router per message, R5 median / p90 | 132.8 / 229.8 ms | 55.7 / 82.3 ms |
-| VAD per frame, median / p90 | 1.09 / 1.89 ms | 0.145 / 0.236 ms |
+| Router first load (emulator-5554) | 1923 ms | 915 ms |
+| Router per message, R1 median / p90 (emulator-5554) | 14.3 / 59.6 ms | 5.4 / 20.2 ms |
+| Router per message, R5 median / p90 (emulator-5554) | 132.8 / 229.8 ms | 55.7 / 82.3 ms |
+| VAD per frame, median / p90 (emulator-5554) | 1.09 / 1.89 ms | 0.145 / 0.236 ms |
 
-**Pixel 9 Pro: not measured.** `adb devices -l` listed only emulator-5554 for the whole session, and again at
+**Pixel 9 Pro: not measured** (see Follow-up). `adb devices -l` listed only emulator-5554 for the whole session, and again at
 review round 1. To run it, with the
 phone's serial: `./gradlew :core:assembleAndroidTest` in each tree, then
 `adb -s <serial> install -r -t core/build/outputs/apk/androidTest/debug/core-debug-androidTest.apk` and
@@ -109,15 +119,20 @@ the app and its model are not touched.
 
 ## Gates
 
-Run on the final code (the truncation fix), `python3 scripts/run-gate.py <gate>`. The script prints no summary of
+Rerun on 2026-12-08 after rebasing onto main af59941 (#22), `python3 scripts/run-gate.py <gate>`. The script prints no summary of
 its own, so these are Gradle's and Xcode's last lines and the exit code.
 
 | Gate | Command | Result |
 |---|---|---|
 | quality | `python3 scripts/run-gate.py quality` (detekt, assembleDebug, testDebugUnitTest, koverVerify) | each step `BUILD SUCCESSFUL`, exit 0 |
-| device | `ANDROID_SERIAL=emulator-5554 python3 scripts/run-gate.py device` | `Finished 289 tests` (core), `Finished 69 tests` and `Finished 70 tests` (the two apps) on Pixel_3a_API_34_extension_level_7_arm64-v8a(AVD) - 14, `BUILD SUCCESSFUL in 2m 56s`, exit 0 |
+| device | `ANDROID_SERIAL=emulator-5554 python3 scripts/run-gate.py device` | `Finished 289 tests` (core), `Finished 69 tests` and `Finished 70 tests` (the two apps) on emulator-5554, Pixel_3a_API_34_extension_level_7_arm64-v8a(AVD) - 14, `BUILD SUCCESSFUL`, exit 0 |
 | ios | `python3 scripts/run-gate.py ios` | Kotlin iOS compile and tests `BUILD SUCCESSFUL`, xcodebuild `** BUILD SUCCEEDED **`, exit 0 |
 
 The device run includes `PackagedModelsTest.routerLoadsItsModelAndRoutesASaveRequest` and
 `SileroVadTest.givesTheProbabilitiesOfTheOnnxRuntimeVad`. `RouterVadBenchmarkTest` is skipped there unless run with
 `-e bench true`.
+
+## Follow-up
+
+- Pixel 9 Pro router and VAD timing not yet measured. Run `RouterVadBenchmarkTest` on the phone with the commands in
+  "Speed" and add the numbers beside the emulator-5554 ones.
