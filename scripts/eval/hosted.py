@@ -23,7 +23,7 @@ from typing import Callable, Iterable, Iterator
 from sampler import SAMPLER
 
 GEMINI_OPENAI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
-TIMEOUT_S = 120
+TIMEOUT_S = float(os.environ.get("HOSTED_TIMEOUT_S", 120))  # Ollama MLX can spend a minute on one tool call
 RETRIES = 5
 RETRY_CODES = {429, 500, 502, 503}
 

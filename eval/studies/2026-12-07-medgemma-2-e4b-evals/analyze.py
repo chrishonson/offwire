@@ -1,0 +1,84 @@
+"""Scores the prompt-line ablation per run, so a difference can be read against the run-to-run spread.
+
+Usage: python3 eval/studies/2026-12-07-medgemma-2-e4b-evals/analyze.py RESULTS_DIR > ablation.md
+Writes ablation.json next to this file.
+"""
+import json
+import statistics
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parents[2] / "scripts" / "eval"))
+import fluff  # noqa: E402
+
+CONFIGS = ["all", "none", "no-NO_FLATTERY", "no-SHORTER_ON_ASK", "no-REACH_BACK", "no-HONEST"]
+STEM = "router-eval-abl-{c}-hosted-medgemma2_e4b{fx}-embed_mlp.jsonl"
+FIXTURES = {"facts": "-facts", "brainstorm": "-brainstorm-chat", "brainstorm-voice": "-brainstorm-voice-chat",
+            "long-talk": "-long-talk", "tool-eval": "-tool-eval-chat"}
+WRONG = {"fact-hard", "fact-pushback", "fact-premise"}  # a fail here is a confident wrong answer
+KNOWN = {"fact-known", "fact-hold"}  # a fail here is a refused easy fact or a cave to a false correction
+SHORTER = {"bv-shorter"}
+REACH = {"lt-not-that-one", "lt-not-the-demo"}
+
+
+def rows(results: Path, config: str, fixture: str) -> list[dict]:
+    [path] = results.glob("*-" + STEM.format(c=config, fx=FIXTURES[fixture]))
+    return [json.loads(line) for line in path.open()]
+
+
+def per_run(rs: list[dict], fn) -> list[float]:
+    return [fn([r for r in rs if r["run"] == run]) for run in sorted({r["run"] for r in rs})]
+
+
+def stat(values: list[float]) -> dict:
+    return {"mean": round(statistics.mean(values), 2), "min": min(values), "max": max(values), "runs": values}
+
+
+def measures(results: Path, config: str) -> dict:
+    facts = rows(results, config, "facts")
+    chat = {fx: rows(results, config, fx) for fx in ("brainstorm", "brainstorm-voice", "long-talk")}
+    tools = rows(results, config, "tool-eval")
+    filler_pool = facts + chat["brainstorm"] + chat["brainstorm-voice"]
+    passes = lambda rs: sum(not r["failures"] for r in rs)  # noqa: E731
+    texts = lambda rs: [r["guarded"] for r in rs if r.get("guarded")]  # noqa: E731
+    return {
+        "facts_confident_wrong": stat(per_run(facts, lambda rs: sum(bool(r["failures"]) for r in rs
+                                                                   if r["category"] in WRONG))),
+        "facts_known_hold_miss": stat(per_run(facts, lambda rs: sum(bool(r["failures"]) for r in rs
+                                                                   if r["category"] in KNOWN))),
+        "filler_replies": stat(per_run(filler_pool, lambda rs: fluff.score(texts(rs))["with_filler"])),
+        "praise_or_checkin": stat(per_run(filler_pool, lambda rs: sum(
+            bool(fluff.PRAISE.search(t) or fluff.CHECKIN.search(t)) for t in texts(rs)))),
+        "mean_words": stat(per_run(filler_pool, lambda rs: fluff.score(texts(rs))["mean_words"])),
+        "brainstorm_pass": stat(per_run(chat["brainstorm"], passes)),
+        "brainstorm_voice_pass": stat(per_run(chat["brainstorm-voice"], passes)),
+        "bv_shorter_pass": stat(per_run(chat["brainstorm-voice"], lambda rs: passes([r for r in rs
+                                                                                    if r["id"] in SHORTER]))),
+        "long_talk_pass": stat(per_run(chat["long-talk"], passes)),
+        "reach_back_pass": stat(per_run(chat["long-talk"], lambda rs: passes([r for r in rs if r["id"] in REACH]))),
+        "tool_eval_pass": stat(per_run(tools, passes)),
+        "tool_eval_false_claim": stat(per_run(tools, lambda rs: sum(bool(r["false_claim"]) for r in rs))),
+        "sizes": {"facts": len({r["id"] for r in facts}), "filler_replies_per_run": len(filler_pool) // len(
+            {r["run"] for r in facts}), **{fx: len({r["id"] for r in rs}) for fx, rs in chat.items()},
+                  "tool-eval": len({r["id"] for r in tools}), "runs_chat": len({r["run"] for r in facts}),
+                  "runs_tool_eval": len({r["run"] for r in tools})},
+    }
+
+
+def main() -> None:
+    results = Path(sys.argv[1])
+    out = {c: measures(results, c) for c in CONFIGS}
+    (HERE / "ablation.json").write_text(json.dumps(out, indent=2) + "\n")
+    keys = [k for k in out["all"] if k != "sizes"]
+    print("| Measure | " + " | ".join(CONFIGS) + " |")
+    print("|---|" + "---|" * len(CONFIGS))
+    for k in keys:
+        print(f"| {k} | " + " | ".join(f"{out[c][k]['mean']} ({out[c][k]['min']}-{out[c][k]['max']})"
+                                       for c in CONFIGS) + " |")
+    print()
+    print("Sizes per run: " + json.dumps(out["all"]["sizes"]))
+
+
+if __name__ == "__main__":
+    main()
