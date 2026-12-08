@@ -223,3 +223,80 @@ def test_litert_proxy_helpers():
     assert len(sub) == 50
     n_save = sum(router.SAVE in r["intent"].split("+") for r in sub)
     assert n_save == 25
+
+
+def test_run_eval_skips_segmented_when_seg_cache_missing(tmp_path, monkeypatch, capsys):
+    import json
+    import types
+
+    cache_dir = tmp_path / "cache"
+    out_dir = tmp_path / "out"
+    cache_dir.mkdir()
+
+    intents_4 = [router.NONE, router.SAVE, router.ACTION, f"{router.SAVE}+{router.ACTION}"]
+    pool_rows = [
+        {"text": f"pool {i}", "intent": intents_4[i % 4]}
+        for i in range(40)
+    ]
+    r1_rows = [
+        {"text": f"r1 {i}", "intent": intent, "kind": "k", "style": "clean"}
+        for i, intent in enumerate(intents_4)
+    ]
+    r5_rows = [
+        {"text": f"r5 {i}", "intent": intent, "kind": "k", "style": "clean"}
+        for i, intent in enumerate(intents_4)
+    ]
+
+    monkeypatch.setattr(er, "load_pool", lambda: pool_rows)
+    monkeypatch.setattr(
+        rh,
+        "load_heldout",
+        lambda path, split="all": r1_rows if path == er.ROUTER_DIR / "heldout.jsonl" else r5_rows,
+    )
+    monkeypatch.setattr(gp, "C_GRID", (1.0,))
+    monkeypatch.setattr(gp, "THRESHOLD_GRID", np.array([-0.5, 0.0, 0.5]))
+
+    rng = np.random.default_rng(123)
+
+    def _save_e2b(path: Path, n: int) -> None:
+        feat = rng.normal(size=(n, 1, 3)).astype(np.float32)
+        np.savez(
+            path,
+            last=feat,
+            mean8=feat,
+            layers=np.array([4], dtype=np.int32),
+            times_s=np.full(n, 0.01, dtype=np.float64),
+            token_lens=np.full(n, 5, dtype=np.int32),
+        )
+
+    _save_e2b(cache_dir / "e2b_pool.npz", len(pool_rows))
+    _save_e2b(cache_dir / "e2b_r1_test.npz", len(r1_rows))
+    _save_e2b(cache_dir / "e2b_r5_test.npz", len(r5_rows))
+    # Present one segment cache and omit the other to verify missing either triggers skip without loading.
+    np.savez(cache_dir / "e2b_r1_test_segs.npz", dummy=np.array([1]))
+
+    np.savez(
+        cache_dir / "minilm_stock.npz",
+        pool_x=rng.normal(size=(len(pool_rows), 3)).astype(np.float32),
+        r1_test_x=rng.normal(size=(len(r1_rows), 3)).astype(np.float32),
+        r5_test_x=rng.normal(size=(len(r5_rows), 3)).astype(np.float32),
+        pool_t=np.full(len(pool_rows), 0.001, dtype=np.float64),
+        r1_test_t=np.full(len(r1_rows), 0.001, dtype=np.float64),
+        r5_test_t=np.full(len(r5_rows), 0.001, dtype=np.float64),
+    )
+
+    args = types.SimpleNamespace(cache_dir=str(cache_dir), out_dir=str(out_dir), skip_shipped=True)
+    results = gp.run_eval(args)
+
+    assert "gemma_e2b_probe" in results
+    assert "minilm_stock_probe" in results
+    assert "gemma_e2b_probe_segmented" not in results
+    assert "gemma_e2b_probe_segmented_with_rules" not in results
+
+    out_json = json.loads((out_dir / "results.json").read_text())
+    assert "gemma_e2b_probe_segmented" not in out_json
+    assert "gemma_e2b_probe_segmented_with_rules" not in out_json
+
+    captured = capsys.readouterr().out
+    assert "warning" in captured.lower()
+    assert "e2b_r5_test_segs.npz" in captured

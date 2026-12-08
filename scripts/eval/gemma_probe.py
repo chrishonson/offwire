@@ -597,20 +597,43 @@ def run_eval(args) -> dict:
     p1_e2b = er.predict(m1_e2b, best_e2b["thresholds"], np.ones(len(r1_rows), dtype=bool))
     p5_e2b = er.predict(m5_e2b, best_e2b["thresholds"], np.ones(len(r5_rows), dtype=bool))
 
-    e2b_r1_segs = np.load(cache_dir / "e2b_r1_test_segs.npz")
-    e2b_r5_segs = np.load(cache_dir / "e2b_r5_test_segs.npz")
-    r1_seg_li = [int(v) for v in e2b_r1_segs["layers"]].index(win_layer)
-    r5_seg_li = [int(v) for v in e2b_r5_segs["layers"]].index(win_layer)
-    r1_texts = [r["text"] for r in r1_rows]
-    r5_texts = [r["text"] for r in r5_rows]
-    r1_pieces, _ = split_segments(r1_rows)
-    r5_pieces, _ = split_segments(r5_rows)
-    m1_seg = probe_margins(clfs_e2b, e2b_r1_segs[win_pool][:, r1_seg_li, :])
-    m5_seg = probe_margins(clfs_e2b, e2b_r5_segs[win_pool][:, r5_seg_li, :])
-    p1_e2b_seg, _ = predict_segmented_probe(r1_texts, m1_e2b, r1_pieces, m1_seg, best_e2b["thresholds"])
-    p5_e2b_seg, _ = predict_segmented_probe(r5_texts, m5_e2b, r5_pieces, m5_seg, best_e2b["thresholds"])
-    p1_e2b_seg_rules = apply_rules_overlay(r1_texts, [str(p) for p in p1_e2b_seg])
-    p5_e2b_seg_rules = apply_rules_overlay(r5_texts, [str(p) for p in p5_e2b_seg])
+    r1_segs_path = cache_dir / "e2b_r1_test_segs.npz"
+    r5_segs_path = cache_dir / "e2b_r5_test_segs.npz"
+    missing_segs = [p.name for p in (r1_segs_path, r5_segs_path) if not p.is_file()]
+    segmented_results = {}
+    if missing_segs:
+        print(f"WARNING: missing segment cache ({', '.join(missing_segs)}); skipping segmented probe sections")
+    else:
+        e2b_r1_segs = np.load(r1_segs_path)
+        e2b_r5_segs = np.load(r5_segs_path)
+        r1_seg_li = [int(v) for v in e2b_r1_segs["layers"]].index(win_layer)
+        r5_seg_li = [int(v) for v in e2b_r5_segs["layers"]].index(win_layer)
+        r1_texts = [r["text"] for r in r1_rows]
+        r5_texts = [r["text"] for r in r5_rows]
+        r1_pieces, _ = split_segments(r1_rows)
+        r5_pieces, _ = split_segments(r5_rows)
+        m1_seg = probe_margins(clfs_e2b, e2b_r1_segs[win_pool][:, r1_seg_li, :])
+        m5_seg = probe_margins(clfs_e2b, e2b_r5_segs[win_pool][:, r5_seg_li, :])
+        p1_e2b_seg, _ = predict_segmented_probe(r1_texts, m1_e2b, r1_pieces, m1_seg, best_e2b["thresholds"])
+        p5_e2b_seg, _ = predict_segmented_probe(r5_texts, m5_e2b, r5_pieces, m5_seg, best_e2b["thresholds"])
+        p1_e2b_seg_rules = apply_rules_overlay(r1_texts, [str(p) for p in p1_e2b_seg])
+        p5_e2b_seg_rules = apply_rules_overlay(r5_texts, [str(p) for p in p5_e2b_seg])
+        segmented_results = {
+            "gemma_e2b_probe_segmented": {
+                "selected": best_e2b,
+                "r1_test": _eval_split(r1_rows, [str(p) for p in p1_e2b_seg]),
+                "r5_test": _eval_split(r5_rows, [str(p) for p in p5_e2b_seg]),
+                "timing": {
+                    "r1_test": segmented_timing(e2b_r1["times_s"], r1_pieces, e2b_r1_segs["times_s"]),
+                    "r5_test": segmented_timing(e2b_r5["times_s"], r5_pieces, e2b_r5_segs["times_s"]),
+                },
+            },
+            "gemma_e2b_probe_segmented_with_rules": {
+                "selected": best_e2b,
+                "r1_test": _eval_split(r1_rows, p1_e2b_seg_rules),
+                "r5_test": _eval_split(r5_rows, p5_e2b_seg_rules),
+            },
+        }
 
     # Frozen stock MiniLM anchor using identical 2-binary-logreg probe procedure
     minilm = np.load(cache_dir / "minilm_stock.npz")
@@ -637,20 +660,7 @@ def run_eval(args) -> dict:
                 "r5_median_tokens": int(np.median(e2b_r5["token_lens"])),
             },
         },
-        "gemma_e2b_probe_segmented": {
-            "selected": best_e2b,
-            "r1_test": _eval_split(r1_rows, [str(p) for p in p1_e2b_seg]),
-            "r5_test": _eval_split(r5_rows, [str(p) for p in p5_e2b_seg]),
-            "timing": {
-                "r1_test": segmented_timing(e2b_r1["times_s"], r1_pieces, e2b_r1_segs["times_s"]),
-                "r5_test": segmented_timing(e2b_r5["times_s"], r5_pieces, e2b_r5_segs["times_s"]),
-            },
-        },
-        "gemma_e2b_probe_segmented_with_rules": {
-            "selected": best_e2b,
-            "r1_test": _eval_split(r1_rows, p1_e2b_seg_rules),
-            "r5_test": _eval_split(r5_rows, p5_e2b_seg_rules),
-        },
+        **segmented_results,
         "minilm_stock_probe": {
             "selected": best_minilm,
             "r1_test": _eval_split(r1_rows, [str(p) for p in p1_minilm]),
@@ -681,20 +691,21 @@ def run_eval(args) -> dict:
         f"R1 {results['gemma_e2b_probe']['r1_test']['right']}/304, "
         f"R5 {results['gemma_e2b_probe']['r5_test']['right']}/105"
     )
-    print(
-        f"Gemma E2B probe (segmented): "
-        f"R1 {results['gemma_e2b_probe_segmented']['r1_test']['right']}/304 "
-        f"(bin {results['gemma_e2b_probe_segmented']['r1_test']['binary']['binary_right']}/304), "
-        f"R5 {results['gemma_e2b_probe_segmented']['r5_test']['right']}/105 "
-        f"(bin {results['gemma_e2b_probe_segmented']['r5_test']['binary']['binary_right']}/105)"
-    )
-    print(
-        f"Gemma E2B probe (segmented + apply_rules): "
-        f"R1 {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['right']}/304 "
-        f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['binary']['binary_right']}/304), "
-        f"R5 {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['right']}/105 "
-        f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['binary']['binary_right']}/105)"
-    )
+    if "gemma_e2b_probe_segmented" in results:
+        print(
+            f"Gemma E2B probe (segmented): "
+            f"R1 {results['gemma_e2b_probe_segmented']['r1_test']['right']}/304 "
+            f"(bin {results['gemma_e2b_probe_segmented']['r1_test']['binary']['binary_right']}/304), "
+            f"R5 {results['gemma_e2b_probe_segmented']['r5_test']['right']}/105 "
+            f"(bin {results['gemma_e2b_probe_segmented']['r5_test']['binary']['binary_right']}/105)"
+        )
+        print(
+            f"Gemma E2B probe (segmented + apply_rules): "
+            f"R1 {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['right']}/304 "
+            f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r1_test']['binary']['binary_right']}/304), "
+            f"R5 {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['right']}/105 "
+            f"(bin {results['gemma_e2b_probe_segmented_with_rules']['r5_test']['binary']['binary_right']}/105)"
+        )
     print(
         f"Stock MiniLM anchor (C={best_minilm['C']}, thr={best_minilm['thresholds']}): "
         f"OOF {best_minilm['oof_right']}/{best_minilm['oof_n']} (cost {best_minilm['oof_cost']}); "

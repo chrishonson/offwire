@@ -9,7 +9,7 @@ Tests whether two L2-regularized logistic regression probes (`SAVE` vs not, `ACT
 **Do not replace the MiniLM router with a Gemma 4 E2B hidden-state probe today.**
 
 1. **Short & medium turns (`R1`, `heldout.jsonl --split test`, `n=304`):** A mid-network Gemma 4 E2B probe (`layer 16/35`, `mean8` pooling, `C=0.1`, thresholds `SAVE=-0.5`, `ACTION=0.8`) beats the shipped MiniLM routers on **4-class intent (`289/304` = `95.1%` vs `284/304` = `93.4%`)** and on the **app's binary `save_note` view (`300/304` = `98.7%` vs `297/304` fp32 / `298/304` int8)**, with **`0/125` `save_on_none`**, **`0/101` `missed_save`**, and **`29/29` `multi` (`SAVE+ACTION`)**. It also outperforms the shipped router on `action-nav` (`15/17` vs `13/17`), `action-email` (`15/20` vs `14/20`), and `ramble` style (`34/39` vs `30/39`).
-2. **Long spoken messages (`R5`, `long.jsonl --split test`, `n=105`):** Without clause splitting (`segments()`), the same E2B probe drops to **`80/105` (`76.2%`)** 4-class intent and **`91/105` (`86.7%`)** binary `save_note` accuracy (`8/34` `missed_save`, `6/64` `save_on_none`), trailing the shipped MiniLM routers (`91/105` fp32, `92/105` int8; `97/105` and `99/105` binary, `0/34` `missed_save`). The gap comes from long transcripts where the save request is buried mid-message (`save-middle 3/6`, `save-indirect 4/6`) or wrapped in unsupported requests (`unsupported 1/10`). The shipped router avoids this because `segments()` splits long messages into short clauses and runs MiniLM per clause (`36.3 ms` median on R5 int8), whereas running Gemma prefill per clause would multiply a ~`688 ms` Mac MPS prefill (`~491` tokens).
+2. **Long spoken messages (`R5`, `long.jsonl --split test`, `n=105`):** Without clause splitting (`segments()`), the same E2B probe drops to **`80/105` (`76.2%`)** 4-class intent and **`91/105` (`86.7%`)** binary `save_note` accuracy (`8/34` `missed_save`, `6/64` `save_on_none`), trailing the shipped MiniLM routers (`91/105` fp32, `92/105` int8; `97/105` and `99/105` binary, `0/34` `missed_save`). The gap comes from long transcripts where the save request is buried mid-message (`save-middle 3/6`, `save-indirect 4/6`) or wrapped in unsupported requests (`unsupported 1/10`). This comparison is not like for like: the shipped router splits long messages with segments() and runs MiniLM per clause, while the probe scored whole messages. A segmented probe was implemented but not run, so this gap does not show that Gemma's representation is worse on long messages. The latency of per-clause Gemma prefill was not measured.
 3. **Shipping blocker in LiteRT-LM:** `litert-lm` (0.18.1 Python / 0.19.1 Android) fixes tools and system prompt per `Conversation` and exposes no hidden-state or logits outputs from `Session` or `Conversation`. Testing the probe-free `Session.run_text_scoring` proxy on `gemma-4-E2B-it.litertlm` fails both on accuracy (`196/304` binary on R1, `74/105` on R5 at `thr=0`) and latency (`~7.9 s` per message for two fresh-session prefills). Shipping an internal probe would require modifying the `litert-torch` graph, re-exporting and quantizing the 2.6 GB `.litertlm` bundle, and forking LiteRT-LM's C++/JNI/Kotlin runtime, and `LiteRtLlmEngine` would still have to recreate the `Conversation` whenever `SAVE` fires because tools are fixed at conversation creation.
 
 ---
@@ -104,7 +104,7 @@ Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the ident
 | *Style:* `ramble` | 10/18 | **15/18** | **15/18** | 7/18 | n/a |
 | *Style:* `stt` | 30/37 | **33/37** | 32/37 | 22/37 | n/a |
 
-R5 is not like for like: the shipped router runs segments() plus apply_rules, while this probe scored whole messages. scripts/eval/gemma_probe.py now has a segmented mode (split_segments, predict_segmented_probe, apply_rules_overlay), but its numbers were not produced for this study. Reproduce with ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py all --skip-shipped.
+R5 is not like for like: the shipped baselines run rtr.decide(), which splits with segments() but applies no rules overlay, while this probe scored whole messages. scripts/eval/gemma_probe.py now has a segmented mode (split_segments, predict_segmented_probe, apply_rules_overlay), but its numbers were not produced for this study (segment feature extraction could not run in this session; eval skips the segmented sections when the *_segs.npz caches are missing). Reproduce with ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py all --skip-shipped.
 
 ---
 
@@ -166,7 +166,7 @@ Using `embed_router.TWO_REQUESTS` regex gating on OOF degraded OOF performance (
 ## How to Rerun
 
 ```bash
-# 1. Unit tests (7 tests in test_gemma_probe.py + 76 existing router tests)
+# 1. Unit tests (10 tests in test_gemma_probe.py + 76 existing router tests)
 ~/venvs/gemma-probe/bin/pytest scripts/eval/test_gemma_probe.py scripts/eval/test_embed_router.py scripts/eval/test_router.py -v
 
 # 2. Extract Gemma 4 E2B (bf16 MPS) and frozen stock MiniLM features to ~/cache/gemma-probe/
