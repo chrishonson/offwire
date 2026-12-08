@@ -316,6 +316,45 @@ def test_only_e4b_chat_turns_get_the_shorter_on_ask_sentence():
         re_.is_e4b("")
 
 
+def test_prompt_lines_override_the_name_rule_one_line_at_a_time():
+    try:
+        re_.is_e4b("gemma-4-E4B-it", None)
+        assert re_.prompt_lines == set(re_.E4B_LINES)
+        all_on = re_.routed_prompt([], None)
+        re_.is_e4b("medgemma2:e4b", "HONEST=off,REACH_BACK=off")
+        chat = re_.routed_prompt([], None)
+        assert re_.NO_FLATTERY in chat and "answer in one or two sentences." in chat
+        assert re_.REACH_BACK not in chat and re_.HONEST not in chat and re_.PUSHBACK in chat
+        re_.is_e4b("gemma-4-E2B-it", "none,NO_FLATTERY=on")
+        assert re_.prompt_lines == {"NO_FLATTERY"}
+        re_.is_e4b("gemma-4-E2B-it", "all")
+        assert re_.routed_prompt([], None) == all_on
+        re_.is_e4b("gemma-4-E4B-it", "none")
+        assert re_.no_tool_line() == re_.NO_TOOL_LINE
+        with pytest.raises(ValueError):
+            re_.prompt_lines_for("x", "FLATTERY=on")
+        with pytest.raises(ValueError):
+            re_.prompt_lines_for("x", "HONEST=maybe")
+    finally:
+        re_.is_e4b("")
+
+
+def test_hosted_sends_reasoning_effort_only_when_set(monkeypatch):
+    import hosted
+    bodies = []
+
+    def post(url, body, key):
+        bodies.append(body)
+        return [b'data: {"choices":[{"delta":{"content":"ok"}}]}', b"data: [DONE]"]
+    monkeypatch.setenv("HOSTED_REASONING_EFFORT", "none")
+    list(hosted.openai_open_send("http://localhost:11434/v1", "m", post=post)("s", [], [], 1)(
+        {"role": "user", "content": [{"type": "text", "text": "hi"}]}))
+    monkeypatch.delenv("HOSTED_REASONING_EFFORT")
+    list(hosted.openai_open_send("http://localhost:11434/v1", "m", post=post)("s", [], [], 1)(
+        {"role": "user", "content": [{"type": "text", "text": "hi"}]}))
+    assert bodies[0]["reasoning_effort"] == "none" and "reasoning_effort" not in bodies[1]
+
+
 def test_the_app_ships_the_fine_tuned_router():
     assets = er.REPO / "core" / "src" / "androidMain" / "assets" / "router"
     shipped = assets / "embed-all-MiniLM-L6-v2-router-mlp.json"

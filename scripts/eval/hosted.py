@@ -10,6 +10,7 @@ What differs from the phone, so read hosted numbers as approximate:
   back. LiteRT-LM does its own version of that, so malformed-call and parse-error counts can differ.
 - Sampling: temperature and top_p match the app; top_k is sent only where the server accepts it.
 - Timing: TTFT includes the network and the server's queue, and decode speed is not measured.
+- Thinking: set HOSTED_REASONING_EFFORT=none for a server that thinks by default, as the app's Gemma does not.
 """
 import json
 import os
@@ -136,6 +137,8 @@ def openai_open_send(base_url: str, model: str, api_key_env: str | None = None,
     calls goes into the history so the next tool message can answer them by id.
     """
     url = base_url.rstrip("/") + "/chat/completions"
+    # "none" turns off thinking on servers that default it on (Ollama's Gemma 4 tags). The app never thinks.
+    reasoning_effort = os.environ.get("HOSTED_REASONING_EFFORT")
     key_env = api_key_env or default_key_env(base_url)
     api_key = os.environ.get(key_env) if key_env else None
     if key_env and not api_key:
@@ -155,6 +158,8 @@ def openai_open_send(base_url: str, model: str, api_key_env: str | None = None,
                 body["top_k"] = SAMPLER["top_k"]
             if specs:
                 body["tools"] = specs
+            if reasoning_effort:
+                body["reasoning_effort"] = reasoning_effort
             text = ""
             buffer = CallBuffer()
             for event in sse_events(post(url, body, api_key)):
