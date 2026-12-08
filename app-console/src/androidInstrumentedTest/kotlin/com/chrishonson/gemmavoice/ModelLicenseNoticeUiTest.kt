@@ -28,4 +28,19 @@ class ModelLicenseNoticeUiTest {
         composeTestRule.onNodeWithText("Terms of Use", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("Prohibited Use Policy").assertDoesNotExist()
     }
+
+    @Test
+    fun showsHaiDefTermsAndNotForMedicalUseForGatedModel() {
+        composeTestRule.setContent { ModelLicenseNotice(gated = true) }
+
+        composeTestRule.onNodeWithTag("model-license-notice").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Health AI Developer Foundations Terms of Use", substring = true)
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("not intended for clinical or medical diagnosis", substring = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Health AI Developer Foundations Terms").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Apache License 2.0").assertDoesNotExist()
+    }
 }

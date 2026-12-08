@@ -39,6 +39,8 @@ import com.chrishonson.gemmavoice.model.NetworkMonitor
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
+import com.chrishonson.gemmavoice.security.HfTokenStore
+import com.chrishonson.gemmavoice.security.InMemoryHfTokenStore
 import com.chrishonson.gemmavoice.settings.SettingsScreen
 import com.chrishonson.gemmavoice.notes.InMemoryNotesRepository
 import com.chrishonson.gemmavoice.notes.NotesRepository
@@ -82,6 +84,7 @@ fun App(
     appConfig: AppConfig,
     networkActivity: NetworkActivity = NetworkActivity(now = { 0L }),
     resourceMonitor: ResourceSampler = ResourceMonitor(),
+    hfTokenStore: HfTokenStore = InMemoryHfTokenStore(),
     appVersion: String = "",
     /** Null hides the benchmark; apps pass one in debug builds only. */
     benchmarkHost: BenchmarkHost? = null,
@@ -108,7 +111,8 @@ fun App(
                 voiceSpec = if (appConfig.clonedVoice) Models.POCKET_TTS else null,
                 network = network,
                 networkActivity = networkActivity,
-                resourceMonitor = resourceMonitor
+                resourceMonitor = resourceMonitor,
+                hfTokenStore = hfTokenStore
             )
         }
         val limitsStore: LimitsStore = viewModel {

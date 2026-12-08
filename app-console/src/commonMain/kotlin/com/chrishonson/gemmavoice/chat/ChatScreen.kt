@@ -255,6 +255,7 @@ private fun ChatBody(
                     onConfirmDownload = { store.dispatch(ChatIntent.ConfirmDownload) },
                     onCancelDownload = { store.dispatch(ChatIntent.CancelDownload) },
                     onToggleCellular = { store.dispatch(ChatIntent.ToggleCellularDownload) },
+                    isGatedModel = state.isGatedModel,
                     modifier = Modifier.padding(horizontal = OuterPadding, vertical = ItemSpacing)
                 )
             }
@@ -400,7 +401,8 @@ fun ModelCard(
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
     onToggleCellular: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isGatedModel: Boolean = false
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -419,7 +421,8 @@ fun ModelCard(
                 onDownload = onDownload,
                 onConfirmDownload = onConfirmDownload,
                 onCancelDownload = onCancelDownload,
-                onToggleCellular = onToggleCellular
+                onToggleCellular = onToggleCellular,
+                isGatedModel = isGatedModel
             )
         }
     }
@@ -433,7 +436,8 @@ private fun ModelCardContent(
     onDownload: () -> Unit,
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
-    onToggleCellular: () -> Unit = {}
+    onToggleCellular: () -> Unit = {},
+    isGatedModel: Boolean = false
 ) {
     Column(
         modifier = Modifier.padding(InnerPadding),
@@ -450,11 +454,16 @@ private fun ModelCardContent(
         )
         when (status) {
             is ModelStatus.ConfirmDownload -> {
+                val prompt = if (status.totalBytes > 0L) {
+                    "Download ${formatDownloadSize(status.totalBytes)}?"
+                } else {
+                    "Download this model?"
+                }
                 Text(
-                    text = "Download ${formatDownloadSize(status.totalBytes)}?",
+                    text = prompt,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                ModelLicenseNotice()
+                ModelLicenseNotice(gated = isGatedModel)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
@@ -480,8 +489,13 @@ private fun ModelCardContent(
                 }
             }
             is ModelStatus.WifiRequired -> {
+                val wifiMessage = if (status.totalBytes > 0L) {
+                    "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular."
+                } else {
+                    "Connect to Wi-Fi to download this model, or allow cellular."
+                }
                 Text(
-                    text = "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular.",
+                    text = wifiMessage,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
