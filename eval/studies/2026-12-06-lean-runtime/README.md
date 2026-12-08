@@ -102,6 +102,18 @@ passes; VAD speechProbability() per 512-sample frame over 1121 frames. Same test
 All numbers are emulator-5554 numbers (Pixel 3a AVD, arm64, on the Mac), not Pixel 9 Pro numbers. The owner
 accepted them for the speed line of the definition of done (esc_5MXSAMzd71BCEU8ARYkY).
 
+### DoD 3 (speed): met by owner decision
+
+The owner's decision, quoted verbatim as recorded on card-369 by admin:
+
+> Escalation esc_5MXSAMzd71BCEU8ARYkY: Owner: "Yes, do both" (Dec 7, 11:44 PM CT). Accept emulator timings for DoD 3
+> and finish. Label them as emulator numbers in the PR and list Pixel 9 Pro timing as a follow-up. The .litertlm router
+> exception (NoModelFileTest/.gitignore) is not approved yet: call it out at the top of the PR so the owner decides at
+> acceptance.
+
+DoD 3 is met by this owner decision with the emulator-5554 timings below. Pixel 9 Pro timing stays a follow-up (see
+Follow-up).
+
 | emulator-5554 | Before | After |
 |---|---|---|
 | Router first load (emulator-5554) | 1923 ms | 915 ms |
