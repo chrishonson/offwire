@@ -107,7 +107,7 @@ Under `TurnRouting.kt`'s `turnToolsFor()`, `ACTION` and `NONE` receive the ident
 | *Style:* `ramble` | 10/18 | 10/18 | **15/18** | **15/18** | 7/18 | n/a |
 | *Style:* `stt` | 30/37 | 31/37 | **33/37** | 32/37 | 22/37 | n/a |
 
-`Gemma E2B (seg.)` mirrors the shipped MiniLM baselines' clause-splitting (`rtr.decide()`, no rules overlay) by splitting on `embed_router.SEGMENT` boundaries while keeping original casing and prefixes (matching the whole-message path and cased Gemma tokenizer): it takes the maximum `SAVE` and `ACTION` probe margins across the whole message and each cased segment, using the same OOF-selected `layer 16 / mean8 / C=0.1` probe and thresholds (`SAVE=-0.5`, `ACTION=0.8`). Adding `apply_rules_overlay` (`gemma_e2b_probe_segmented_with_rules`) drops R1 to `272/304` (binary `289/304`) and leaves R5 at `69/105` (binary `73/105`).
+`Gemma E2B (seg.)` mirrors the shipped MiniLM baselines' clause-splitting (`rtr.decide()`, no rules overlay) by splitting on `embed_router.SEGMENT` boundaries while keeping original casing and prefixes (matching the whole-message path and cased Gemma tokenizer): it takes the maximum `SAVE` and `ACTION` probe margins across the whole message and each cased segment, using the same OOF-selected `layer 16 / mean8 / C=0.1` probe and thresholds (`SAVE=-0.5`, `ACTION=0.8`). Note that the segmented thresholds were selected with the `TWO_REQUESTS` gate off (`use_two_regex=False`) while segmented scoring applies it, and `cased_segments` splits raw text rather than `normalize(text)`, so the clause split approximates `rtr.decide()`. Adding `apply_rules_overlay` (`gemma_e2b_probe_segmented_with_rules`) drops R1 to `272/304` (binary `289/304`) and leaves R5 at `69/105` (binary `73/105`).
 
 ---
 
@@ -170,7 +170,7 @@ Using `embed_router.TWO_REQUESTS` regex gating on OOF degraded OOF performance (
 ## How to Rerun
 
 ```bash
-# 1. Unit tests (11 tests in test_gemma_probe.py + 76 existing router tests)
+# 1. Unit tests (87 passed: 11 in test_gemma_probe.py + 76 existing router tests)
 ~/venvs/gemma-probe/bin/pytest scripts/eval/test_gemma_probe.py scripts/eval/test_embed_router.py scripts/eval/test_router.py -v
 
 # 2. Extract Gemma 4 E2B (bf16 MPS, whole + segments) and frozen stock MiniLM features to ~/cache/gemma-probe/
