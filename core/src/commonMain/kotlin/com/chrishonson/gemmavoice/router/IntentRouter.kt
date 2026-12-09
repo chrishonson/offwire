@@ -162,21 +162,48 @@ fun normalizeForRouting(transcript: String): String {
 fun headWords(text: String, count: Int): String =
     text.split(WHITESPACE).filter { it.isNotEmpty() }.take(count).joinToString(" ")
 
-// Sentence ends, a comma before a joining word, joining phrases that start a new request, and "and" before a request
-// verb. embed_router.SEGMENT.
+// Sentence ends, comma before joining words or request/question starters, spoken discourse boundaries, and "and"
+// before a request verb. Matches embed_router.SEGMENT.
 private val SEGMENT = Regex(
-    """[.!?;]+\s+|,\s*(?=(?:and|then|also|plus|oh|so|but)\b)|\s+(?:and then|and also|oh and|then|also)\s+""" +
-        """|\s+and\s+(?=(?:save|jot|write|note|make|take|keep|add|put|set|start|remind|navigate|get|show|""" +
-        """text|email|send|tell|give|find|directions)\b)""",
+    """[.!?;]+\s+""" +
+        """|,\s*(?=(?:and|then|also|plus|oh|so|but|can you|could you|would you|will you|am i|when is|""" +
+        """what's|whats|how do|give me|get me|show me|export|shoot|send|email|remind|set|start|""" +
+        """save|note|jot|write|put|add|remember|don't let me forget|navigate|nav|directions|route|""" +
+        """take me|drive me)\b)""" +
+        """|\s+(?:and then|and also|oh and|then|also|anyway|uh so|um so|while i think of it)\s+""" +
+        """|\s+so\s+(?=(?:set|start|remind|save|note|put|add|jot|write|don't let me forget|give|get|""" +
+        """navigate|export|send|email|can you|could you)\b)""" +
+        """|\s+and\s+(?=(?:save|jot|write|note|make|take|keep|add|put|set|start|remind|navigate|""" +
+        """get|show|text|email|send|tell|give|find|directions)\b)""",
     RegexOption.IGNORE_CASE
 )
+private const val CHUNK_WORDS = 26
+private const val CHUNK_STRIDE = 13
 
-/** The message's sentences and clauses of two words or more, when there are at least two; otherwise none. */
+/** Splits a long segment into overlapping word windows, including a tail-aligned final window. */
+fun chunkWords(text: String, maxWords: Int = CHUNK_WORDS, stride: Int = CHUNK_STRIDE): List<String> {
+    val words = text.split(WHITESPACE).filter { it.isNotEmpty() }
+    if (words.size <= maxWords) return listOf(text)
+    val chunks = mutableListOf<String>()
+    var pos = 0
+    while (pos + maxWords < words.size) {
+        chunks += words.subList(pos, pos + maxWords).joinToString(" ")
+        pos += stride
+    }
+    val tail = words.subList(maxOf(0, words.size - maxWords), words.size).joinToString(" ")
+    if (chunks.isEmpty() || chunks.last() != tail) chunks += tail
+    return chunks
+}
+
+/** The message's sentences, clauses, and sliding-window chunks for long unpunctuated speech. */
 fun segments(transcript: String): List<String> {
-    val parts = SEGMENT.split(normalizeForRouting(transcript))
+    val norm = normalizeForRouting(transcript)
+    val parts = SEGMENT.split(norm)
         .map { it.trim(' ', ',') }
         .filter { part -> part.split(WHITESPACE).count { it.isNotEmpty() } >= 2 }
-    return if (parts.size > 1) parts else emptyList()
+    val base = if (parts.size > 1) parts else listOf(norm)
+    val chunked = base.flatMap { chunkWords(it) }
+    return if (chunked.size > 1) chunked else emptyList()
 }
 
 /**

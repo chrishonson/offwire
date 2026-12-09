@@ -106,6 +106,11 @@ def test_segments_split_sentences_and_joined_requests_but_not_plain_and():
     assert er.segments("set a timer and write down that the tea is green") == ["set a timer", "write down that the tea is green"]
     assert er.segments("add eggs and bread to the list") == []
     assert er.segments("Hi. Save the code") == []  # one-word pieces drop out, and one piece is no split
+    assert er.segments("i'm running late, can you give me directions to the library") == [
+        "i'm running late", "can you give me directions to the library"]
+    long_stt = " ".join(f"w{i}" for i in range(35))
+    chunks = er.segments(long_stt)
+    assert len(chunks) == 2 and chunks[0].startswith("w0 ") and chunks[-1].endswith("w34")
 
 
 def test_a_request_at_the_end_of_a_story_fires_from_its_own_sentence():

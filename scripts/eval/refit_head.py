@@ -15,7 +15,7 @@ import embed_router as er
 import router
 
 HEAD_WORDS = 3  # finetune_router.HEAD_WORDS and HEAD_L2, the shipped head's setting (that module needs torch)
-HEAD_L2 = 0.01
+HEAD_L2 = 0.003
 
 
 def main(argv=None) -> None:
@@ -23,11 +23,12 @@ def main(argv=None) -> None:
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--model-file", required=True)
     parser.add_argument("--thresholds", help="SAVE,ACTION to keep instead of fitting out of fold")
+    parser.add_argument("--l2", type=float, default=HEAD_L2)
     args = parser.parse_args(argv)
 
     encoder = er.CachedEncoder(er.make_encoder(Path(args.model_dir).expanduser(), args.model_file))
     items = er.load_pool()
-    params = {"head_words": HEAD_WORDS, "l2": HEAD_L2}
+    params = {"head_words": HEAD_WORDS, "l2": args.l2}
     if args.thresholds:
         save, action = (float(v) for v in args.thresholds.split(","))
         thresholds = {router.SAVE: save, router.ACTION: action}

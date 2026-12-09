@@ -60,7 +60,7 @@ SCORERS = ("knn", "linear", "mlp")
 GRIDS = {"knn": np.round(np.arange(-0.30, 0.401, 0.005), 3), "linear": np.round(np.arange(-8.0, 8.01, 0.1), 2),
          "mlp": np.round(np.arange(-8.0, 8.01, 0.1), 2)}
 SWEEP = {"head_words": (0, 3, 4), "knn": {"top_k": (1, 3, 5)}, "linear": {"l2": (0.01, 0.03, 0.1, 0.3)},
-         "mlp": {"l2": (0.01, 0.03)}}
+         "mlp": {"l2": (0.003, 0.01, 0.03)}}
 MLP_HIDDEN, MLP_STEPS = 64, 300
 APP_SCORER = "mlp"  # what the app ships (core/src/androidMain/assets/router/)
 # The encoder the app ships: the fine-tuned model.onnx in DEFAULT_MODEL_DIR, as int8 LiteRT-LM (export_litertlm.py)
@@ -68,6 +68,8 @@ APP_MODEL_FILE = "all-MiniLM-L6-v2-router-int8.litertlm"
 FOLDS = 5
 NONE_COST = 2.0  # a tool shown on a message that wanted none costs this much; any other miss costs 1
 LINEAR_SCALE = 10.0  # cosine-sized inputs, so the logits need a scale to reach confident probabilities
+CHUNK_WORDS = 26
+CHUNK_STRIDE = 13
 
 
 class Encoder(Protocol):
@@ -77,24 +79,51 @@ class Encoder(Protocol):
         """One L2-normalized row per text."""
 
 
-# Where one spoken message holds more than one thought: sentence ends, a comma before a joining word, and joining
-# phrases that start a new request. Plain "and" splits only before a request verb ("set a timer and write down that
-# ..."), not elsewhere ("eggs and bread").
-SEGMENT = re.compile(r"[.!?;]+\s+|,\s*(?=(?:and|then|also|plus|oh|so|but)\b)"
-                     r"|\s+(?:and then|and also|oh and|then|also)\s+"
-                     r"|\s+and\s+(?=(?:save|jot|write|note|make|take|keep|add|put|set|start|remind|navigate|get|show|text|email|send|tell|give|find|directions)\b)",
-                     re.IGNORECASE | re.ASCII)  # ASCII: Java's \s and \b, so the app's port splits the same
+# Where one spoken message holds more than one thought: sentence ends, a comma before a joining word or request/question
+# starter, spoken discourse boundaries, and "and" before a request verb. Plain "and" does not split ("eggs and bread").
+SEGMENT = re.compile(
+    r"[.!?;]+\s+"
+    r"|,\s*(?=(?:and|then|also|plus|oh|so|but|can you|could you|would you|will you|am i|when is|"
+    r"what's|whats|how do|give me|get me|show me|export|shoot|send|email|remind|set|start|"
+    r"save|note|jot|write|put|add|remember|don't let me forget|navigate|nav|directions|route|"
+    r"take me|drive me)\b)"
+    r"|\s+(?:and then|and also|oh and|then|also|anyway|uh so|um so|while i think of it)\s+"
+    r"|\s+so\s+(?=(?:set|start|remind|save|note|put|add|jot|write|don't let me forget|give|get|"
+    r"navigate|export|send|email|can you|could you)\b)"
+    r"|\s+and\s+(?=(?:save|jot|write|note|make|take|keep|add|put|set|start|remind|navigate|"
+    r"get|show|text|email|send|tell|give|find|directions)\b)",
+    re.IGNORECASE | re.ASCII,
+)  # ASCII: Java's \s and \b, so the app's port splits the same
+
+
+def chunk_words(text: str, max_words: int = CHUNK_WORDS, stride: int = CHUNK_STRIDE) -> list[str]:
+    """Splits a long segment into overlapping word windows, including a tail-aligned final window."""
+    words = text.split()
+    if len(words) <= max_words:
+        return [text]
+    chunks = []
+    pos = 0
+    while pos + max_words < len(words):
+        chunks.append(" ".join(words[pos:pos + max_words]))
+        pos += stride
+    tail = " ".join(words[max(0, len(words) - max_words):])
+    if not chunks or chunks[-1] != tail:
+        chunks.append(tail)
+    return chunks
 
 
 def segments(transcript: str) -> list[str]:
-    """The message's sentences and clauses of two words or more, when there are at least two; otherwise none.
+    """The message's sentences and clauses of two words or more, plus overlapping windows for long unsplit speech.
 
     A request is often buried: "We landed, it's raining, the kids are cranky. Get me to the hotel." The whole message
-    reads as a story; its last sentence reads as a request.
+    reads as a story; its last sentence reads as a request. Unpunctuated speech over CHUNK_WORDS is windowed too.
     """
-    parts = [p.strip(" ,") for p in SEGMENT.split(normalize(transcript))]
+    norm = normalize(transcript)
+    parts = [p.strip(" ,") for p in SEGMENT.split(norm)]
     parts = [p for p in parts if len(p.split()) >= 2]
-    return parts if len(parts) > 1 else []
+    base = parts if len(parts) > 1 else [norm]
+    chunked = [chunk for part in base for chunk in chunk_words(part)]
+    return chunked if len(chunked) > 1 else []
 
 
 def normalize(transcript: str) -> str:
