@@ -104,3 +104,38 @@ def test_split_long_none_replaces_long_none_with_segments_only():
             out.append(item)
     assert all(len(i["text"].split()) <= 26 for i in out if i["intent"] == r.NONE)
     assert any(i["text"] == long_save and i["intent"] == r.SAVE for i in out)
+
+
+def test_evaluate_all_and_skip_whole_with_fake_encoder(monkeypatch, tmp_path):
+    enc = BagEncoder()
+    items = [{"text": t, "intent": k} for k, ts in ROUTES.items() for t in ts]
+    x = rx.embed_with_cache(enc, [i["text"] for i in items], head_words=0)
+    w = rx.train_mlp_head(x, [i["intent"] for i in items], l2=0.01, hidden=(16,), steps=60)
+    th = {r.SAVE: 0.2, r.ACTION: 0.2}
+
+    long_text = " ".join(f"w{i}" for i in range(10)) + ". save a note about the car"
+    m, two = rx.split_margins_with_fn(enc, w, [long_text], head_words=0, skip_whole_above_words=5)
+    assert m[r.SAVE][0] > 0 and bool(two[0]) is True
+
+    h_file = tmp_path / "heldout.jsonl"
+    h_rows = [
+        {"id": "h1", "text": "save a note about the car", "intent": "SAVE", "kind": "action-nav", "style": "clean", "split": "dev"},
+        {"id": "h2", "text": "set a timer for ten minutes", "intent": "ACTION", "kind": "action-nav", "style": "clean", "split": "test"},
+    ]
+    h_file.write_text("".join(json.dumps(row) + "\n" for row in h_rows))
+    l_file = tmp_path / "long.jsonl"
+    l_file.write_text(json.dumps({"id": "l1", "text": long_text, "intent": "SAVE", "kind": "save-end", "style": "clean", "split": "dev"}) + "\n"
+                      + json.dumps({"id": "l2", "text": "tell me a joke about cats", "intent": "NONE", "kind": "chat", "style": "clean", "split": "test"}) + "\n")
+    f1 = tmp_path / "tool-eval.json"
+    f2 = tmp_path / "tool-eval-holdout.json"
+    f1.write_text(json.dumps([{"id": "c1", "category": "save", "user": "save a note about the car", "expect": [{"name": "save_note"}]}]))
+    f2.write_text(json.dumps([{"id": "c2", "category": "no_call", "user": "tell me a joke", "expect": []}]))
+
+    monkeypatch.setattr(er, "ROUTER_DIR", tmp_path)
+    monkeypatch.setattr(er, "FIXTURES", [f1, f2])
+    monkeypatch.setattr(rx, "DEFAULT_PROTECTED_EXTRAS", [])
+    assert len(rx.load_protected_texts()) == 6
+
+    res = rx.evaluate_all(enc, w, th, head_words=0)
+    assert res["r1_dev"]["n"] == 1 and res["r1_test"]["n"] == 1
+    assert res["tool-eval"]["n"] == 1 and res["tool-eval-holdout"]["n"] == 1
