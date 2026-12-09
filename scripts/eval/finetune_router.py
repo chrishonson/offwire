@@ -50,7 +50,7 @@ import embed_router as er
 import router
 
 HEAD_WORDS = 3     # what the frozen sweep picked; kept so the only change is the encoder
-HEAD_L2 = 0.01
+HEAD_L2 = 0.003    # card 376 sweep picked 0.003 on the expanded pool
 BATCH = 32
 HEAD_LR = 1e-3
 SEED = 0
@@ -236,6 +236,21 @@ def parse_grid(text: str) -> list[tuple[float, int]]:
     return [(float(lr), int(epochs)) for lr, epochs in (pair.split(":") for pair in text.split(","))]
 
 
+def split_long_none(items: list[dict], max_words: int = 45) -> list[dict]:
+    """Replaces NONE items longer than max_words with their segments so encoder fine-tuning avoids a length shortcut."""
+    out, seen = [], set()
+    for item in items:
+        if item["intent"] == router.NONE and len(item["text"].split()) > max_words:
+            for seg in er.segments(item["text"]):
+                if seg not in seen:
+                    seen.add(seg)
+                    out.append({"text": seg, "intent": router.NONE})
+        elif item["text"] not in seen:
+            seen.add(item["text"])
+            out.append(item)
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check", "cv", "train"])
@@ -248,10 +263,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", help="train: output directory for the fine-tuned model")
     parser.add_argument("--name", default="all-MiniLM-L6-v2-router", help="train: model name for the config file")
     parser.add_argument("--threads", type=int, default=0, help="torch threads (0: torch's default)")
+    parser.add_argument("--split-long-none", action="store_true",
+                        help="split NONE training items >45 words into segments during encoder fine-tuning")
     args = parser.parse_args(argv)
     if args.threads:
         torch.set_num_threads(args.threads)
     items = er.load_pool()
+    ft_items = split_long_none(items) if args.split_long_none else items
 
     if args.command == "check":
         encoder = TorchEncoder(*load_base(args.base), "")
@@ -261,8 +279,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "cv":
         for lr, epochs in parse_grid(args.grid):
             start = time.time()
-            thresholds, cost, right = cross_fit(args.base, items, lr, epochs)
-            print(f"lr {lr:g} epochs {epochs}: out-of-fold cost {cost:g}, right {right}/{len(items)}, "
+            thresholds, cost, right = cross_fit(args.base, ft_items, lr, epochs)
+            print(f"lr {lr:g} epochs {epochs}: out-of-fold cost {cost:g}, right {right}/{len(ft_items)}, "
                   f"thresholds {thresholds} ({time.time() - start:.0f} s)", flush=True)
         return
 
@@ -273,9 +291,9 @@ def main(argv: list[str] | None = None) -> None:
         save, action = (float(v) for v in args.thresholds.split(","))
         thresholds = {router.SAVE: save, router.ACTION: action}
     else:
-        thresholds, cost, right = cross_fit(args.base, items, args.lr, args.epochs)
-        print(f"out-of-fold cost {cost:g}, right {right}/{len(items)}, thresholds {thresholds}", flush=True)
-    encoder = fine_tune(args.base, items, args.lr, args.epochs)
+        thresholds, cost, right = cross_fit(args.base, ft_items, args.lr, args.epochs)
+        print(f"out-of-fold cost {cost:g}, right {right}/{len(ft_items)}, thresholds {thresholds}", flush=True)
+    encoder = fine_tune(args.base, ft_items, args.lr, args.epochs)
     export_onnx(encoder, out_dir, args.name)
     diff = check_against_onnx(encoder, out_dir)
     print(f"exported {out_dir / 'model.onnx'}; largest difference from torch: {diff:.2e}")
