@@ -125,6 +125,16 @@ Branch `agent/card-376` (built on `main` `46471d6`). Improves the MiniLM intent 
 | Mac 1-thread latency R1 test (`--time`) | median 2.6 ms | median **2.75 ms**, p90 **15.24 ms**, max **23.82 ms** |
 | Mac 1-thread latency R5 test (`--time`) | — | median **40.28 ms**, p90 **57.07 ms**, max **69.59 ms** |
 
+> **Latency note:** R5 Mac latency rose (median ~40 ms, p90 ~57 ms, max ~70 ms) because of the 26-word sliding-window chunking (`chunk_words` / `chunkWords`), so on-device R5 latency should be checked on the Pixel.
+
+### Known Per-Category Regressions
+
+- R5 `action-nav`: `1/1 -> 0/1`
+- R5 `120+` words: `22/24 -> 20/24`
+- R5 `memory-talk`: `8/9 -> 7/9`
+- R5 `save-indirect`: `6/6 -> 5/6`
+- R1 `none-nearmiss-statement`: `16/16 -> 15/16`
+
 ---
 
 ## Per-Approach Experiment Log (Including Failures)
@@ -176,10 +186,12 @@ All experiments were selected using **dev** (`heldout.jsonl` dev + `long.jsonl` 
 ## Reproduction Commands
 
 ```bash
-# Train debiased encoder (torch venv)
+# Train debiased encoder (torch venv). The new fp32 encoder is not published and
+# eval/router/embed-all-MiniLM-L6-v2-router-mlp.json remains the v0.5.0 fp32 head;
+# pass --name ft-4b-3e4 when running locally so it does not overwrite that file.
 /Users/nick/models/router-ft/.venv/bin/python scripts/eval/finetune_router.py train \
   --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.65,1.7 \
-  --out ~/models/card-376/ft_4b_3e4 --name all-MiniLM-L6-v2-router
+  --out ~/models/card-376/ft_4b_3e4 --name ft-4b-3e4
 
 # Quantize & package as int8 LiteRT-LM (torch venv)
 /Users/nick/models/router-ft/.venv/bin/python scripts/eval/export_litertlm.py \

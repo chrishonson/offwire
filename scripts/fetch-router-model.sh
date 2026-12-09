@@ -11,9 +11,10 @@
 #
 #   scripts/fetch-router-model.sh [PATH/TO/all-MiniLM-L6-v2-router.onnx]
 #
-# The fp32 model was trained by `finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.65,1.7`
-# (eval/studies/2026-12-09-router-weak-spots/README.md). The int8 one was written by
-# `export_litertlm.py --base ~/models/card-376/ft_4b_3e4 --int8 --name all-MiniLM-L6-v2-router` (card 376).
+# The fp32 model was trained by `finetune_router.py train --lr 3e-4 --epochs 4 --thresholds 1.0,1.3`
+# (docs/spikes/2026-11-10-tool-calling-eval.md, "The fine-tuned encoder, retrained"). The int8 one was written by
+# `export_litertlm.py --base ~/models/card-376/ft_4b_3e4 --int8 --name all-MiniLM-L6-v2-router` from the card-376
+# fine-tune (`finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none`, eval/studies/2026-12-09-router-weak-spots/README.md).
 # The export is not byte-for-byte repeatable, so a rebuilt file has another SHA-256; the committed one is checked.
 set -euo pipefail
 
