@@ -1033,3 +1033,254 @@
 {"text": "I want you to note that the garden needs water on Thursdays.", "intent": "SAVE"}
 {"text": "Can you save this for me, the pool code is 1122?", "intent": "SAVE"}
 {"text": "Save: return the drill to Mike.", "intent": "SAVE"}
+{"text": "nav to the nearest hardware store", "intent": "ACTION"}
+{"text": "nav to the grocery store on maple", "intent": "ACTION"}
+{"text": "uh nav to the uh downtown parking garage", "intent": "ACTION"}
+{"text": "nav to the airport terminal two", "intent": "ACTION"}
+{"text": "nav to the pediatric clinic", "intent": "ACTION"}
+{"text": "nav to trader joes", "intent": "ACTION"}
+{"text": "maps to the closest coffee roaster", "intent": "ACTION"}
+{"text": "maps to central park", "intent": "ACTION"}
+{"text": "maps to the urgent care clinic", "intent": "ACTION"}
+{"text": "pull up directions to the museum of science", "intent": "ACTION"}
+{"text": "pull up the route to the soccer complex", "intent": "ACTION"}
+{"text": "guide me to the pediatric clinic", "intent": "ACTION"}
+{"text": "guide me to the nearest rest stop", "intent": "ACTION"}
+{"text": "start navigation to 415 oak avenue", "intent": "ACTION"}
+{"text": "navigate us to the botanical gardens", "intent": "ACTION"}
+{"text": "navigate me to the ferry terminal", "intent": "ACTION"}
+{"text": "how do I get to the science museum?", "intent": "ACTION"}
+{"text": "how do I get to the courthouse from here?", "intent": "ACTION"}
+{"text": "how do I get to the community center?", "intent": "ACTION"}
+{"text": "how do we get to the ferry dock?", "intent": "ACTION"}
+{"text": "hey computer whats the fastest way to the highway", "intent": "ACTION"}
+{"text": "what is the fastest way to the train station?", "intent": "ACTION"}
+{"text": "what's the quickest route back to town?", "intent": "ACTION"}
+{"text": "fastest route to downtown right now", "intent": "ACTION"}
+{"text": "quickest way to the airport", "intent": "ACTION"}
+{"text": "best route to get to the north side", "intent": "ACTION"}
+{"text": "which way to the closest hardware store?", "intent": "ACTION"}
+{"text": "which way do I go to get to the beach?", "intent": "ACTION"}
+{"text": "show me the quickest route to the pharmacy", "intent": "ACTION"}
+{"text": "get me directions to the state fairgrounds", "intent": "ACTION"}
+{"text": "give me driving directions to the outlet mall", "intent": "ACTION"}
+{"text": "walking route to the riverfront trail", "intent": "ACTION"}
+{"text": "take me over to trader joes", "intent": "ACTION"}
+{"text": "drive me over to the bowling alley", "intent": "ACTION"}
+{"text": "route me toward the south bridge", "intent": "ACTION"}
+{"text": "directions to the local bakery", "intent": "ACTION"}
+{"text": "directions to exit 42 on interstate 80", "intent": "ACTION"}
+{"text": "need directions to the county courthouse", "intent": "ACTION"}
+{"text": "can you pull up directions to the dog park on elm?", "intent": "ACTION"}
+{"text": "could you navigate to the nearest tire center?", "intent": "ACTION"}
+{"text": "uh give me directions two the uh post office on main", "intent": "ACTION"}
+{"text": "hey computer nav to the farmers market", "intent": "ACTION"}
+{"text": "We are supposed to meet Maya's parents for brunch at eleven at the Bluebird Cafe on Cedar Street and we are already running ten minutes behind, can you give me directions to the Bluebird Cafe?", "intent": "ACTION"}
+{"text": "My car is almost on empty and the dashboard light just came on near the industrial park, navigate me to the nearest gas station.", "intent": "ACTION"}
+{"text": "I dropped my phone charger at my brother's apartment in Oakwood and I need to swing by before heading to the office, how do I get to Oakwood from here?", "intent": "ACTION"}
+{"text": "We picked up the cake from the bakery on Fourth Avenue and now we need to drop it off at the community hall before noon, pull up directions to the community hall.", "intent": "ACTION"}
+{"text": "Traffic on the main bridge is completely stopped because of construction so I took the side exit by the river, what's the fastest way back to the highway?", "intent": "ACTION"}
+{"text": "I promised to bring folding chairs to the school picnic at Lakeside Park and I have never been to the north entrance before, route me to Lakeside Park.", "intent": "ACTION"}
+{"text": "The kids finished their swim lesson early so I want to grab groceries before picking up the dry cleaning on Birch Road, take me to the closest supermarket.", "intent": "ACTION"}
+{"text": "My friend texted that the trailhead parking lot is off County Road 9 past the covered bridge, can you navigate to County Road 9?", "intent": "ACTION"}
+{"text": "I'm lost behind the mall parking structure and all these one-way streets look identical, guide me back to Route 14.", "intent": "ACTION"}
+{"text": "We need to get our dog to the animal hospital on Lincoln Avenue right away because he ate chocolate, give me directions to Lincoln Avenue.", "intent": "ACTION"}
+{"text": "Okay so I just finished my physical therapy session on West Street and I want to stop by the library before going home, nav to the West Side library.", "intent": "ACTION"}
+{"text": "The GPS froze right after we crossed the state line and my wife is trying to read signs in the dark, get me directions to Springfield.", "intent": "ACTION"}
+{"text": "It takes about two hours each way to drive up to my parents' place in Duluth.", "intent": "NONE"}
+{"text": "We drove past the old brick factory on Fifth Street on our way out of town.", "intent": "NONE"}
+{"text": "Every Saturday morning I walk down to the bakery on Elm Avenue for sourdough.", "intent": "NONE"}
+{"text": "Traffic on the expressway was bumper to bumper for forty minutes near the bridge.", "intent": "NONE"}
+{"text": "Maybe next weekend I'll actually drive up to the lake and rent a kayak.", "intent": "NONE"}
+{"text": "I really enjoy chatting with you on these long highway drives through the valley.", "intent": "NONE"}
+{"text": "The train station downtown has the coolest mosaic ceiling from the nineteen thirties.", "intent": "NONE"}
+{"text": "My commute to the hospital is only fifteen minutes unless it snows.", "intent": "NONE"}
+{"text": "We took the scenic coastal highway instead of the interstate last summer.", "intent": "NONE"}
+{"text": "The coffee shop across from the courthouse closed down after twenty years.", "intent": "NONE"}
+{"text": "Walking around the neighborhood after dinner helps me wind down.", "intent": "NONE"}
+{"text": "I parked on the fourth floor of the airport garage near the blue elevator.", "intent": "NONE"}
+{"text": "When I was in college I used to ride my bike ten miles to campus every day.", "intent": "NONE"}
+{"text": "That intersection by the library always backs up when school lets out at three.", "intent": "NONE"}
+{"text": "Driving at night in heavy rain makes it hard to see the lane markings.", "intent": "NONE"}
+{"text": "The ferry across the bay runs every half hour during the summer months.", "intent": "NONE"}
+{"text": "Our hotel in Montreal was within walking distance of three great bookstores.", "intent": "NONE"}
+{"text": "He moved his dental practice from Oak Street over to the new medical plaza.", "intent": "NONE"}
+{"text": "The farmers market on Sunday mornings gets crowded by nine o'clock.", "intent": "NONE"}
+{"text": "I spent half an hour circling the block looking for street parking near the theater.", "intent": "NONE"}
+{"text": "The road up to the ski lodge has seven switchbacks and great views of the pine forest.", "intent": "NONE"}
+{"text": "My sister lives three blocks away from the zoo so she hears the lions in the morning.", "intent": "NONE"}
+{"text": "I hate parallel parking on steep hills when cars are waiting behind me.", "intent": "NONE"}
+{"text": "We stopped at a roadside diner somewhere outside Flagstaff for pie and coffee.", "intent": "NONE"}
+{"text": "The new bike lane along Washington Boulevard makes riding to work much safer.", "intent": "NONE"}
+{"text": "Next month I'm flying out of terminal three for the conference in Denver.", "intent": "NONE"}
+{"text": "timer 7", "intent": "ACTION"}
+{"text": "timer 12", "intent": "ACTION"}
+{"text": "timer fifteen", "intent": "ACTION"}
+{"text": "timer for 4", "intent": "ACTION"}
+{"text": "thirty second timer", "intent": "ACTION"}
+{"text": "forty five second timer", "intent": "ACTION"}
+{"text": "I need a 75 second timer", "intent": "ACTION"}
+{"text": "I need a 45 second timer please", "intent": "ACTION"}
+{"text": "give me a two minute timer", "intent": "ACTION"}
+{"text": "start a 30 second countdown", "intent": "ACTION"}
+{"text": "count down 45 seconds", "intent": "ACTION"}
+{"text": "put on a 4 minute timer", "intent": "ACTION"}
+{"text": "export all my notes to gmail", "intent": "ACTION"}
+{"text": "uh export my saved reminders too gmail", "intent": "ACTION"}
+{"text": "export all my saved notes to my email", "intent": "ACTION"}
+{"text": "send a copy of everything I saved to my email", "intent": "ACTION"}
+{"text": "mail me all the notes I saved today", "intent": "ACTION"}
+{"text": "send my saved notes to my inbox please", "intent": "ACTION"}
+{"text": "email me all the notes I have saved", "intent": "ACTION"}
+{"text": "send all the notes I kept over to my email", "intent": "ACTION"}
+{"text": "send a backup copy of my notes to my email", "intent": "ACTION"}
+{"text": "I'm switching to a new phone this evening and I don't want to lose any of the reminders and lists I've been keeping here, can you export my saved notes to my inbox?", "intent": "ACTION"}
+{"text": "My grocery and hardware lists are way too long to scroll through while I'm pushing the cart, so send my saved notes to my email and I'll read them on my watch.", "intent": "ACTION"}
+{"text": "We're organizing the block party and everyone keeps asking me for the vendor numbers I wrote down last month, can you email my notes to me so I can forward them?", "intent": "ACTION"}
+{"text": "Before I wipe this old tablet for my nephew I want a backup copy of everything I logged, export my notes to my email.", "intent": "ACTION"}
+{"text": "what's my agenda looking like today?", "intent": "ACTION"}
+{"text": "what does my schedule look like tomorrow?", "intent": "ACTION"}
+{"text": "how busy does my calendar look today?", "intent": "ACTION"}
+{"text": "am I free Tuesday morning?", "intent": "ACTION"}
+{"text": "am I free Thursday afternoon?", "intent": "ACTION"}
+{"text": "am I open around two today?", "intent": "ACTION"}
+{"text": "what time is my first appointment?", "intent": "ACTION"}
+{"text": "how long until my next dentist visit?", "intent": "ACTION"}
+{"text": "what's on my calendar for the rest of the week?", "intent": "ACTION"}
+{"text": "read me what's on my schedule for the next couple days", "intent": "ACTION"}
+{"text": "The electrician offered either Tuesday morning or Thursday morning for the panel inspection and I need to call him back before noon, am I free Tuesday morning?", "intent": "ACTION"}
+{"text": "I slept terribly and my whole morning feels like a blur, can you read me what's on my calendar for today and tomorrow?", "intent": "ACTION"}
+{"text": "I've been stuck in workshops since nine and lost track of the clock, when is my next appointment and do I have time for lunch?", "intent": "ACTION"}
+{"text": "okay so I put the pork shoulder in the smoker at four and I need to wrap it in butcher paper in two hours, start a timer for two hours", "intent": "ACTION"}
+{"text": "the pasta water finally came to a rolling boil and my hands are covered in flour, set a nine minute timer for the fettuccine", "intent": "ACTION"}
+{"text": "I just dropped the kids off at the skate park and told them twenty minutes before we leave for grandma's, set a timer for twenty minutes", "intent": "ACTION"}
+{"text": "note batteries nine volt", "intent": "SAVE"}
+{"text": "note triple a batteries", "intent": "SAVE"}
+{"text": "note dish soap and sponges", "intent": "SAVE"}
+{"text": "um note paper towels", "intent": "SAVE"}
+{"text": "uh note dog food salmon flavor", "intent": "SAVE"}
+{"text": "note dentist copay thirty five dollars", "intent": "SAVE"}
+{"text": "note oil filter wix 51348", "intent": "SAVE"}
+{"text": "note porch light bulb 60 watt warm", "intent": "SAVE"}
+{"text": "save gate code 4829", "intent": "SAVE"}
+{"text": "save locker combo 14 28 36", "intent": "SAVE"}
+{"text": "remember locker number 214", "intent": "SAVE"}
+{"text": "remember bike lock code 9051", "intent": "SAVE"}
+{"text": "okay long morning at the clinic um put in my notes that my follow up with dr patel is in four weeks and stop taking the iron pill", "intent": "SAVE"}
+{"text": "so I'm standing in the paint aisle and the clerk told me our living room walls are eggshell linen white two coats so don't let me forget eggshell linen white", "intent": "SAVE"}
+{"text": "while I think of it note that the attic ladder latch needs two inch wood screws because the old ones stripped out", "intent": "SAVE"}
+{"text": "uh put in my notes that the neighbor's sprinkler guy charges seventy five dollars per visit and only works fridays", "intent": "SAVE"}
+{"text": "I'm at the hardware store looking at furnace filters and I always buy the wrong size so write down that our furnace takes 20 by 25 by 1", "intent": "SAVE"}
+{"text": "just got off the phone with the pediatrician and she said give five milliliters every six hours if the fever comes back so save that in my notes", "intent": "SAVE"}
+{"text": "the mechanic checked the brakes and said the rear pads have about four months left before they need replacing, put that in my notes", "intent": "SAVE"}
+{"text": "before I forget again save a note that aunt Clara's gluten free flour brand is cup for cup in the blue bag", "intent": "SAVE"}
+{"text": "write down that the water shutoff for the outside hose is behind the laundry room dryer", "intent": "SAVE"}
+{"text": "jot this down for later the HOA trash pickup moves to Fridays on holiday weeks", "intent": "SAVE"}
+{"text": "note to self the vet said switch Max to sensitive stomach kibble for two weeks", "intent": "SAVE"}
+{"text": "make a note that the dishwasher cycle error E4 means the drain hose is kinked", "intent": "SAVE"}
+{"text": "So this morning was ridiculous. I got up early to make pancakes before the kids woke up, poured the batter, and realized we were completely out of maple syrup. Then the dog knocked over the recycling bin while I was digging in the pantry, so there were yogurt cups rolling across the kitchen floor. My youngest came downstairs, looked at the mess, and asked if we could have cereal instead. Honestly it was the smartest thing anyone said all morning. By the time we got out the door for school I felt like I had already worked a full shift.", "intent": "NONE"}
+{"text": "I just wanted to tell you thanks for helping me brainstorm ideas for my dad's retirement party last week. Everyone loved the trivia game about the nineteen eighties and my sister even printed out old photos from his first job at the print shop. He got pretty emotional during the toast, which surprised all of us because he usually just cracks a joke and changes the subject. It turned out way better than I expected and I was really stressed about pulling it together on time.", "intent": "NONE"}
+{"text": "Okay so I'm walking around the block trying to cool off after that staff meeting. During the whole review, Marcus presented the customer onboarding timeline I built last quarter and didn't mention my name once in front of the director. I sat there staring at my notebook trying to decide if speaking up would make me look petty. Now I'm annoyed at him and annoyed at myself for staying quiet. Anyway the weather out here is actually gorgeous, crisp air and bright sun, which almost makes up for it.", "intent": "NONE"}
+{"text": "We just moved into a nineteen sixties ranch house and the home inspector pointed out a few quirks we weren't expecting. The garage door opener is original and sounds like a tractor, and two of the bedroom closets have cedar paneling that smells amazing. My question is about the basement floor: there's a hairline crack near the sump pump that looks completely dry right now. Is a hairline concrete crack normal settling, or do we need a foundation specialist to seal it before spring rain?", "intent": "NONE"}
+{"text": "Remember that summer we spent at Lake Michigan when I was about ten years old? I was thinking about it today because I smelled coconut sunscreen at the grocery store and it instantly brought back the whole beach trip. My grandfather taught me how to skip flat stones across the water and we stayed out until the lighthouse came on. Those were the longest, slowest days in the best possible way. I hope my kids get a few summers that feel like that before they grow up.", "intent": "NONE"}
+{"text": "Do you remember what I told you last week about my mom's knee physical therapy? She mentioned two exercises the therapist gave her for stairs, and I'm trying to recall whether she was supposed to do them twice a day or just once before bed. I'm visiting her this afternoon and want to make sure I encourage her without pushing too hard. Did I mention the exact number of repetitions when we talked about it earlier?", "intent": "NONE"}
+{"text": "Yesterday I went to the farmers market on Oak Street to get tomatoes from that stand run by the retired teacher, Mr. Alvarez. He ended up telling me a twenty minute story about grafting heirloom vines onto wild rootstock and how a hailstorm in June almost wiped out his greenhouse. Then I bumped into my old neighbor Hannah near the cheese truck, who just moved back from Seattle with twins. We stood there catching up until my iced coffee melted completely.", "intent": "NONE"}
+{"text": "I finally finished reading that biography of the Wright brothers you recommended last month, and the wildest part to me wasn't even Kitty Hawk, it was how much trouble they had convincing newspapers back in Ohio that they had actually flown. People literally watched them circle a cow pasture and still thought it was a trick. It makes you wonder how many quiet breakthroughs happen right under everyone's nose. What other engineering biographies are written in that same down-to-earth style?", "intent": "NONE"}
+{"text": "Honestly I'm just venting for a minute because our dishwasher broke right after we hosted twelve people for dinner. There are wine glasses lined up across every inch of the kitchen counter and I ran out of dish soap halfway through the pots. My husband tried resetting the breaker twice, which did nothing, so now we are hand washing everything like it's eighteen ninety. At least the leftover lasagna is good, so lunch tomorrow is handled.", "intent": "NONE"}
+{"text": "I spent the afternoon cleaning out the hall closet and found three boxes of old cassette tapes from high school, including one labeled road trip mix ninety eight. Half the labels are written in faded purple Sharpie and I don't even own a tape player anymore to find out what's on them. Still couldn't bring myself to throw them in the trash, so I put them right back on the top shelf where I found them.", "intent": "NONE"}
+{"text": "My flight leaves super early tomorrow morning for the regional conference in Atlanta, and I'm terrified of oversleeping. Normally I wake up at seven, so I need an alarm set for four forty five and another backup alarm at five o'clock just in case I hit snooze in my sleep. Can you set both of those alarms for me? Also please text my carpool partner Greg and let him know I'll be waiting by the lobby at five thirty.", "intent": "NONE"}
+{"text": "The orthodontist's office just called and moved Maya's braces checkup from Thursday afternoon to Monday the fourteenth at nine thirty in the morning. Could you add that appointment to my Google calendar and send a text message to my husband Dan so he knows he has to drop her off? I'm worried if it's not on the family calendar we'll completely space it.", "intent": "NONE"}
+{"text": "Hey can you send a text to my sister Rachel and tell her we picked up the birthday cake from Whole Foods and we're heading over to mom's house around four? Also ask her if she still needs me to bring extra folding chairs or if uncle Gary already loaded them in his truck.", "intent": "NONE"}
+{"text": "Can you set a timer on the kitchen Echo speaker for fifteen minutes while I go fold laundry upstairs? And turn off the dining room lights if they're still on, I walked out with my hands full and couldn't reach the switch.", "intent": "NONE"}
+{"text": "Remind my daughter Lily at seven tonight to put her soccer uniform in the washing machine so it's dry before Saturday's tournament.", "intent": "NONE"}
+{"text": "Add dinner with Sam and Priya to my calendar for Friday night at seven thirty at Osteria.", "intent": "NONE"}
+{"text": "Schedule a dentist cleaning on my calendar for next Wednesday at ten am.", "intent": "NONE"}
+{"text": "Wake me up at five thirty tomorrow morning with a loud alarm.", "intent": "NONE"}
+{"text": "Set two alarms for tomorrow, one at six fifteen and one at six thirty.", "intent": "NONE"}
+{"text": "Call my mom on speakerphone while I finish unloading the dishwasher.", "intent": "NONE"}
+{"text": "Play some quiet jazz music while I cook dinner.", "intent": "NONE"}
+{"text": "Turn the living room thermostat down to sixty eight degrees.", "intent": "NONE"}
+{"text": "Text my boss that my train is delayed twenty minutes and I'll join the call from my phone.", "intent": "NONE"}
+{"text": "the repair technician said the heating element would cost ninety two dollars", "intent": "NONE"}
+{"text": "his office called and moved the checkup to Tuesday at eight thirty", "intent": "NONE"}
+{"text": "she switched him from chewable tablets to the liquid suspension", "intent": "NONE"}
+{"text": "my dad used to talk about wanting an orchard on long road trips", "intent": "NONE"}
+{"text": "we rented a cabin near the lake for five days last August", "intent": "NONE"}
+{"text": "our neighbor had her roof replaced last spring for twelve thousand dollars", "intent": "NONE"}
+{"text": "the inspector mentioned the upstairs outlets were ungrounded two-prong", "intent": "NONE"}
+{"text": "I got to the bakery at six in the morning like I always do", "intent": "NONE"}
+{"text": "my mom is eighty four and still lives on Olive Street", "intent": "NONE"}
+{"text": "the pharmacist asked if anything changed with the dosage", "intent": "NONE"}
+{"text": "I always remember that trip whenever I smell pine needles", "intent": "NONE"}
+{"text": "all I remember is that the restaurant was near the old bridge", "intent": "NONE"}
+{"text": "I can't remember whether I locked the back gate before leaving", "intent": "NONE"}
+{"text": "do you remember what I told you about my car's transmission?", "intent": "NONE"}
+{"text": "did I mention what the contractor quoted for the porch?", "intent": "NONE"}
+{"text": "remind me again why we stopped going to that diner", "intent": "NONE"}
+{"text": "I'll have to check my wallet receipt when I get home", "intent": "NONE"}
+{"text": "maybe this weekend I'll finally clean out the garage", "intent": "NONE"}
+{"text": "last month we talked about volcanoes the whole drive down", "intent": "NONE"}
+{"text": "I just wanted to make sure the refill matches what she prescribed", "intent": "NONE"}
+{"text": "I'm usually up at six on weekdays", "intent": "NONE"}
+{"text": "he has been gone for almost ten years now", "intent": "NONE"}
+{"text": "by eleven o'clock we had sold out of everything except rye bread", "intent": "NONE"}
+{"text": "she's a pediatrician in Tacoma now with two kids", "intent": "NONE"}
+{"text": "every time we go camping someone forgets the matches", "intent": "NONE"}
+{"text": "I haven't seen my college roommate in fifteen years", "intent": "NONE"}
+{"text": "the minivan in front of me had a funny bumper sticker", "intent": "NONE"}
+{"text": "she asked me to send over the spreadsheet when I get a chance", "intent": "NONE"}
+{"text": "set timer ten minutes and save note turn off the sprinkler", "intent": "SAVE+ACTION"}
+{"text": "remind me in twenty minutes to check the bread and write down that we are out of yeast", "intent": "SAVE+ACTION"}
+{"text": "give me directions to the hardware store and save a note that we need three quarter inch PVC elbows", "intent": "SAVE+ACTION"}
+{"text": "what's on my calendar tomorrow and remember that the pest control guy comes between one and three", "intent": "SAVE+ACTION"}
+{"text": "email my notes to me and set a timer for fifteen minutes to call the bank", "intent": "SAVE+ACTION"}
+{"text": "okay so we're driving to the new pediatrician on Oak Ridge Road so navigate me there and also save a note that their after hours nurse line is 555 0148", "intent": "SAVE+ACTION"}
+{"text": "I just put the sourdough in the dutch oven so start a twenty minute timer and put in my notes that this loaf used seventy five percent hydration", "intent": "SAVE+ACTION"}
+{"text": "can you check what I have on my schedule this afternoon and also jot down that the HOA meeting moved to the community room", "intent": "SAVE+ACTION"}
+{"text": "take me to the nearest pharmacy and remember that the prescription is under my wife's maiden name Miller", "intent": "SAVE+ACTION"}
+{"text": "set a 5 minute timer for the tea and save that the kettle lid is loose", "intent": "SAVE+ACTION"}
+{"text": "note that the propane tank is almost empty and remind me in an hour to order a refill", "intent": "SAVE+ACTION"}
+{"text": "uh save that the plumber quoted four hundred for the valve and uh give me directions to home depot", "intent": "SAVE+ACTION"}
+{"text": "directions for making sourdough bread", "intent": "NONE"}
+{"text": "directions to bake chocolate chip cookies", "intent": "NONE"}
+{"text": "directions to tie a bowline knot", "intent": "NONE"}
+{"text": "what are the directions to assemble this bookshelf", "intent": "NONE"}
+{"text": "can you give me directions for making scrambled eggs", "intent": "NONE"}
+{"text": "step by step directions to brew pour over coffee", "intent": "NONE"}
+{"text": "directions to make homemade pasta", "intent": "NONE"}
+{"text": "directions for setting up a compost bin", "intent": "NONE"}
+{"text": "how do you follow the directions on a cake box", "intent": "NONE"}
+{"text": "read me the directions for taking ibuprofen", "intent": "NONE"}
+{"text": "read back the notes I saved earlier", "intent": "NONE"}
+{"text": "read aloud what I put in my notes", "intent": "NONE"}
+{"text": "check my saved notes for the gate code", "intent": "NONE"}
+{"text": "what did I save in my notes about the plumber", "intent": "NONE"}
+{"text": "look through my notes and tell me the wifi password", "intent": "NONE"}
+{"text": "tell me everything I saved in my notes this week", "intent": "NONE"}
+{"text": "could you read over my saved notes", "intent": "NONE"}
+{"text": "could you add that appointment to my calendar for Tuesday", "intent": "NONE"}
+{"text": "put that dentist visit on my calendar and text my husband", "intent": "NONE"}
+{"text": "add that meeting to my Google calendar so I don't miss it", "intent": "NONE"}
+{"text": "can you add a reminder on my phone calendar for Friday", "intent": "NONE"}
+{"text": "could you text my manager that I'll be late", "intent": "NONE"}
+{"text": "maybe send a text to my coworker about the shift", "intent": "NONE"}
+{"text": "could you set an alarm for five thirty in the morning", "intent": "NONE"}
+{"text": "remember the guest network code is pinecrest88", "intent": "SAVE"}
+{"text": "remember Leo's jacket size is medium", "intent": "SAVE"}
+{"text": "remember my sister's shirt size is small", "intent": "SAVE"}
+{"text": "save that the cabin wifi key is lakeview77", "intent": "SAVE"}
+{"text": "remember the back door pin is 3910", "intent": "SAVE"}
+{"text": "note that Maya's allergy is peanuts", "intent": "SAVE"}
+{"text": "remember the spare key is under the blue flowerpot", "intent": "SAVE"}
+{"text": "save that the pediatrician office is suite 304", "intent": "SAVE"}
+{"text": "whats the quickest way home from here", "intent": "ACTION"}
+{"text": "computer what is the fastest way back to my house", "intent": "ACTION"}
+{"text": "tell me the fastest route home", "intent": "ACTION"}
+{"text": "nav to the nearest urgent care", "intent": "ACTION"}
+{"text": "navigate to the library on oak street", "intent": "ACTION"}
+{"text": "how do I get to the train station from here?", "intent": "ACTION"}
+{"text": "how does my schedule look for today?", "intent": "ACTION"}
+{"text": "what does my calendar look like this afternoon?", "intent": "ACTION"}
+{"text": "send my saved notes over to my inbox", "intent": "ACTION"}
+{"text": "email all my saved notes to me", "intent": "ACTION"}
+{"text": "export all my notes to my email inbox", "intent": "ACTION"}
