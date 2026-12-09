@@ -244,9 +244,16 @@ def extract_minilm_stock(splits: dict[str, list[str]], out_path: Path, threads: 
     return timing
 
 
+def cased_segments(transcript: str) -> list[str]:
+    """Split transcript on embed_router.SEGMENT boundaries without lowercasing or stripping prefixes."""
+    parts = [p.strip(" ,") for p in er.SEGMENT.split(transcript.strip())]
+    parts = [p for p in parts if len(p.split()) >= 2]
+    return parts if len(parts) > 1 else []
+
+
 def split_segments(rows: list[dict]) -> tuple[list[list[str]], list[str]]:
-    """Split each row's text via embed_router.segments() and return (per_row_pieces, flat_segments)."""
-    pieces = [er.segments(r["text"]) for r in rows]
+    """Split each row's text with original casing and return (per_row_pieces, flat_segments)."""
+    pieces = [cased_segments(r["text"]) for r in rows]
     flat = [p for ps in pieces for p in ps]
     return pieces, flat
 
@@ -481,11 +488,15 @@ def binary_save_metrics(rows: list[dict], routed: list[str]) -> dict:
 def select_probe_config(
     x_by_key: dict[tuple, np.ndarray],
     pool_rows: list[dict],
-    c_grid: tuple[float, ...] = C_GRID,
-    threshold_grid: np.ndarray = THRESHOLD_GRID,
+    c_grid: tuple[float, ...] | None = None,
+    threshold_grid: np.ndarray | None = None,
     use_two_regex: bool = False,
 ) -> tuple[dict, list[dict]]:
     """Select (key, C, thresholds) strictly by 5-fold OOF cost on pool_rows."""
+    if c_grid is None:
+        c_grid = C_GRID
+    if threshold_grid is None:
+        threshold_grid = THRESHOLD_GRID
     intents = [r["intent"] for r in pool_rows]
     gold = np.array(intents)
     if use_two_regex:
@@ -563,7 +574,7 @@ def _shipped_scores(r1_rows: list[dict], r5_rows: list[dict]) -> dict:
     return out
 
 
-def run_eval(args) -> dict:
+def run_eval(args, *, c_grid=None, threshold_grid=None) -> dict:
     cache_dir = Path(args.cache_dir).expanduser()
     out_dir = Path(args.out_dir).expanduser()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -585,8 +596,12 @@ def run_eval(args) -> dict:
         for pooling in POOLINGS:
             x_by_key[(layer, pooling)] = e2b_pool[pooling][:, li, :]
 
-    best_e2b, e2b_sweep = select_probe_config(x_by_key, pool_rows, use_two_regex=False)
-    best_e2b_regex, _ = select_probe_config(x_by_key, pool_rows, use_two_regex=True)
+    best_e2b, e2b_sweep = select_probe_config(
+        x_by_key, pool_rows, c_grid=c_grid, threshold_grid=threshold_grid, use_two_regex=False
+    )
+    best_e2b_regex, _ = select_probe_config(
+        x_by_key, pool_rows, c_grid=c_grid, threshold_grid=threshold_grid, use_two_regex=True
+    )
 
     win_layer, win_pool = best_e2b["key"]
     win_li = layers.index(win_layer)
@@ -637,7 +652,13 @@ def run_eval(args) -> dict:
 
     # Frozen stock MiniLM anchor using identical 2-binary-logreg probe procedure
     minilm = np.load(cache_dir / "minilm_stock.npz")
-    best_minilm, _ = select_probe_config({("minilm_stock",): minilm["pool_x"]}, pool_rows, use_two_regex=False)
+    best_minilm, _ = select_probe_config(
+        {("minilm_stock",): minilm["pool_x"]},
+        pool_rows,
+        c_grid=c_grid,
+        threshold_grid=threshold_grid,
+        use_two_regex=False,
+    )
     p1_minilm, _ = fit_and_predict_probe(
         minilm["pool_x"], train_intents, minilm["r1_test_x"], best_minilm["C"], best_minilm["thresholds"]
     )

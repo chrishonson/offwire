@@ -225,6 +225,33 @@ def test_litert_proxy_helpers():
     assert n_save == 25
 
 
+def test_split_segments_preserves_original_casing():
+    rows = [
+        {"text": "Hey computer, take me to Main Street and note Dr. Lund is our dentist."},
+        {"text": "Okay, the vet called about Pepper. Can you write that down?"},
+        {"text": "Save this"},
+    ]
+    pieces, flat = gp.split_segments(rows)
+    assert pieces == [
+        ["Hey computer, take me to Main Street", "note Dr", "Lund is our dentist."],
+        ["Okay, the vet called about Pepper", "Can you write that down?"],
+        [],
+    ]
+    assert flat == [
+        "Hey computer, take me to Main Street",
+        "note Dr",
+        "Lund is our dentist.",
+        "Okay, the vet called about Pepper",
+        "Can you write that down?",
+    ]
+    # embed_router.segments() for the shipped router remains unchanged (lowercased + prefix-stripped).
+    assert er.segments(rows[0]["text"]) == [
+        "take me to main street",
+        "note dr",
+        "lund is our dentist.",
+    ]
+
+
 def test_run_eval_skips_segmented_when_seg_cache_missing(tmp_path, monkeypatch, capsys):
     import json
     import types
@@ -253,8 +280,6 @@ def test_run_eval_skips_segmented_when_seg_cache_missing(tmp_path, monkeypatch, 
         "load_heldout",
         lambda path, split="all": r1_rows if path == er.ROUTER_DIR / "heldout.jsonl" else r5_rows,
     )
-    monkeypatch.setattr(gp, "C_GRID", (1.0,))
-    monkeypatch.setattr(gp, "THRESHOLD_GRID", np.array([-0.5, 0.0, 0.5]))
 
     rng = np.random.default_rng(123)
 
@@ -286,7 +311,7 @@ def test_run_eval_skips_segmented_when_seg_cache_missing(tmp_path, monkeypatch, 
     )
 
     args = types.SimpleNamespace(cache_dir=str(cache_dir), out_dir=str(out_dir), skip_shipped=True)
-    results = gp.run_eval(args)
+    results = gp.run_eval(args, c_grid=(1.0,), threshold_grid=np.array([-0.5, 0.0, 0.5]))
 
     assert "gemma_e2b_probe" in results
     assert "minilm_stock_probe" in results
