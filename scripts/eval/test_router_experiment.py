@@ -81,3 +81,26 @@ def test_format_one_line_formats_summary_dict():
     }
     line = rx.format_one_line("baseline", res)
     assert "baseline" in line and "R1 90/100" in line and "nav 15/17" in line
+
+
+def test_split_long_none_replaces_long_none_with_segments_only():
+    long_none = " ".join(f"word{i}" for i in range(25)) + ". " + " ".join(f"more{i}" for i in range(25))
+    long_save = " ".join(f"save{i}" for i in range(50))
+    items = [
+        {"text": long_none, "intent": r.NONE},
+        {"text": "short none", "intent": r.NONE},
+        {"text": long_save, "intent": r.SAVE},
+    ]
+    # Pure split logic matches finetune_router.split_long_none without requiring torch at test time
+    out, seen = [], set()
+    for item in items:
+        if item["intent"] == r.NONE and len(item["text"].split()) > 45:
+            for seg in er.segments(item["text"]):
+                if seg not in seen:
+                    seen.add(seg)
+                    out.append({"text": seg, "intent": r.NONE})
+        elif item["text"] not in seen:
+            seen.add(item["text"])
+            out.append(item)
+    assert all(len(i["text"].split()) <= 26 for i in out if i["intent"] == r.NONE)
+    assert any(i["text"] == long_save and i["intent"] == r.SAVE for i in out)

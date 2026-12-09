@@ -9,14 +9,14 @@
 #
 #   scripts/fetch-router-model.sh [PATH/TO/all-MiniLM-L6-v2-router.onnx]
 #
-# Trained by `finetune_router.py train --lr 3e-4 --epochs 4 --thresholds 1.0,1.3`
-# (docs/spikes/2026-11-10-tool-calling-eval.md, "The fine-tuned encoder, retrained").
+# Trained by `finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none`
+# (eval/studies/2026-12-09-router-weak-spots/README.md).
 set -euo pipefail
 
 TARBALL_URL="https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz"
 TARBALL_SHA256="913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3"
 STOCK_SHA256="4f148ba8ae9c2c7fbee4af2b132db8d06c6a6545b47fc83bbb98c3d22b8393e6"
-ROUTER_SHA256="d5c526227774791a77f8f6e9860835e25d880662983b33f3688f97e2a12f7108"
+ROUTER_SHA256="47d3c0e99dff92ae213bcf1c8f1dcb1086f1c737f661104f8056e1d141991354"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 ASSET_PATH="core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx"
 DEST="$REPO/$ASSET_PATH"

@@ -98,6 +98,14 @@ class IntentRouterTest {
         )
         assertEquals(emptyList(), segments("add eggs and bread to the list"))
         assertEquals(emptyList(), segments("Hi. Save the code"))  // "hi" is too short to be a piece
+        assertEquals(
+            listOf("i'm running late", "can you give me directions to the library"),
+            segments("i'm running late, can you give me directions to the library")
+        )
+        val longStt = (0 until 35).joinToString(" ") { "w$it" }
+        val chunks = segments(longStt)
+        assertEquals(2, chunks.size)
+        assertTrue(chunks.first().startsWith("w0 ") && chunks.last().endsWith("w34"))
     }
 
     @Test
