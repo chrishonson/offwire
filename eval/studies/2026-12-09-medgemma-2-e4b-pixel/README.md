@@ -32,7 +32,9 @@ While MedGemma 2 E4B loads cleanly text-only on the Pixel 9 Pro GPU (`6.31 s` wa
 
 ## GPU Benchmark Results (Text-Only, `backend=gpu`, `runs=3`)
 
-Measured with `LlmBenchmarkActivity` (text-only `EngineConfig` with no `visionBackend`, no `audioBackend`, no `maxNumImages`). `conversation.getBenchmarkInfo()` returned `null` via `runCatching` on these GPU streaming runs, so prefill latency is reported via `ttftMs` and decode throughput via streamed chunks/s (`decodeChunksPerSec`), matching [Spike X0](../../../docs/spikes/x0-gpu-image.md). Peak PSS is sampled every `500 ms` via `ResourceMonitor` (`Debug.getPss()`) and logged under tag `GemmaVoice`.
+Measured with `LlmBenchmarkActivity` using text-only `EngineConfig` (no `visionBackend`, no `audioBackend`, no `maxNumImages`). Both `gemma-4-E4B-it.litertlm` and `medgemma-2-e4b-it.litertlm` were measured text-only per the card-372 requirement ("Text only: do not enable the vision or audio encoders"). Enabling vision or audio encoders would only increase model load time and memory footprint, which reinforces the **NO-GO** verdict for MedGemma 2 E4B. Note that `LlmBenchmarkActivity` defaults to vision-with-fallback / multimodal (matching [Spike X0](../../../docs/spikes/x0-gpu-image.md)) and takes `--ez text_only true` to opt in to text-only execution.
+
+`conversation.getBenchmarkInfo()` returned `null` via `runCatching` on these GPU streaming runs, so prefill latency is reported via `ttftMs` and decode throughput via streamed chunks/s (`decodeChunksPerSec`), matching [Spike X0](../../../docs/spikes/x0-gpu-image.md). Peak PSS is sampled every `500 ms` via `ResourceMonitor` (`Debug.getPss()`) and logged under tag `GemmaVoice`.
 
 ### Summary Comparison (Warm Cached GPU Runs, Median of 3 Runs per Prompt)
 
@@ -67,7 +69,7 @@ Raw reports committed in this directory:
 
 ## `save_note` End-to-End Tool Check
 
-Tested using `LlmBenchmarkActivity` with `--es harness save_note --es prompt "note that I took ibuprofen at 3pm"` (text-only `LiteRtLlmEngine`, `AndroidIntentRouter`, and `EncryptedFileNotesRepository` backed by `KeystoreVaultCipher`, verifying persistence by reopening `notes.bin` from disk).
+Tested using `LlmBenchmarkActivity` with `--es harness save_note --ez text_only true --es prompt "note that I took ibuprofen at 3pm"` (text-only `LiteRtLlmEngine`, `AndroidIntentRouter`, and `EncryptedFileNotesRepository` backed by `KeystoreVaultCipher`, verifying persistence by reopening the benchmark vault's `notes.bin` from disk; in the updated runner this uses an isolated temporary vault under `cacheDir` cleaned up before and after each run rather than the user's live `notes.bin`).
 
 | Metric | Gemma 4 E4B | MedGemma 2 E4B |
 |---|---|---|
@@ -125,11 +127,12 @@ $ADB -s "$PIXEL" push ~/models/gemma4/medgemma-2-e4b-it.litertlm \
   /sdcard/Android/data/app.offwire.console/files/models/medgemma-2-e4b-it.litertlm
 
 # 3. GPU benchmarks (run for gemma-4-E4B-it.litertlm and medgemma-2-e4b-it.litertlm;
+#    pass --ez text_only true to opt in to text-only mode without vision/audio encoders;
 #    pull /sdcard/Android/data/app.offwire.console/files/bench/llm-gpu.json after each)
 $ADB -s "$PIXEL" shell am force-stop app.offwire.console
 $ADB -s "$PIXEL" logcat -c
 $ADB -s "$PIXEL" shell am start -W -n app.offwire.console/com.chrishonson.gemmavoice.bench.LlmBenchmarkActivity \
-  --es backend gpu --ei runs 3 --es model <fileName>
+  --es backend gpu --ei runs 3 --es model <fileName> --ez text_only true
 $ADB -s "$PIXEL" pull /sdcard/Android/data/app.offwire.console/files/bench/llm-gpu.json <dest>
 $ADB -s "$PIXEL" logcat -d -s GemmaVoice GemmaVoiceBench
 
@@ -138,7 +141,7 @@ $ADB -s "$PIXEL" shell setprop log.tag.GemmaVoice DEBUG
 $ADB -s "$PIXEL" shell am force-stop app.offwire.console
 $ADB -s "$PIXEL" logcat -c
 $ADB -s "$PIXEL" shell am start -W -n app.offwire.console/com.chrishonson.gemmavoice.bench.LlmBenchmarkActivity \
-  --es backend gpu --es model <fileName> --es harness save_note --es prompt '"note that I took ibuprofen at 3pm"'
+  --es backend gpu --es model <fileName> --ez text_only true --es harness save_note --es prompt '"note that I took ibuprofen at 3pm"'
 $ADB -s "$PIXEL" pull /sdcard/Android/data/app.offwire.console/files/bench/save-note-gpu.json <dest>
 $ADB -s "$PIXEL" logcat -d -s GemmaVoice GemmaVoiceBench
 ```

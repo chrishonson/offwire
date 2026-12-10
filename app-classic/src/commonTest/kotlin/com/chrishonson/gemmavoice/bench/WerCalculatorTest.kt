@@ -113,4 +113,11 @@ class WerCalculatorTest {
         assertEquals(0L, WerCalculator.calculateMax(emptyList()))
         assertTrue(WerCalculator.calculateP90(emptyList()) == 0.0)
     }
+
+    @Test
+    fun testEmptyReferenceWerEdgeCases() {
+        assertEquals(0.0, WerCalculator.sentenceWer("", ""))
+        assertEquals(2.0, WerCalculator.sentenceWer("", "two words"))
+        assertEquals(0.0, WerCalculator.overallWer(emptyList()))
+    }
 }

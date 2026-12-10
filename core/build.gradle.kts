@@ -75,7 +75,8 @@ kover {
                     "*ReplyVolume*",
                     "*PocketSpeechSynthesizer*",
                     "*VoiceResources*",
-                    "*LlmBenchmarkRunner*"
+                    "*LlmBenchmarkRunner*",
+                    "*LlmBenchmarkActivity*"
                 )
             }
         }

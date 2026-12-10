@@ -18,14 +18,22 @@ import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -40,6 +48,7 @@ private const val DEFAULT_TEMPERATURE = 1.0
 private const val DEFAULT_SEED = 0
 private const val RESOURCE_SAMPLE_INTERVAL_MS = 500L
 private const val SYSTEM_INSTRUCTION = "Answer briefly."
+private const val IMAGE_PROMPT = "What is this? Answer in one sentence."
 
 private val TEXT_PROMPTS = listOf(
     "What is the capital of France?",
@@ -74,22 +83,28 @@ data class SaveNoteCheckReport(
 
 class LlmBenchmarkRunner(private val context: Context) {
 
-    @Volatile
-    private var engine: Engine? = null
-
+    private val runMutex = Mutex()
+    private val runLock = Any()
+    private var activeConversation: Conversation? = null
+    private var activeLlmEngine: LiteRtLlmEngine? = null
     private val resourceMonitor = ResourceMonitor(context)
 
     suspend fun run(params: LlmBenchmarkParams, onStatus: (String) -> Unit) {
-        when (params.harness) {
-            "app" -> runAppBenchmark(params, onStatus)
-            "save_note" -> runSaveNoteCheck(params, onStatus)
-            else -> runBenchmark(params, onStatus)
+        runMutex.withLock {
+            when (params.harness) {
+                "app" -> runAppBenchmark(params, onStatus)
+                "save_note" -> runSaveNoteCheck(params, onStatus)
+                else -> runBenchmark(params, onStatus)
+            }
         }
     }
 
-    fun close() {
-        engine?.close()
-        engine = null
+    /** Signals any in-flight generation to stop; actual engine teardown stays on the worker coroutine. */
+    fun cancel() {
+        synchronized(runLock) {
+            activeConversation?.cancelProcess()
+            activeLlmEngine?.cancel()
+        }
     }
 
     private suspend fun runAppBenchmark(
@@ -109,8 +124,9 @@ class LlmBenchmarkRunner(private val context: Context) {
             VoiceConfig.DEFAULT_ASSISTANT_NAME,
             backend = llmBackend,
             contextTokens = params.contextTokens,
-            multimodal = false
+            multimodal = !params.textOnly
         )
+        synchronized(runLock) { activeLlmEngine = appEngine }
         try {
             val report = benchmarkEngine(
                 appEngine,
@@ -121,9 +137,18 @@ class LlmBenchmarkRunner(private val context: Context) {
                 model = params.modelFileName,
                 onStatus = onStatus
             )
+            currentCoroutineContext().ensureActive()
             val resultsFile = File(baseDir, "bench/llm-app-${params.contextTokens}.json")
-            writeReport(resultsFile, formatBenchmarkReportJson(report), "App benchmark complete", onStatus)
+            writeBenchmarkReport(
+                resultsFile,
+                formatBenchmarkReportJson(report),
+                "App benchmark complete",
+                onStatus
+            )
         } finally {
+            synchronized(runLock) {
+                if (activeLlmEngine === appEngine) activeLlmEngine = null
+            }
             appEngine.close()
         }
     }
@@ -140,28 +165,37 @@ class LlmBenchmarkRunner(private val context: Context) {
             return@withContext
         }
         val promptText = params.prompt ?: DEFAULT_SAVE_NOTE_PROMPT
-        val notesFile = File(context.filesDir, "notes.bin")
-        val cipher = KeystoreVaultCipher()
-        val notesRepo = EncryptedFileNotesRepository(notesFile, cipher)
-        val existingIds = notesRepo.notes.value.map { it.id }.toSet()
-        val router = AndroidIntentRouter(context)
-        val llmBackend = if (params.backend == "gpu") LlmBackend.GPU else LlmBackend.CPU
-        val llmEngine = LiteRtLlmEngine(
-            cacheDir = context.cacheDir.path,
-            assistantName = VoiceConfig.DEFAULT_ASSISTANT_NAME,
-            backend = llmBackend,
-            contextTokens = params.contextTokens,
-            notes = notesRepo,
-            router = router,
-            multimodal = false
-        )
-        val outcome = executeSaveNoteTurn(this, llmEngine, router, modelFile, params, promptText, onStatus)
-        val reloaded = EncryptedFileNotesRepository(notesFile, cipher)
-        val addedNotes = reloaded.notes.value.filterNot { it.id in existingIds }
-        val report = buildSaveNoteReport(params, promptText, llmEngine, outcome, addedNotes.map { it.text })
-        addedNotes.forEach { notesRepo.delete(it.id) }
-        val resultsFile = File(baseDir, "bench/save-note-${params.backend}.json")
-        writeReport(resultsFile, saveNoteJson.encodeToString(report), "save_note check complete", onStatus)
+        val vaultDir = prepareSaveNoteVaultDir(context.cacheDir)
+        try {
+            val notesFile = File(vaultDir, "notes.bin")
+            val cipher = KeystoreVaultCipher()
+            val notesRepo = EncryptedFileNotesRepository(notesFile, cipher)
+            val router = AndroidIntentRouter(context)
+            val llmBackend = if (params.backend == "gpu") LlmBackend.GPU else LlmBackend.CPU
+            val llmEngine = LiteRtLlmEngine(
+                cacheDir = context.cacheDir.path,
+                assistantName = VoiceConfig.DEFAULT_ASSISTANT_NAME,
+                backend = llmBackend,
+                contextTokens = params.contextTokens,
+                notes = notesRepo,
+                router = router,
+                multimodal = !params.textOnly
+            )
+            val outcome = executeSaveNoteTurn(this, llmEngine, router, modelFile, params, promptText, onStatus)
+            currentCoroutineContext().ensureActive()
+            val reloaded = EncryptedFileNotesRepository(notesFile, cipher)
+            val savedTexts = reloaded.notes.value.map { it.text }
+            val report = buildSaveNoteReport(params, promptText, llmEngine, outcome, savedTexts)
+            val resultsFile = File(baseDir, "bench/save-note-${params.backend}.json")
+            writeBenchmarkReport(
+                resultsFile,
+                saveNoteJson.encodeToString(report),
+                "save_note check complete",
+                onStatus
+            )
+        } finally {
+            vaultDir.deleteRecursively()
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -180,11 +214,13 @@ class LlmBenchmarkRunner(private val context: Context) {
         var loadMs = 0L
         var reply = ""
         var errorMsg: String? = null
+        synchronized(runLock) { activeLlmEngine = llmEngine }
         try {
             onStatus("Loading ${params.modelFileName} for save_note")
             val loadStart = SystemClock.elapsedRealtime()
             val loadPeaks = measureWithResourceMonitor(scope) { llmEngine.load(modelFile.absolutePath) }
             loadMs = SystemClock.elapsedRealtime() - loadStart
+            currentCoroutineContext().ensureActive()
             postLoadPssMb = resourceMonitor.sample().pssMb
             peakPssMb = maxOfNullable(loadPeaks.peakPssMb, postLoadPssMb)
 
@@ -195,10 +231,15 @@ class LlmBenchmarkRunner(private val context: Context) {
             peakPssMb = maxOfNullable(peakPssMb, turnPeaks.peakPssMb)
             peakCpu = turnPeaks.peakCpuPercent
             resourceMonitor.logTurnPeaks(peakCpu, turnPeaks.peakPssMb)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorMsg = e.message ?: e.toString()
             Log.e(LOG_TAG, "save_note check failed: $errorMsg", e)
         } finally {
+            synchronized(runLock) {
+                if (activeLlmEngine === llmEngine) activeLlmEngine = null
+            }
             llmEngine.close()
             router.close()
         }
@@ -250,14 +291,14 @@ class LlmBenchmarkRunner(private val context: Context) {
         return report
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun runBenchmark(
         params: LlmBenchmarkParams,
         onStatus: (String) -> Unit
     ) = withContext(Dispatchers.Default) {
         val baseDir = context.getExternalFilesDir(null) ?: context.filesDir
         val modelFile = resolveBenchmarkModelFile(baseDir, params.modelFileName)
-        val resultsFile = File(baseDir, "bench/llm-${params.backend}.json")
+        val benchDir = File(baseDir, "bench")
+        val resultsFile = File(benchDir, "llm-${params.backend}.json")
 
         if (!modelFile.exists()) {
             onStatus("Error: Model missing at ${modelFile.absolutePath}")
@@ -265,8 +306,9 @@ class LlmBenchmarkRunner(private val context: Context) {
             return@withContext
         }
 
-        onStatus("Loading ${params.modelFileName} (${params.backend}, text-only)")
-        val initResult = initializeTextOnlyEngine(this, modelFile, params.backend)
+        val modeLabel = if (params.textOnly) "text-only" else "multimodal"
+        onStatus("Loading ${params.modelFileName} (${params.backend}, $modeLabel)")
+        val initResult = initializeBenchmarkEngine(this, modelFile, params.backend, params.textOnly)
         if (initResult == null) {
             val errorMsg = "Failed to initialize engine for ${params.modelFileName}"
             Log.e(LOG_TAG, errorMsg)
@@ -275,9 +317,14 @@ class LlmBenchmarkRunner(private val context: Context) {
         }
 
         val activeEngine = initResult.engine
-        engine = activeEngine
         try {
-            val caseResults = executeTextCases(this, activeEngine, params.runs, onStatus)
+            currentCoroutineContext().ensureActive()
+            val imageFiles = if (params.textOnly) {
+                emptyList()
+            } else {
+                discoverBenchmarkImageFiles(File(benchDir, "img"), initResult.visionAvailable)
+            }
+            val caseResults = executeAllCases(this, activeEngine, imageFiles, params.runs, onStatus)
             val overallPeakPss = listOfNotNull(
                 initResult.postLoadPssMb,
                 initResult.peakPssMb,
@@ -289,33 +336,97 @@ class LlmBenchmarkRunner(private val context: Context) {
                 model = params.modelFileName,
                 libraryVersion = LITERTLM_VERSION,
                 loadMs = initResult.loadMs,
-                visionAvailable = false,
-                visionError = null,
+                visionAvailable = initResult.visionAvailable,
+                visionError = initResult.visionError,
                 cases = caseResults,
                 postLoadPssMb = initResult.postLoadPssMb,
                 peakPssMb = overallPeakPss
             )
-            writeReport(resultsFile, formatBenchmarkReportJson(report), "Benchmark complete", onStatus)
+            writeBenchmarkReport(resultsFile, formatBenchmarkReportJson(report), "Benchmark complete", onStatus)
         } finally {
             activeEngine.close()
-            engine = null
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun initializeTextOnlyEngine(
+    private suspend fun executeAllCases(
+        scope: CoroutineScope,
+        activeEngine: Engine,
+        imageFiles: List<File>,
+        runs: Int,
+        onStatus: (String) -> Unit
+    ): List<LlmCaseResult> {
+        val cases = TEXT_PROMPTS.map { Triple(it, "text", Contents.of(Content.Text(it))) } +
+            imageFiles.map { imgFile ->
+                val contents = Contents.of(
+                    Content.ImageFile(imgFile.absolutePath),
+                    Content.Text(IMAGE_PROMPT)
+                )
+                Triple(imgFile.name, "image", contents)
+            }
+        return cases.mapIndexed { idx, (name, kind, contents) ->
+            val caseNumber = idx + 1
+            onStatus("Running case $caseNumber of ${cases.size}")
+            Log.i(LOG_TAG, "Running case $caseNumber of ${cases.size}: $name")
+            runCase(scope, activeEngine, name, kind, contents, runs)
+        }
+    }
+
+    private suspend fun initializeBenchmarkEngine(
         scope: CoroutineScope,
         modelFile: File,
-        backendParam: String
+        backendParam: String,
+        textOnly: Boolean
+    ): EngineInitResult? {
+        val cachePath = context.cacheDir.path
+        if (textOnly) {
+            return tryLoadEngine(
+                scope,
+                buildTextOnlyEngineConfig(modelFile.absolutePath, backendParam, cachePath),
+                modeLabel = "text-only",
+                modelName = modelFile.name,
+                visionAvailable = false
+            ) { e -> Log.e(LOG_TAG, "Text-only engine init failed: ${e.message}", e) }
+        }
+        var firstError: String? = null
+        val visionResult = tryLoadEngine(
+            scope,
+            buildVisionEngineConfig(modelFile.absolutePath, backendParam, cachePath),
+            modeLabel = "with vision",
+            modelName = modelFile.name,
+            visionAvailable = true
+        ) { e ->
+            firstError = e.message ?: e.toString()
+            Log.w(LOG_TAG, "Vision init failed: $firstError. Retrying text-only.")
+        }
+        return visionResult ?: tryLoadEngine(
+            scope,
+            buildVisionFallbackEngineConfig(modelFile.absolutePath, backendParam, cachePath),
+            modeLabel = "text-only fallback",
+            modelName = modelFile.name,
+            visionAvailable = false,
+            visionError = firstError
+        ) { fallbackEx ->
+            Log.e(LOG_TAG, "Engine init fallback failed: ${fallbackEx.message}", fallbackEx)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught", "LongParameterList")
+    private suspend fun tryLoadEngine(
+        scope: CoroutineScope,
+        config: EngineConfig,
+        modeLabel: String,
+        modelName: String,
+        visionAvailable: Boolean,
+        visionError: String? = null,
+        onError: (Exception) -> Unit
     ): EngineInitResult? {
         val loadStart = SystemClock.elapsedRealtime()
+        var initialized: Engine? = null
         return try {
-            var initialized: Engine? = null
             val peaks = measureWithResourceMonitor(scope) {
-                val config = buildTextOnlyEngineConfig(modelFile.absolutePath, backendParam, context.cacheDir.path)
                 val eng = Engine(config)
-                eng.initialize()
                 initialized = eng
+                eng.initialize()
             }
             val loadMs = SystemClock.elapsedRealtime() - loadStart
             val postLoadPss = resourceMonitor.sample().pssMb
@@ -324,8 +435,9 @@ class LlmBenchmarkRunner(private val context: Context) {
                 LOG_TAG,
                 String.format(
                     Locale.US,
-                    "Loaded text-only engine (%s) in %dms (postLoadPss=%.1fMB peakLoadPss=%.1fMB)",
-                    modelFile.name,
+                    "Loaded engine %s (%s) in %dms (postLoadPss=%.1fMB peakLoadPss=%.1fMB)",
+                    modeLabel,
+                    modelName,
                     loadMs,
                     postLoadPss ?: 0.0,
                     peakPss ?: 0.0
@@ -334,39 +446,32 @@ class LlmBenchmarkRunner(private val context: Context) {
             EngineInitResult(
                 engine = checkNotNull(initialized),
                 loadMs = loadMs,
+                visionAvailable = visionAvailable,
+                visionError = visionError,
                 postLoadPssMb = postLoadPss,
                 peakPssMb = peakPss
             )
+        } catch (e: CancellationException) {
+            runCatching { initialized?.close() }
+            throw e
         } catch (e: Exception) {
-            Log.e(LOG_TAG, "Text-only engine init failed: ${e.message}", e)
+            runCatching { initialized?.close() }
+            onError(e)
             null
         }
     }
 
-    private suspend fun executeTextCases(
-        scope: CoroutineScope,
-        activeEngine: Engine,
-        runs: Int,
-        onStatus: (String) -> Unit
-    ): List<LlmCaseResult> {
-        val totalCases = TEXT_PROMPTS.size
-        return TEXT_PROMPTS.mapIndexed { idx, prompt ->
-            val caseNumber = idx + 1
-            onStatus("Running case $caseNumber of $totalCases")
-            Log.i(LOG_TAG, "Running case $caseNumber of $totalCases: $prompt")
-            runCase(scope, activeEngine, prompt, runs)
-        }
-    }
-
+    @Suppress("LongParameterList")
     private suspend fun runCase(
         scope: CoroutineScope,
         activeEngine: Engine,
-        prompt: String,
+        name: String,
+        kind: String,
+        contents: Contents,
         runs: Int
     ): LlmCaseResult {
         val runSummaries = mutableListOf<LlmRunSummary>()
         var firstRunReplyText: String? = null
-        val contents = Contents.of(Content.Text(prompt))
 
         for (runIdx in 0 until runs) {
             val (summary, replyText) = executeRun(scope, activeEngine, contents)
@@ -396,8 +501,8 @@ class LlmBenchmarkRunner(private val context: Context) {
         }
 
         return LlmCaseResult(
-            name = prompt,
-            kind = "text",
+            name = name,
+            kind = kind,
             runs = runSummaries,
             aggregate = aggregate(runSummaries),
             replyText = firstRunReplyText
@@ -424,7 +529,6 @@ class LlmBenchmarkRunner(private val context: Context) {
         val peaks = measureWithResourceMonitor(scope) {
             outcome = collectRunStream(conversation, contents)
         }
-        val endNanos = SystemClock.elapsedRealtimeNanos()
         val captured = checkNotNull(outcome)
         if (captured.channelKeys.isNotEmpty()) {
             Log.i(LOG_TAG, "Run observed non-text channels: ${captured.channelKeys}")
@@ -436,7 +540,7 @@ class LlmBenchmarkRunner(private val context: Context) {
                 sendNanos = captured.sendNanos,
                 chunkNanos = captured.chunkNanos,
                 chunkTexts = captured.chunkTexts,
-                endNanos = endNanos,
+                endNanos = captured.endNanos,
                 error = captured.error
             )
         )
@@ -463,6 +567,8 @@ class LlmBenchmarkRunner(private val context: Context) {
         var runError: String? = null
         var info: BenchmarkInfo? = null
         val sendNanos = SystemClock.elapsedRealtimeNanos()
+        var endNanos = sendNanos
+        synchronized(runLock) { activeConversation = conversation }
         try {
             conversation.sendMessageAsync(contents).collect { message ->
                 if (message.channels.isNotEmpty()) channelKeys.addAll(message.channels.keys)
@@ -475,15 +581,23 @@ class LlmBenchmarkRunner(private val context: Context) {
                     replyBuilder.append(chunkText)
                 }
             }
+            endNanos = SystemClock.elapsedRealtimeNanos()
             info = runCatching { conversation.getBenchmarkInfo() }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            endNanos = SystemClock.elapsedRealtimeNanos()
             runError = e.message ?: e.toString()
             Log.e(LOG_TAG, "Run exception: $runError", e)
         } finally {
-            conversation.close()
+            synchronized(runLock) {
+                if (activeConversation === conversation) activeConversation = null
+                conversation.close()
+            }
         }
         return RunStreamOutcome(
             sendNanos = sendNanos,
+            endNanos = endNanos,
             chunkNanos = chunkNanos,
             chunkTexts = chunkTexts,
             reply = replyBuilder.toString(),
@@ -517,22 +631,19 @@ class LlmBenchmarkRunner(private val context: Context) {
         try {
             block()
         } finally {
-            samplerJob.cancel()
-            recordSample()
+            withContext(NonCancellable) {
+                samplerJob.cancelAndJoin()
+            }
         }
+        recordSample()
         return ResourcePeaks(peakCpu, peakPss)
-    }
-
-    private fun writeReport(resultsFile: File, content: String, logLabel: String, onStatus: (String) -> Unit) {
-        resultsFile.parentFile?.mkdirs()
-        resultsFile.writeText(content)
-        Log.i(LOG_TAG, "$logLabel. Results written to ${resultsFile.absolutePath}")
-        onStatus("Done, wrote ${resultsFile.absolutePath}")
     }
 
     private data class EngineInitResult(
         val engine: Engine,
         val loadMs: Long,
+        val visionAvailable: Boolean,
+        val visionError: String?,
         val postLoadPssMb: Double?,
         val peakPssMb: Double?
     )
@@ -553,6 +664,7 @@ class LlmBenchmarkRunner(private val context: Context) {
 
     private data class RunStreamOutcome(
         val sendNanos: Long,
+        val endNanos: Long,
         val chunkNanos: List<Long>,
         val chunkTexts: List<String>,
         val reply: String,
@@ -563,10 +675,4 @@ class LlmBenchmarkRunner(private val context: Context) {
         val decodeTokens: Int?,
         val decodeTokPerSec: Double?
     )
-}
-
-private fun maxOfNullable(first: Double?, second: Double?): Double? = when {
-    first == null -> second
-    second == null -> first
-    else -> maxOf(first, second)
 }
