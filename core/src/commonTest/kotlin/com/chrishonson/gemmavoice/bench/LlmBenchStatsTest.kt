@@ -252,4 +252,39 @@ class LlmBenchStatsTest {
         assertEquals(report.cases[0].name, decoded.cases[0].name)
         assertEquals(report.cases[0].replyText, decoded.cases[0].replyText)
     }
+
+    @Test
+    fun jsonSerializationIncludesModelAndResourceMetrics() {
+        val summary = LlmRunSummary(
+            ttftMs = 45.2,
+            firstClauseMs = 80.5,
+            totalMs = 350.0,
+            chunks = 12,
+            decodeChunksPerSec = 35.8,
+            prefillTokens = 28,
+            prefillTokensPerSec = 410.2,
+            decodeTokens = 14,
+            decodeTokensPerSec = 22.4,
+            peakPssMb = 3450.25
+        )
+        val report = LlmBenchmarkReport(
+            backend = "gpu",
+            deviceModel = "Pixel 9 Pro",
+            model = "medgemma-2-e4b-it.litertlm",
+            loadMs = 1234L,
+            visionAvailable = false,
+            postLoadPssMb = 3100.5,
+            peakPssMb = 3450.25,
+            cases = listOf(LlmCaseResult("q", "text", listOf(summary), aggregate(listOf(summary)), "ok"))
+        )
+
+        val jsonString = formatBenchmarkReportJson(report)
+        val decoded = Json.decodeFromString<LlmBenchmarkReport>(jsonString)
+        assertEquals("medgemma-2-e4b-it.litertlm", decoded.model)
+        assertEquals("0.19.1", decoded.libraryVersion)
+        assertEquals(3100.5, decoded.postLoadPssMb)
+        assertEquals(3450.25, decoded.peakPssMb)
+        assertEquals(28, decoded.cases[0].runs[0].prefillTokens)
+        assertEquals(22.4, decoded.cases[0].runs[0].decodeTokensPerSec)
+    }
 }

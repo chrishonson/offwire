@@ -4,6 +4,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val AAA = 7.0
@@ -83,5 +85,22 @@ class ThemeContrastTest {
         assertContrast(Hardware.LCD_INK_DIM, Hardware.LCD, AA)
         assertContrast(Hardware.VFD_DIM, Hardware.VFD_GLASS, AA)
         assertContrast(Hardware.VFD_DIM, Hardware.PANEL, AA)
+    }
+
+    @Test
+    fun lightAndDarkHardwarePalettesExposeExpectedRoles() {
+        assertFalse(LightHardware.isDark)
+        assertFalse(LightHardware.lcdGlow)
+        assertEquals(3, LightHardware.steel.size)
+        assertEquals(LightHardware.onSteel, LightHardware.tape)
+        assertEquals(LightHardware.onTape, LightHardware.onSwitch.let { LightHardware.onTape })
+
+        assertTrue(DarkHardware.isDark)
+        assertTrue(DarkHardware.lcdGlow)
+        assertEquals(3, DarkHardware.steel.size)
+        assertEquals(DarkHardware.onSteel, DarkHardware.tape)
+        assertEquals(DarkHardware.onLed, DarkHardware.onSwitch)
+        assertTrue(DarkHardware.bezel != LightHardware.bezel)
+        assertTrue(DarkHardware.lcd != LightHardware.lcd)
     }
 }

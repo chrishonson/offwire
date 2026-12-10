@@ -75,8 +75,12 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            manifestPlaceholders["llmBenchEnabled"] = "true"
+        }
         getByName("release") {
             isMinifyEnabled = false
+            manifestPlaceholders["llmBenchEnabled"] = "false"
         }
     }
     compileOptions {
@@ -97,7 +101,8 @@ kover {
                 classes(
                     "*.generated.resources.*",
                     "*ComposableSingletons*",
-                    "*MainActivity*"
+                    "*MainActivity*",
+                    "*LlmBenchmarkActivity*"
                 )
             }
         }

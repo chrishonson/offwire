@@ -30,6 +30,10 @@
         <uses-native-library
             android:name="libOpenCL.so"
             android:required="false" />
+        <activity
+            android:name="com.chrishonson.gemmavoice.bench.LlmBenchmarkActivity"
+            android:exported="true"
+            android:enabled="${llmBenchEnabled}" />
     </application>
 
 </manifest>
