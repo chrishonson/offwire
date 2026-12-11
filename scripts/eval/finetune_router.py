@@ -26,10 +26,9 @@ Usage (from scripts/eval, with torch, transformers, onnx, onnxruntime, tokenizer
 of a BERT-style encoder, such as sentence-transformers/all-MiniLM-L12-v2 or BAAI/bge-small-en-v1.5, on a machine
 that can reach the hub; the cloud sessions cannot, so only MiniLM-L6 has been tried.
 
-What the app shipped from Nov 27 to v0.6.2: `train --lr 3e-4 --epochs 4 --thresholds 1.0,1.3` from all-MiniLM-L6-v2
-on the 1284-sentence pool, as core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx with
-embed-all-MiniLM-L6-v2-router-mlp.json. Since card 369 the app ships that model as int8 LiteRT-LM
-(export_litertlm.py --base) with a head refitted on its vectors (refit_head.py). The cv runs (`cv --grid 1e-4:4,2e-4:4,2e-4:8,3e-4:4`): costs 133, 129,
+What the app ships (Nov 27): `train --lr 3e-4 --epochs 4 --thresholds 1.0,1.3` from all-MiniLM-L6-v2 on the
+1284-sentence pool, as core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx with
+embed-all-MiniLM-L6-v2-router-mlp.json. The cv runs (`cv --grid 1e-4:4,2e-4:4,2e-4:8,3e-4:4`): costs 133, 129,
 113 and 110; the frozen encoder's mlp costs 193. About four minutes per setting on a 10-core Mac.
 """
 import argparse
@@ -67,8 +66,7 @@ def bert_from_onnx(model_dir: Path, model_file: str = "model.onnx") -> BertModel
     config = BertConfig(**{k: v for k, v in json.loads((model_dir / "config.json").read_text()).items()
                            if k in BertConfig().to_dict() and not k.startswith("_")})
     model = BertModel(config, add_pooling_layer=False)
-    # finetune_router's own export (LastHidden) prefixes the BertModel's weights with "model."
-    state = {k.removeprefix("model."): torch.tensor(v) for k, v in arrays.items() if not k.startswith("onnx::")}
+    state = {k: torch.tensor(v) for k, v in arrays.items() if not k.startswith("onnx::")}
     matmuls = sorted((k for k in arrays if k.startswith("onnx::MatMul_")), key=lambda k: int(k.rsplit("_", 1)[1]))
     if len(matmuls) != len(MATMULS_PER_LAYER) * config.num_hidden_layers:
         raise SystemExit(f"expected {len(MATMULS_PER_LAYER) * config.num_hidden_layers} MatMul weights, "

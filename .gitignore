@@ -45,8 +45,6 @@ spikes/ios-llm/**/*.litertlm
 *.gguf
 *.task
 *.litertlm
-# The router encoder is the one bundled .litertlm (LFS, card 369); Gemma is always downloaded.
-!core/src/androidMain/assets/router/all-MiniLM-L6-v2-router-int8.litertlm
 
 
 # Evaluation output

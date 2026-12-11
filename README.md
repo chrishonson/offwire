@@ -3,7 +3,7 @@
 Offwire is an on-device voice AI assistant built with Kotlin Multiplatform and Jetpack Compose Multiplatform.
 
 - **Model & Runtime**: Runs Gemma 4 E2B locally via Google's LiteRT-LM (`com.google.ai.edge.litertlm`).
-- **Voice Activity Detection**: Uses Silero VAD (`silero_vad.onnx` via sherpa-onnx) on Android with clause-level TTS streaming and barge-in.
+- **Voice Activity Detection**: Uses Silero VAD (`silero_vad.onnx` via ONNX Runtime) on Android with clause-level TTS streaming and barge-in.
 - **Wake Word Mode**: Optional wake word toggle (`gemma`, plus the STT spellings `jemma` and `gema`) in live voice mode, modeled on the desktop ships-computer project. Each utterance is transcribed on-device with NVIDIA Parakeet TDT 110M int8 (via sherpa-onnx) and matched against the wake words as whole words. Unaddressed speech is never sent to Gemma: it is kept only as "overheard" context (last 20 lines) and shows no bubbles. A bare wake word ("Hey Gemma") answers "Yes?" and sends the next utterance. A 6-second follow-up window after spoken replies, and replies that ask a question, let the next utterance through without the wake word. While the wake word is on, barge-in is only allowed during woken or follow-up turns.
 - **Resource Meter**: An off-by-default setting shows a compact CPU and process-memory meter only while live voice is thinking or speaking, plus a two-second tail. Android logs per-turn CPU and PSS peaks under the `GemmaVoice` tag.
 - **Notes**: Gemma has one tool, `save_note`. Ask it to note or remember something and it saves an encrypted note on the device; the classic app lists notes on its Notes screen, and Gemma answers from them.
@@ -68,7 +68,7 @@ uv run --with mlx-audio --with onnx python scripts/bake-voice-conditioning.py my
 
 ## Native libraries
 
-Speech-to-text and Silero VAD use the sherpa-onnx **static-link onnxruntime** AAR, which carries ONNX Runtime inside its own library, so the app has no separate ONNX Runtime. The intent router runs on LiteRT-LM's EmbeddingEngine, the library that runs Gemma. The AAR is not on Maven Central. It is checked in at `core/libs/sherpa-onnx-static-link-onnxruntime-2.0.1.aar` and comes from the [k2-fsa/sherpa-onnx v2.0.1 release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1). The Parakeet TDT 110M (int8) model files live in `core/src/androidMain/assets/parakeet/` and grow the APK by about 95 MB over the previous Moonshine tiny model.
+Speech-to-text uses the sherpa-onnx **static-link onnxruntime** AAR, because its arm64 build has no `libonnxruntime.so` and so does not clash with `onnxruntime-android` (used by Silero VAD). The AAR is not on Maven Central. It is checked in at `core/libs/sherpa-onnx-static-link-onnxruntime-2.0.1.aar` and comes from the [k2-fsa/sherpa-onnx v2.0.1 release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1). The Parakeet TDT 110M (int8) model files live in `core/src/androidMain/assets/parakeet/` and grow the APK by about 95 MB over the previous Moonshine tiny model.
 
 ## License
 
