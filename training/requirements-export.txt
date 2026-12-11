@@ -1,0 +1,8 @@
+# Export image (container/Dockerfile.export). torch is installed first from the CPU index.
+# litert-torch 0.10.0 needs torch < 2.15.
+litert-torch==0.10.0
+transformers==5.24.1
+safetensors==0.8.0
+numpy
+sentencepiece
+protobuf

@@ -1,0 +1,17 @@
+# GPU training image, used unchanged by the Vertex AI custom job and the SageMaker training job.
+# Build context is training/:  docker build -f container/Dockerfile.train -t offwire-train .
+# SageMaker starts it as `<entrypoint> train`, which is also run.py's train stage.
+FROM pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-train.txt /opt/offwire/
+RUN pip install --no-cache-dir -r /opt/offwire/requirements-train.txt
+
+COPY run.py gate.py gate.json merge_adapter.py offwire_qlora.py /opt/offwire/
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA PYTHONUNBUFFERED=1
+WORKDIR /opt/offwire
+ENTRYPOINT ["python3", "/opt/offwire/run.py"]
