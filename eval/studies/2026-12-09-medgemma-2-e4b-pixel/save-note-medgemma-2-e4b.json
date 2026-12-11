@@ -1,0 +1,20 @@
+{
+    "backend": "gpu",
+    "deviceModel": "Pixel 9 Pro",
+    "model": "medgemma-2-e4b-it.litertlm",
+    "libraryVersion": "0.19.1",
+    "loadMs": 6887,
+    "prompt": "note that I took ibuprofen at 3pm",
+    "routeLabel": "SAVE",
+    "routeTools": "SAVE_NOTE",
+    "routeMs": 7,
+    "reply": "I saved the note for you.",
+    "toolCalled": true,
+    "savedNoteTexts": [
+        "I took ibuprofen at 3pm"
+    ],
+    "postLoadPssMb": 3653.37109375,
+    "peakPssMb": 3786.3857421875,
+    "peakCpuPercent": 100.0,
+    "error": null
+}

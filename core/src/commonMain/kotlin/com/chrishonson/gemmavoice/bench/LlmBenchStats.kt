@@ -41,7 +41,12 @@ data class LlmRunSummary(
     val totalMs: Double,
     val chunks: Int,
     val decodeChunksPerSec: Double?,
-    val error: String? = null
+    val error: String? = null,
+    val prefillTokens: Int? = null,
+    val prefillTokensPerSec: Double? = null,
+    val decodeTokens: Int? = null,
+    val decodeTokensPerSec: Double? = null,
+    val peakPssMb: Double? = null
 )
 
 @Serializable
@@ -58,11 +63,13 @@ data class LlmBenchmarkReport(
     val backend: String,
     val deviceModel: String,
     val model: String? = null,
-    val libraryVersion: String = "0.18.1",
+    val libraryVersion: String = "0.19.1",
     val loadMs: Long,
     val visionAvailable: Boolean,
     val visionError: String? = null,
-    val cases: List<LlmCaseResult>
+    val cases: List<LlmCaseResult>,
+    val postLoadPssMb: Double? = null,
+    val peakPssMb: Double? = null
 )
 
 private val benchJson = Json {

@@ -74,7 +74,9 @@ kover {
                 classes(
                     "*ReplyVolume*",
                     "*PocketSpeechSynthesizer*",
-                    "*VoiceResources*"
+                    "*VoiceResources*",
+                    "*LlmBenchmarkRunner*",
+                    "*LlmBenchmarkActivity*"
                 )
             }
         }

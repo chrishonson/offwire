@@ -1,0 +1,217 @@
+{
+    "backend": "gpu",
+    "deviceModel": "Pixel 9 Pro",
+    "model": "medgemma-2-e4b-it.litertlm",
+    "libraryVersion": "0.19.1",
+    "loadMs": 6314,
+    "visionAvailable": false,
+    "visionError": null,
+    "cases": [
+        {
+            "name": "What is the capital of France?",
+            "kind": "text",
+            "runs": [
+                {
+                    "ttftMs": 1024.707154,
+                    "firstClauseMs": 1861.241375,
+                    "totalMs": 1924.769817,
+                    "chunks": 7,
+                    "decodeChunksPerSec": 7.172450151325011,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3739.98828125
+                },
+                {
+                    "ttftMs": 706.475465,
+                    "firstClauseMs": 1563.013958,
+                    "totalMs": 1624.039715,
+                    "chunks": 7,
+                    "decodeChunksPerSec": 7.004939123033669,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3739.1640625
+                },
+                {
+                    "ttftMs": 709.835612,
+                    "firstClauseMs": 1558.882121,
+                    "totalMs": 1614.349651,
+                    "chunks": 7,
+                    "decodeChunksPerSec": 7.0667506860922735,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3739.2421875
+                }
+            ],
+            "aggregate": {
+                "ttftMs": {
+                    "median": 709.835612,
+                    "min": 706.475465,
+                    "max": 1024.707154
+                },
+                "firstClauseMs": {
+                    "median": 1563.013958,
+                    "min": 1558.882121,
+                    "max": 1861.241375
+                },
+                "totalMs": {
+                    "median": 1624.039715,
+                    "min": 1614.349651,
+                    "max": 1924.769817
+                },
+                "decodeChunksPerSec": {
+                    "median": 7.0667506860922735,
+                    "min": 7.004939123033669,
+                    "max": 7.172450151325011
+                }
+            },
+            "replyText": "The capital of France is Paris."
+        },
+        {
+            "name": "In two sentences, why does a GFCI outlet trip?",
+            "kind": "text",
+            "runs": [
+                {
+                    "ttftMs": 712.847412,
+                    "firstClauseMs": 1981.254029,
+                    "totalMs": 6812.242068,
+                    "chunks": 44,
+                    "decodeChunksPerSec": 7.106061245939136,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3741.5478515625
+                },
+                {
+                    "ttftMs": 713.653972,
+                    "firstClauseMs": 1976.662355,
+                    "totalMs": 6812.092329,
+                    "chunks": 44,
+                    "decodeChunksPerSec": 7.115836803422864,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3742.2255859375
+                },
+                {
+                    "ttftMs": 711.979533,
+                    "firstClauseMs": 1984.177084,
+                    "totalMs": 6832.00749,
+                    "chunks": 44,
+                    "decodeChunksPerSec": 7.096289828487145,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3742.896484375
+                }
+            ],
+            "aggregate": {
+                "ttftMs": {
+                    "median": 712.847412,
+                    "min": 711.979533,
+                    "max": 713.653972
+                },
+                "firstClauseMs": {
+                    "median": 1981.254029,
+                    "min": 1976.662355,
+                    "max": 1984.177084
+                },
+                "totalMs": {
+                    "median": 6812.242068,
+                    "min": 6812.092329,
+                    "max": 6832.00749
+                },
+                "decodeChunksPerSec": {
+                    "median": 7.106061245939136,
+                    "min": 7.096289828487145,
+                    "max": 7.115836803422864
+                }
+            },
+            "replyText": "A GFCI outlet trips when it detects a sudden imbalance in the current flowing through its hot and neutral wires. This usually occurs due to a ground fault, such as a faulty appliance or a damaged wire touching the ground."
+        },
+        {
+            "name": "Give me three tips for reading a furnace data plate.",
+            "kind": "text",
+            "runs": [
+                {
+                    "ttftMs": 694.492432,
+                    "firstClauseMs": 831.743205,
+                    "totalMs": 8230.237634,
+                    "chunks": 54,
+                    "decodeChunksPerSec": 7.082787343752649,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3745.666015625
+                },
+                {
+                    "ttftMs": 702.136557,
+                    "firstClauseMs": 856.878663,
+                    "totalMs": 8238.358647,
+                    "chunks": 54,
+                    "decodeChunksPerSec": 7.083187953239382,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3743.03515625
+                },
+                {
+                    "ttftMs": 688.003784,
+                    "firstClauseMs": 827.134481,
+                    "totalMs": 8204.215499,
+                    "chunks": 54,
+                    "decodeChunksPerSec": 7.105106941711441,
+                    "error": null,
+                    "prefillTokens": null,
+                    "prefillTokensPerSec": null,
+                    "decodeTokens": null,
+                    "decodeTokensPerSec": null,
+                    "peakPssMb": 3743.05859375
+                }
+            ],
+            "aggregate": {
+                "ttftMs": {
+                    "median": 694.492432,
+                    "min": 688.003784,
+                    "max": 702.136557
+                },
+                "firstClauseMs": {
+                    "median": 831.743205,
+                    "min": 827.134481,
+                    "max": 856.878663
+                },
+                "totalMs": {
+                    "median": 8230.237634,
+                    "min": 8204.215499,
+                    "max": 8238.358647
+                },
+                "decodeChunksPerSec": {
+                    "median": 7.083187953239382,
+                    "min": 7.082787343752649,
+                    "max": 7.105106941711441
+                }
+            },
+            "replyText": "1. **Identify key specifications:** Look for heating capacity (BTUs), voltage, and amperage.\n2. **Note the model number:** Use this for troubleshooting or ordering parts.\n3. **Check the safety labels:** Ensure the unit meets current safety standards."
+        }
+    ],
+    "postLoadPssMb": 3613.40234375,
+    "peakPssMb": 3745.666015625
+}

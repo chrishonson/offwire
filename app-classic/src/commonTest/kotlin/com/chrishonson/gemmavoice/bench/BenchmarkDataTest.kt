@@ -92,4 +92,27 @@ class BenchmarkDataTest {
         assertTrue(json.contains("\"candidates\": []"))
         assertTrue(json.contains("\"audioVsText\": []"))
     }
+
+    @Test
+    fun testBenchmarkReportToJsonEscapesSpecialCharactersAndSeparatesMultipleEntries() {
+        assertEquals(listOf(3, 7, 11, 13), AUDIO_VS_TEXT_SENTENCE_INDICES)
+        val sentence1 = SentenceResult(index = 1, ms = 100L, text = "quote \"a\"\\b", wer = 0.0)
+        val sentence2 = SentenceResult(index = 2, ms = 200L, text = "ctrl\b\n\r\t", wer = 0.5)
+        val candidate1 = CandidateResult("c1", 10L, 100L, 150.0, 200.0, 200L, 0.25, listOf(sentence1, sentence2))
+        val candidate2 = CandidateResult("c2", 20L, 200L, 120.0, 120.0, 120L, 0.0, emptyList())
+        val avt1 = AudioVsTextTiming(3, 10L, 20L, 5L, 15L)
+        val avt2 = AudioVsTextTiming(7, 11L, 21L, 6L, 16L)
+        val json = BenchmarkReport(
+            deviceModel = "Pixel \"9\"\tPro",
+            gemmaPssKb = 512L,
+            candidates = listOf(candidate1, candidate2),
+            audioVsText = listOf(avt1, avt2)
+        ).toJson()
+
+        assertTrue(json.contains("\"deviceModel\": \"Pixel \\\"9\\\"\\tPro\""))
+        assertTrue(json.contains("\"text\": \"quote \\\"a\\\"\\\\b\""))
+        assertTrue(json.contains("\"text\": \"ctrl\\b\\n\\r\\t\""))
+        assertTrue(json.contains("\"candidate\": \"c2\""))
+        assertTrue(json.contains("\"index\": 7"))
+    }
 }

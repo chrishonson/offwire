@@ -52,7 +52,8 @@ class LiteRtLlmEngine(
      * When set (and [notes] is), each typed or transcribed turn is routed first: a chat turn's conversation has no
      * tool schemas, a save request's has save_note alone. Audio and photo turns are not routed and keep save_note.
      */
-    router: TurnRouter? = null
+    router: TurnRouter? = null,
+    private val multimodal: Boolean = true
 ) : LlmEngine {
     private val tools = notes?.let { listOf(tool(NoteTools(it))) }.orEmpty()
     private val router = router?.takeIf { notes != null }
@@ -100,19 +101,7 @@ class LiteRtLlmEngine(
             val startMs = SystemClock.elapsedRealtime()
             close()
             shorterOnAsk = shorterOnAskFor(modelPath)
-            val backendObj = when (backend) {
-                LlmBackend.CPU -> Backend.CPU()
-                LlmBackend.GPU -> Backend.GPU()
-            }
-            val config = EngineConfig(
-                modelPath = modelPath,
-                backend = backendObj,
-                visionBackend = backendObj,
-                audioBackend = Backend.CPU(),
-                maxNumImages = 1,
-                cacheDir = cacheDir,
-                maxNumTokens = contextTokens
-            )
+            val config = buildEngineConfig(modelPath, backend, cacheDir, contextTokens, multimodal)
             val newEngine = Engine(config)
             newEngine.initialize()
             engine = newEngine
@@ -333,4 +322,35 @@ private fun historyText(prompt: LlmPrompt): String = when (prompt) {
     is LlmPrompt.Text -> prompt.text
     is LlmPrompt.Audio -> "(spoken message)"
     is LlmPrompt.Image -> "(photo)"
+}
+
+internal fun buildEngineConfig(
+    modelPath: String,
+    backend: LlmBackend,
+    cacheDir: String,
+    contextTokens: Int = CONTEXT_TOKENS,
+    multimodal: Boolean = true
+): EngineConfig {
+    val backendObj = when (backend) {
+        LlmBackend.CPU -> Backend.CPU()
+        LlmBackend.GPU -> Backend.GPU()
+    }
+    return if (multimodal) {
+        EngineConfig(
+            modelPath = modelPath,
+            backend = backendObj,
+            visionBackend = backendObj,
+            audioBackend = Backend.CPU(),
+            maxNumImages = 1,
+            cacheDir = cacheDir,
+            maxNumTokens = contextTokens
+        )
+    } else {
+        EngineConfig(
+            modelPath = modelPath,
+            backend = backendObj,
+            cacheDir = cacheDir,
+            maxNumTokens = contextTokens
+        )
+    }
 }
