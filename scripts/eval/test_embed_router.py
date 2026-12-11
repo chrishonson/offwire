@@ -3,7 +3,6 @@
 import json
 import re
 import zlib
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -372,11 +371,9 @@ def test_hosted_caps_tokens_only_on_turns_without_tools(monkeypatch):
 
 def test_the_app_ships_the_fine_tuned_router():
     assets = er.REPO / "core" / "src" / "androidMain" / "assets" / "router"
-    name = Path(er.APP_MODEL_FILE).stem
-    shipped = assets / f"embed-{name}-mlp.json"
-    assert shipped.read_text() == er.config_path(name, "mlp").read_text()
-    assert json.loads(shipped.read_text())["model"] == name == "all-MiniLM-L6-v2-router-int8"
-    assert (assets / er.APP_MODEL_FILE).is_file()
+    shipped = assets / "embed-all-MiniLM-L6-v2-router-mlp.json"
+    assert shipped.read_text() == er.config_path("all-MiniLM-L6-v2-router", "mlp").read_text()
+    assert json.loads(shipped.read_text())["model"] == "all-MiniLM-L6-v2-router"
 
 
 def test_long_set_is_split_and_labeled():

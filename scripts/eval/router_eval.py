@@ -32,7 +32,7 @@ Usage:
   python3 scripts/eval/router_eval.py --setups embed_mlp --endpoint URL --endpoint-model NAME   (hosted, see hosted.py)
       [--setups shipped,rules,rules_e2b_gate,rules_fg_gate,shipped_cd,rules_e2b_gate_cd,gemma_alone,
                 gemma_alone_tuned,embed_knn,embed_linear,embed_mlp,embed_rules]
-      [--embed-model-dir DIR] [--embed-model-file all-MiniLM-L6-v2-router-int8.litertlm] [--only ID_PREFIX] [--limit N] [--fixture PATH]
+      [--embed-model-dir DIR] [--embed-model-file model.onnx] [--only ID_PREFIX] [--limit N] [--fixture PATH]
 
 Results for one model, day and fixture share one summary: a later run with other --setups adds its setups to the
 comparison table instead of replacing it. A fixture other than the default gets its own file names.
@@ -58,9 +58,6 @@ EMBED_SETUPS = ("embed_knn", "embed_linear", "embed_mlp", "embed_rules")
 # embed_mlp for ACTION only: save_note is on every turn and Gemma decides whether the message asks for a save.
 TOOL_ALWAYS = "tool_always"
 ROUTED_EMBED_SETUPS = EMBED_SETUPS + (TOOL_ALWAYS,)
-# Added to the run number to seed Gemma on routed setups. 0 for release runs; another value repeats a run with other
-# seeds, which measures run-to-run spread.
-SEED_OFFSET = 0
 VALID_SETUPS = BASE_SETUPS + tuple(s + CONSTRAINED for s in BASE_SETUPS) + ALONE_SETUPS + ROUTED_EMBED_SETUPS
 SETUPS = BASE_SETUPS + ("shipped_cd", "rules_e2b_gate_cd") + ALONE_SETUPS + EMBED_SETUPS  # the default run
 TOOLS = {router.SAVE: "save_note", router.ACTION: "do_action"}
@@ -312,7 +309,7 @@ def run_routed(case: dict, setup: str, run: int, open_send, gate, count_tokens=N
 
     [app_tools]: give Gemma only the tools the shipped app has for the route (app_tool).
     """
-    seed = run + SEED_OFFSET  # LiteRT-LM samples seed 0 the same as seed 1
+    seed = run  # LiteRT-LM samples seed 0 the same as seed 1
     rc = routed_case(case)
     box = te.ToolBox("routed", case.get("notes", []), case.get("calendar"))
     row = {"id": case["id"], "category": case["category"], "config": setup, "run": run, "user": case["user"],
@@ -527,13 +524,10 @@ def main() -> None:
     parser.add_argument("--model", help="Gemma .litertlm (default: GEMMA_MODEL or model.DEFAULT_MODEL_PATH)")
     parser.add_argument("--functiongemma", help="FunctionGemma 270M Mobile Actions .litertlm, for rules_fg_gate")
     parser.add_argument("--setups", default=",".join(SETUPS))
-    parser.add_argument("--embed-model-dir", help="the router encoder's folder (default: EMBED_MODEL_DIR or "
+    parser.add_argument("--embed-model-dir", help="all-MiniLM-L6-v2 ONNX folder (default: EMBED_MODEL_DIR or "
                                                   "~/models/all-MiniLM-L6-v2-router)")
-    parser.add_argument("--embed-model-file", default="all-MiniLM-L6-v2-router-int8.litertlm",
-                        help="default: the app's encoder (embed_router.APP_MODEL_FILE); model.onnx for fp32 ONNX")
+    parser.add_argument("--embed-model-file", default="model.onnx", help="model.onnx or model_int8.onnx")
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--seed-offset", type=int, default=0,
-                        help="routed setups seed Gemma with run + this (default 0, as releases run)")
     parser.add_argument("--fixture", default=str(te.FIXTURE))
     parser.add_argument("--tag", default="", help="added to the output file names, so runs on one day don't overwrite")
     parser.add_argument("--only")
@@ -553,8 +547,6 @@ def main() -> None:
         prompt_lines_for("", args.prompt_lines)
     except ValueError as e:
         parser.error(str(e))
-    global SEED_OFFSET
-    SEED_OFFSET = args.seed_offset
 
     setups = [s for s in args.setups.split(",") if s]
     unknown = set(setups) - set(VALID_SETUPS)
@@ -589,7 +581,7 @@ def main() -> None:
     if any(s in ROUTED_EMBED_SETUPS for s in setups):  # before Gemma loads, so a missing model or config fails fast
         import embed_router as er
         model_dir = Path(args.embed_model_dir or er.DEFAULT_MODEL_DIR).expanduser()
-        encoder = er.make_encoder(model_dir, args.embed_model_file)
+        encoder = er.OnnxEncoder(model_dir, args.embed_model_file)
         # Only the scorers these setups use: the shipped fine-tuned model has just the app's mlp config.
         wanted = {er.APP_SCORER if s in ("embed_rules", TOOL_ALWAYS) else s.removeprefix("embed_")
                   for s in setups if s in ROUTED_EMBED_SETUPS}
@@ -638,7 +630,6 @@ def main() -> None:
                              gates.get(base_setup(setup)), count_tokens, write, route_fns.get(setup), args.app_tools)
         summaries[setup] = {"model": stem, "setup": setup, "runs": args.runs, "constrained": is_constrained(setup),
                             "app_tools": args.app_tools, "prompt_lines": sorted(prompt_lines),
-                            "seed_offset": args.seed_offset, "embed_model": encoder.name if route_fns else None,
                             **summarize(rows)}
         print(f"{setup}: pass {summaries[setup]['pass_rate']}, over-call {summaries[setup]['over_call']['rate']}")
         Path(f"{base}.summary.json").write_text(json.dumps(summaries, indent=2) + "\n")
