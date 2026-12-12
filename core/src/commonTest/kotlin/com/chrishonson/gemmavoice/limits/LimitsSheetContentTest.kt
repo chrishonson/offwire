@@ -22,8 +22,9 @@ class LimitsSheetContentTest {
                 "It can mishear what you say and state things that are not true.",
                 "Accuracy measures in this build",
                 "None yet.",
-                "MedGemma is not medical advice and not a medical device. Do not use it to diagnose, treat or " +
-                    "make care decisions. Its answers can be wrong: check any health information with a clinician.",
+                "MedGemma is not medical advice and is not intended for clinical or medical diagnosis, treatment, " +
+                    "or patient care decisions. Its answers can be wrong: check any health information with a " +
+                    "clinician.",
                 "Never guaranteed. Verify with a professional."
             ),
             lines

@@ -11,13 +11,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.chrishonson.gemmavoice.classic.resources.Res
-import com.chrishonson.gemmavoice.classic.resources.hai_def_terms_link_label
-import com.chrishonson.gemmavoice.classic.resources.hai_def_terms_notice
-import com.chrishonson.gemmavoice.classic.resources.hai_def_terms_url
 import com.chrishonson.gemmavoice.limits.APACHE_LICENSE_URL
+import com.chrishonson.gemmavoice.limits.HAI_DEF_TERMS_LINK_LABEL
+import com.chrishonson.gemmavoice.limits.HAI_DEF_TERMS_URL
+import com.chrishonson.gemmavoice.limits.MEDGEMMA_LICENSE_NOTICE
 import com.chrishonson.gemmavoice.limits.MODEL_LICENSE_NOTICE
-import org.jetbrains.compose.resources.stringResource
 
 private val NoticeSpacing = 4.dp
 
@@ -27,9 +25,9 @@ fun ModelLicenseNotice(
     gated: Boolean = false
 ) {
     val uriHandler = LocalUriHandler.current
-    val noticeText = if (gated) stringResource(Res.string.hai_def_terms_notice) else MODEL_LICENSE_NOTICE
-    val linkLabel = if (gated) stringResource(Res.string.hai_def_terms_link_label) else "Apache License 2.0"
-    val linkUrl = if (gated) stringResource(Res.string.hai_def_terms_url) else APACHE_LICENSE_URL
+    val noticeText = if (gated) MEDGEMMA_LICENSE_NOTICE else MODEL_LICENSE_NOTICE
+    val linkLabel = if (gated) HAI_DEF_TERMS_LINK_LABEL else "Apache License 2.0"
+    val linkUrl = if (gated) HAI_DEF_TERMS_URL else APACHE_LICENSE_URL
 
     Column(
         modifier = modifier.testTag("model-license-notice"),
