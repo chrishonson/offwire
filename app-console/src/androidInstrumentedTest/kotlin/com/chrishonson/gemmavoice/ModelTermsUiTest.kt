@@ -1,12 +1,20 @@
 package com.chrishonson.gemmavoice
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
@@ -50,7 +58,8 @@ class ModelTermsUiTest {
         val intents = mutableListOf<ChatIntent>()
         showDialog(intents)
 
-        composeTestRule.onNodeWithTag("model-terms-agree").performClick()
+        composeTestRule.onNodeWithTag("model-terms-link").performScrollTo()
+        composeTestRule.onNodeWithTag("model-terms-agree").assertIsEnabled().performClick()
 
         assertEquals(listOf<ChatIntent>(ChatIntent.AcceptModelTerms), intents)
     }
@@ -88,5 +97,40 @@ class ModelTermsUiTest {
         composeTestRule.onNodeWithText("Health AI Developer Foundations Terms of Use").performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("$HAI_DEF_NOTICE. $HEALTH_NOTICE").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun atTheLargestFontAgreeWaitsUntilASwipeHasShownTheDisclaimer() {
+        val agreed = mutableListOf<Boolean>()
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = LARGEST_FONT_SCALE)) {
+                GemmaVoiceTheme {
+                    ModelTermsDialog(
+                        model = Models.MEDGEMMA_2_E4B,
+                        terms = checkNotNull(Models.MEDGEMMA_2_E4B.terms),
+                        onAgree = { agreed += true },
+                        onDecline = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("model-terms-disclaimer").assertIsNotDisplayed()
+        composeTestRule.onNodeWithTag("model-terms-agree").assertIsDisplayed().assertIsNotEnabled().performClick()
+        assertEquals(emptyList(), agreed)
+        composeTestRule.onNodeWithTag("model-terms-decline").assertIsDisplayed().assertIsEnabled()
+
+        repeat(SWIPES) { composeTestRule.onNodeWithTag("model-terms-body").performTouchInput { swipeUp() } }
+
+        composeTestRule.onNodeWithTag("model-terms-disclaimer").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("model-terms-agree").assertIsDisplayed().assertIsEnabled().performClick()
+        assertEquals(listOf(true), agreed)
+    }
+
+    private companion object {
+        // Android 14's largest font size setting.
+        const val LARGEST_FONT_SCALE = 2f
+        const val SWIPES = 8
     }
 }

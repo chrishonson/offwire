@@ -23,7 +23,9 @@ private val TermsSpacing = 12.dp
 
 /**
  * Shown when the user picks a model with terms they have not agreed to. Nothing switches or downloads until
- * [onAgree]; [onDecline] and dismissing keep the current model.
+ * [onAgree]; [onDecline] and dismissing keep the current model. The body scrolls between the title and the pinned
+ * buttons, and I agree stays disabled until it has been scrolled to the end, so the notice and disclaimer are on
+ * screen before anyone can agree, at any font scale.
  */
 @Composable
 fun ModelTermsDialog(
@@ -33,13 +35,15 @@ fun ModelTermsDialog(
     onDecline: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val scroll = rememberScrollState()
+    val readToEnd = !scroll.canScrollForward
     AlertDialog(
         onDismissRequest = onDecline,
         modifier = Modifier.testTag("model-terms-dialog"),
         title = { Text("${model.displayName}: ${terms.title}") },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier.testTag("model-terms-body").verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(TermsSpacing)
             ) {
                 Text(terms.summary, style = MaterialTheme.typography.bodyMedium)
@@ -62,7 +66,7 @@ fun ModelTermsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onAgree, modifier = Modifier.testTag("model-terms-agree")) {
+            Button(onClick = onAgree, enabled = readToEnd, modifier = Modifier.testTag("model-terms-agree")) {
                 Text("I agree")
             }
         },
