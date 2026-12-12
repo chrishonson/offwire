@@ -439,14 +439,14 @@ def main(argv: list[str] | None = None) -> None:
 
     ev = sub.add_parser("eval")
     ev.add_argument("--model-dir", default=str(er.DEFAULT_MODEL_DIR))
-    ev.add_argument("--model-file", default=er.APP_MODEL_FILE)
+    ev.add_argument("--model-file", default="model.onnx")
     ev.add_argument("--config", help="optional path to router config JSON")
     ev.add_argument("--label", default="eval")
     ev.add_argument("--json", help="optional path to write full summary JSON")
 
     sw = sub.add_parser("sweep")
     sw.add_argument("--model-dir", default=str(er.DEFAULT_MODEL_DIR))
-    sw.add_argument("--model-file", default=er.APP_MODEL_FILE)
+    sw.add_argument("--model-file", default="model.onnx")
     sw.add_argument("--head-words", default="3")
     sw.add_argument("--l2", default="0.01")
     sw.add_argument("--hidden", default="64", help="comma-separated configs joined by +, e.g. 64,128,128+64")
@@ -466,7 +466,7 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(1)
         return
 
-    encoder = er.CachedEncoder(er.make_encoder(Path(args.model_dir).expanduser(), args.model_file))
+    encoder = er.CachedEncoder(er.OnnxEncoder(Path(args.model_dir).expanduser(), args.model_file))
 
     if args.cmd == "eval":
         cfg_path = Path(args.config) if args.config else er.config_path(encoder.name, "mlp")
