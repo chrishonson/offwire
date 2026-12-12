@@ -180,8 +180,14 @@ The shipped-baseline path in `gemma_probe.py` depends on the pre-revert evaluati
 # 2. Extract Gemma 4 E2B (bf16 MPS, whole + segments) and frozen stock MiniLM features to ~/cache/gemma-probe/
 ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py extract
 
-# 3. Shipped baselines & LiteRT-LM Session.run_text_scoring proxy (needs litert-lm 0.18.1)
-.venv/bin/python scripts/eval/gemma_probe_litert.py all --workers 4
+# 3. LiteRT-LM Session.run_text_scoring proxy (needs litert-lm 0.18.1)
+.venv/bin/python scripts/eval/gemma_probe_litert.py proxy --workers 4
+
+On current main, use the proxy-only command above: `all` (and `shipped`) first
+run the shipped-baseline path, which depends on helpers removed by the lean-runtime
+revert (`e2ebaaf`/`214e425`). Those commands work only on a pre-revert checkout.
+In `results.json`, the `shipped.reverted_int8_build` key was renamed by hand from
+the script's `shipped_int8_main` key.
 
 # 4. Run 5-fold OOF selection on pool + R1/R5 probe (whole & segmented) & anchor evals, and merge cached LiteRT/shipped results
 ~/venvs/gemma-probe/bin/python scripts/eval/gemma_probe.py all --skip-shipped
