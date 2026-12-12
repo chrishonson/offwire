@@ -168,6 +168,8 @@ kover {
                 annotatedBy("androidx.compose.runtime.Composable")
                 classes(
                     "*.generated.resources.*",
+                    // Compose resource codegen, in the package packageOfResClass names above.
+                    "com.chrishonson.gemmavoice.classic.resources.*",
                     "*ComposableSingletons*",
                     "*MainActivity*",
                     "*SttBenchmarkActivity*",
