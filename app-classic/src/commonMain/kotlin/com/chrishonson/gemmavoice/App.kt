@@ -34,7 +34,9 @@ import com.chrishonson.gemmavoice.limits.LimitsStore
 import com.chrishonson.gemmavoice.llm.LlmEngine
 import com.chrishonson.gemmavoice.model.AssumeUnmetered
 import com.chrishonson.gemmavoice.model.ModelRepository
+import com.chrishonson.gemmavoice.model.InMemoryTermsAgreementStore
 import com.chrishonson.gemmavoice.model.Models
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
 import com.chrishonson.gemmavoice.model.NetworkMonitor
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
@@ -85,6 +87,7 @@ fun App(
     networkActivity: NetworkActivity = NetworkActivity(now = { 0L }),
     resourceMonitor: ResourceSampler = ResourceMonitor(),
     hfTokenStore: HfTokenStore = InMemoryHfTokenStore(),
+    termsStore: TermsAgreementStore = InMemoryTermsAgreementStore(),
     gatedDownloadsSupported: Boolean = true,
     appVersion: String = "",
     /** Null hides the benchmark; apps pass one in debug builds only. */
@@ -116,7 +119,8 @@ fun App(
                 network = network,
                 networkActivity = networkActivity,
                 resourceMonitor = resourceMonitor,
-                hfTokenStore = hfTokenStore
+                hfTokenStore = hfTokenStore,
+                termsStore = termsStore
             )
         }
         val limitsStore: LimitsStore = viewModel {

@@ -18,5 +18,6 @@ fun limitsSheetLines(safeguards: List<Safeguard> = emptyList()): List<String> = 
     } else {
         safeguards.forEach { add(it.description) }
     }
+    add(HEALTH_NOTICE)
     add(LIMITS_FINAL_LINE)
 }

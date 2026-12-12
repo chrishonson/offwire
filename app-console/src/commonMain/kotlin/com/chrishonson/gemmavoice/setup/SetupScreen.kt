@@ -52,6 +52,7 @@ import com.chrishonson.gemmavoice.Lcars
 import com.chrishonson.gemmavoice.LcarsBar
 import com.chrishonson.gemmavoice.LcarsFrame
 import com.chrishonson.gemmavoice.NavPill
+import com.chrishonson.gemmavoice.ModelTermsDialog
 import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelCard
@@ -96,6 +97,17 @@ fun SetupScreen(
             },
             onDismiss = { showTokenDialog = false }
         )
+    }
+
+    state.termsToAccept?.let { model ->
+        model.terms?.let { terms ->
+            ModelTermsDialog(
+                model = model,
+                terms = terms,
+                onAgree = { onIntent(ChatIntent.AcceptModelTerms) },
+                onDecline = { onIntent(ChatIntent.DeclineModelTerms) }
+            )
+        }
     }
 
     LcarsFrame(

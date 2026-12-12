@@ -50,6 +50,7 @@ import com.chrishonson.gemmavoice.KeyShape
 import com.chrishonson.gemmavoice.LabelTape
 import com.chrishonson.gemmavoice.RockerButton
 import com.chrishonson.gemmavoice.SteelHeader
+import com.chrishonson.gemmavoice.ModelTermsDialog
 import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelStatus
@@ -84,6 +85,17 @@ fun SettingsScreen(
             },
             onDismiss = { showTokenDialog = false }
         )
+    }
+
+    state.termsToAccept?.let { model ->
+        model.terms?.let { terms ->
+            ModelTermsDialog(
+                model = model,
+                terms = terms,
+                onAgree = { onIntent(ChatIntent.AcceptModelTerms) },
+                onDecline = { onIntent(ChatIntent.DeclineModelTerms) }
+            )
+        }
     }
 
     Scaffold(

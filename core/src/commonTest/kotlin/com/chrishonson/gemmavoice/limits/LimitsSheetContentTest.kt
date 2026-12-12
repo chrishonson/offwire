@@ -14,7 +14,7 @@ class LimitsSheetContentTest {
         assertEquals("Limits", lines.first())
         assertEquals("Never guaranteed. Verify with a professional.", lines.last())
         assertTrue("None yet." in lines)
-        assertEquals(6, lines.size)
+        assertEquals(7, lines.size)
         assertEquals(
             listOf(
                 "Limits",
@@ -22,6 +22,8 @@ class LimitsSheetContentTest {
                 "It can mishear what you say and state things that are not true.",
                 "Accuracy measures in this build",
                 "None yet.",
+                "MedGemma is not medical advice and not a medical device. Do not use it to diagnose, treat or " +
+                    "make care decisions. Its answers can be wrong: check any health information with a clinician.",
                 "Never guaranteed. Verify with a professional."
             ),
             lines

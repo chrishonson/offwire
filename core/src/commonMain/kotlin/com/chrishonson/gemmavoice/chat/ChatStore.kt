@@ -9,11 +9,15 @@ import com.chrishonson.gemmavoice.llm.LlmPrompt
 import com.chrishonson.gemmavoice.llm.ReplySpeedMeter
 import com.chrishonson.gemmavoice.llm.monotonicClockMs
 import com.chrishonson.gemmavoice.model.AssumeUnmetered
+import com.chrishonson.gemmavoice.model.InMemoryTermsAgreementStore
 import com.chrishonson.gemmavoice.model.ModelAuthFailure
 import com.chrishonson.gemmavoice.model.ModelRepository
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.NetworkMonitor
+import com.chrishonson.gemmavoice.model.TermsAgreement
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
+import com.chrishonson.gemmavoice.model.epochMillisNow
 import com.chrishonson.gemmavoice.model.modelAuthErrorMessage
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
@@ -109,10 +113,15 @@ class ChatStore(
     private val resourceMonitor: ResourceSampler = ResourceMonitor(),
     private val resourceDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hfTokenStore: HfTokenStore = InMemoryHfTokenStore(),
-    clockMs: () -> Long = monotonicClockMs()
+    clockMs: () -> Long = monotonicClockMs(),
+    private val termsStore: TermsAgreementStore = InMemoryTermsAgreementStore(),
+    private val wallClockMs: () -> Long = ::epochMillisNow
 ) : ViewModel() {
     private val replySpeedMeter = ReplySpeedMeter(clockMs)
-    private var spec: ModelSpec = models.firstOrNull { it.id == settings.loadModelId() } ?: models.first()
+
+    // A saved model whose terms changed since the user agreed waits for them to pick it and agree again.
+    private var spec: ModelSpec = models.firstOrNull { it.id == settings.loadModelId() && termsAgreed(it) }
+        ?: models.first()
 
 
     // The language model and the spoken voice are one download step: the app is ready when both are here.
@@ -241,6 +250,8 @@ class ChatStore(
             ChatIntent.ToggleResourceMeter -> handleToggleResourceMeter()
             ChatIntent.ToggleThinking -> handleToggleThinking()
             is ChatIntent.SelectModel -> handleSelectModel(intent.id)
+            ChatIntent.AcceptModelTerms -> handleAcceptModelTerms()
+            ChatIntent.DeclineModelTerms -> _state.update { it.copy(termsToAccept = null) }
             ChatIntent.ReloadModel -> reloadModel()
             ChatIntent.AppForegrounded -> handleAppForegrounded()
             is ChatIntent.SaveHfToken -> handleSaveHfToken(intent.token)
@@ -866,9 +877,35 @@ class ChatStore(
     }
 
     // The other model stays on disk, so switching back needs no download. A different model starts a new chat.
+    // A model with terms the user has not agreed to waits for AcceptModelTerms: nothing switches or downloads first.
     private fun handleSelectModel(id: String) {
         val next = models.firstOrNull { it.id == id } ?: return
         if (next == spec || !_state.value.modelStatus.allowsModelSwitch()) return
+        if (!termsAgreed(next)) {
+            _state.update { it.copy(termsToAccept = next) }
+            return
+        }
+        switchModel(next)
+    }
+
+    private fun handleAcceptModelTerms() {
+        val next = _state.value.termsToAccept ?: return
+        val terms = next.terms ?: return
+        termsStore.save(
+            next.id,
+            TermsAgreement(accepted = true, version = terms.version, acceptedAtEpochMs = wallClockMs())
+        )
+        _state.update { it.copy(termsToAccept = null) }
+        handleSelectModel(next.id)
+    }
+
+    private fun termsAgreed(model: ModelSpec): Boolean {
+        val terms = model.terms ?: return true
+        val agreement = termsStore.load(model.id) ?: return false
+        return agreement.accepted && agreement.version == terms.version
+    }
+
+    private fun switchModel(next: ModelSpec) {
         settings.saveModelId(next.id)
         spec = next
         _state.update { it.copy(modelId = next.id, modelName = next.displayName, isGatedModel = next.gated) }

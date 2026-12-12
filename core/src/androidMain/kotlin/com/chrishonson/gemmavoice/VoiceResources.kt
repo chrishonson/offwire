@@ -18,6 +18,8 @@ import com.chrishonson.gemmavoice.notes.EncryptedFileNotesRepository
 import com.chrishonson.gemmavoice.notes.NotesRepository
 import com.chrishonson.gemmavoice.llm.LiteRtLlmEngine
 import com.chrishonson.gemmavoice.model.AndroidModelRepository
+import com.chrishonson.gemmavoice.model.AndroidTermsAgreementStore
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
 import com.chrishonson.gemmavoice.model.AndroidNetworkMonitor
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.net.FileNetworkLogSink
@@ -59,6 +61,7 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
         sink = FileNetworkLogSink(File(application.filesDir, "network-log.jsonl"))
     )
     val hfTokenStore: HfTokenStore = EncryptedHfTokenStore(application)
+    val termsStore: TermsAgreementStore = AndroidTermsAgreementStore(application)
     val networkClient = NetworkClient(networkActivity)
     val repo = AndroidModelRepository(application, networkClient, hfTokenStore)
     val network = AndroidNetworkMonitor(application)

@@ -300,43 +300,43 @@ def test_app_cases_drops_cases_that_expect_do_action():
 
 def test_only_e4b_chat_turns_get_the_shorter_on_ask_sentence():
     try:
-        re_.is_e4b("gemma-4-E2B-it-Q4_K_M")
+        re_.use_model("gemma-4-E2B-it-Q4_K_M")
         assert re_.SHORTER_ON_ASK not in re_.routed_prompt([], None)
-        re_.is_e4b("/models/gemma-4-E4B-it.litertlm")
+        re_.use_model("/models/gemma-4-E4B-it.litertlm")
         chat = re_.routed_prompt([], None)
         assert "from your last reply. " + re_.NO_FLATTERY + " When the user asks for shorter answers, answer in one or two sentences. " in chat
         assert chat.count(re_.REACH_BACK) == 1
         assert re_.SHORTER_ON_ASK not in re_.routed_prompt([], "save_note")
         assert re_.REACH_BACK not in re_.routed_prompt([], "save_note")
         assert re_.NO_FLATTERY not in re_.routed_prompt([], "save_note")
-        re_.is_e4b("gemma-4-E2B-it-Q4_K_M")
+        re_.use_model("gemma-4-E2B-it-Q4_K_M")
         assert re_.REACH_BACK not in re_.routed_prompt([], None)
         assert re_.NO_FLATTERY not in re_.routed_prompt([], None)
     finally:
-        re_.is_e4b("")
+        re_.use_model("")
 
 
 def test_prompt_lines_override_the_name_rule_one_line_at_a_time():
     try:
-        re_.is_e4b("gemma-4-E4B-it", None)
+        re_.use_model("gemma-4-E4B-it", None)
         assert re_.prompt_lines == set(re_.E4B_LINES)
         all_on = re_.routed_prompt([], None)
-        re_.is_e4b("medgemma2:e4b", "HONEST=off,REACH_BACK=off")
+        re_.use_model("medgemma2:e4b", "HONEST=off,REACH_BACK=off")
         chat = re_.routed_prompt([], None)
         assert re_.NO_FLATTERY in chat and "answer in one or two sentences." in chat
         assert re_.REACH_BACK not in chat and re_.HONEST not in chat and re_.PUSHBACK in chat
-        re_.is_e4b("gemma-4-E2B-it", "none,NO_FLATTERY=on")
+        re_.use_model("gemma-4-E2B-it", "none,NO_FLATTERY=on")
         assert re_.prompt_lines == {"NO_FLATTERY"}
-        re_.is_e4b("gemma-4-E2B-it", "all")
+        re_.use_model("gemma-4-E2B-it", "all")
         assert re_.routed_prompt([], None) == all_on
-        re_.is_e4b("gemma-4-E4B-it", "none")
+        re_.use_model("gemma-4-E4B-it", "none")
         assert re_.no_tool_line() == re_.NO_TOOL_LINE
         with pytest.raises(ValueError):
             re_.prompt_lines_for("x", "FLATTERY=on")
         with pytest.raises(ValueError):
             re_.prompt_lines_for("x", "HONEST=maybe")
     finally:
-        re_.is_e4b("")
+        re_.use_model("")
 
 
 def test_hosted_sends_reasoning_effort_only_when_set(monkeypatch):
@@ -381,3 +381,22 @@ def test_long_set_is_split_and_labeled():
     assert {row["split"] for row in rows} == {"dev", "test"} and len({row["id"] for row in rows}) == len(rows)
     assert {row["intent"] for row in rows} == {r.SAVE, r.ACTION, r.NONE, "SAVE+ACTION"}
     assert min(len(row["text"].split()) for row in rows) >= 40
+
+
+def test_each_model_gets_its_own_prompt_lines():
+    try:
+        for name in ("gemma-4-E2B-it-Q4_K_M", "/models/gemma-4-E2B-it.litertlm", "gemma4:e2b"):
+            assert re_.model_prompt_lines(name) == frozenset()
+        for name in ("gemma-4-E4B-it-Q4_K_M", "/models/gemma-4-E4B-it.litertlm", "gemma4:e4b"):
+            assert re_.model_prompt_lines(name) == set(re_.E4B_LINES)
+        for name in ("medgemma2:e4b", "/models/medgemma-2-e4b-it.litertlm"):
+            assert re_.model_prompt_lines(name) == {"NO_FLATTERY", "SHORTER_ON_ASK", "HONEST"}
+        # An unmeasured model with e4b in its name inherits nothing.
+        assert re_.model_prompt_lines("other-e4b-it.litertlm") == frozenset()
+        re_.use_model("medgemma2:e4b")
+        chat = re_.routed_prompt([], None)
+        assert "from your last reply. " + re_.NO_FLATTERY + " When the user asks for shorter answers, answer in one " \
+            "or two sentences.\n" in chat
+        assert re_.REACH_BACK not in chat and re_.HONEST in chat and re_.PUSHBACK not in chat
+    finally:
+        re_.use_model("")

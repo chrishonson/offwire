@@ -3,6 +3,7 @@
 This project includes or depends on the following third-party software and models:
 
 - **Gemma 4 E2B and E4B** (`litert-community/gemma-4-E2B-it-litert-lm`, `litert-community/gemma-4-E4B-it-litert-lm`, downloaded at first run) — Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+- **MedGemma 2 E4B** (`litert-community/medgemma-2-e4b-it-litert-lm`, an optional model downloaded only after the user agrees to its terms in the app, with their own Hugging Face token) — Licensed under the [Health AI Developer Foundations Terms of Use](https://developers.google.com/health-ai-developer-foundations/terms) and its [Prohibited Use Policy](https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy). HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms. The weights are used unmodified. MedGemma is not medical advice and not a medical device: do not use it to diagnose, treat or make care decisions.
 - **LiteRT-LM** (`com.google.ai.edge.litertlm:litertlm-android`) — Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - **Silero VAD** (`snakers4/silero-vad`, `silero_vad.onnx`) — Copyright (c) Silero Team, licensed under the [MIT License](https://github.com/snakers4/silero-vad/blob/master/LICENSE).
 - **ONNX Runtime** (`com.microsoft.onnxruntime:onnxruntime-android`) — Licensed under the [MIT License](https://github.com/microsoft/onnxruntime/blob/main/LICENSE).

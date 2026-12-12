@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.chrishonson.gemmavoice.chat.ModelLicenseNotice
+import com.chrishonson.gemmavoice.limits.MODEL_LICENSE_NOTICE
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +23,7 @@ class ModelLicenseNoticeUiTest {
 
         composeTestRule.onNodeWithTag("model-license-notice").assertIsDisplayed()
         composeTestRule
-            .onNodeWithText("Runs Gemma 4, licensed under Apache 2.0. Offwire is not affiliated with Google.")
+            .onNodeWithText(MODEL_LICENSE_NOTICE)
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Apache License 2.0").assertIsDisplayed()
         composeTestRule.onNodeWithText("Terms of Use", substring = true).assertDoesNotExist()

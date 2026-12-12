@@ -48,6 +48,8 @@ data class ChatState(
     val modelName: String = Models.GEMMA_4_E2B.displayName,
     val isGatedModel: Boolean = Models.GEMMA_4_E2B.gated,
     val hasHfToken: Boolean = false,
+    /** A model the user picked whose terms they have not agreed to; non-null shows the terms dialog. */
+    val termsToAccept: ModelSpec? = null,
     val modelStatus: ModelStatus = ModelStatus.Missing,
     val allowCellularDownload: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
@@ -92,6 +94,10 @@ sealed interface ChatIntent {
     data object ToggleResourceMeter : ChatIntent
     data object ToggleThinking : ChatIntent
     data class SelectModel(val id: String) : ChatIntent
+    /** Agree to [ChatState.termsToAccept]'s terms and switch to it. */
+    data object AcceptModelTerms : ChatIntent
+    /** Close the terms dialog and keep the current model. */
+    data object DeclineModelTerms : ChatIntent
     /** Something else used the engine, such as the benchmark: load the current model again in a new chat. */
     data object ReloadModel : ChatIntent
     data object AppForegrounded : ChatIntent

@@ -104,11 +104,12 @@ class GatedModelChatStoreTest {
         val store = createStore(repo = repo)
 
         store.dispatch(ChatIntent.SelectModel(Models.MEDGEMMA_2_E4B.id))
+        store.dispatch(ChatIntent.AcceptModelTerms)
         advanceUntilIdle()
         assertTrue(store.state.value.isGatedModel)
 
         store.dispatch(ChatIntent.DownloadModel)
-        assertEquals(ModelStatus.ConfirmDownload(0L), store.state.value.modelStatus)
+        assertEquals(ModelStatus.ConfirmDownload(Models.MEDGEMMA_2_E4B.sizeBytes), store.state.value.modelStatus)
 
         store.dispatch(ChatIntent.ConfirmDownload)
         advanceUntilIdle()
@@ -128,6 +129,7 @@ class GatedModelChatStoreTest {
         val store = createStore(repo = repo, tokenStore = tokenStore, engine = engine)
 
         store.dispatch(ChatIntent.SelectModel(Models.MEDGEMMA_2_E4B.id))
+        store.dispatch(ChatIntent.AcceptModelTerms)
         advanceUntilIdle()
         store.dispatch(ChatIntent.DownloadModel)
         store.dispatch(ChatIntent.ConfirmDownload)
@@ -145,6 +147,7 @@ class GatedModelChatStoreTest {
         val store = createStore(repo = repo, tokenStore = tokenStore)
 
         store.dispatch(ChatIntent.SelectModel(Models.MEDGEMMA_2_E4B.id))
+        store.dispatch(ChatIntent.AcceptModelTerms)
         advanceUntilIdle()
         store.dispatch(ChatIntent.DownloadModel)
         store.dispatch(ChatIntent.ConfirmDownload)

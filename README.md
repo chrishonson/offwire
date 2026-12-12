@@ -2,7 +2,7 @@
 
 Offwire is an on-device voice AI assistant built with Kotlin Multiplatform and Jetpack Compose Multiplatform.
 
-- **Model & Runtime**: Runs Gemma 4 E2B locally via Google's LiteRT-LM (`com.google.ai.edge.litertlm`).
+- **Model & Runtime**: Runs Gemma 4 E2B locally via Google's LiteRT-LM (`com.google.ai.edge.litertlm`). Settings also offers Gemma 4 E4B and MedGemma 2 E4B on devices with 6 GB of RAM or more. MedGemma is optional: it needs the user's own Hugging Face token and their agreement to the Health AI Developer Foundations terms, and it is not medical advice.
 - **Voice Activity Detection**: Uses Silero VAD (`silero_vad.onnx` via ONNX Runtime) on Android with clause-level TTS streaming and barge-in.
 - **Wake Word Mode**: Optional wake word toggle (`gemma`, plus the STT spellings `jemma` and `gema`) in live voice mode, modeled on the desktop ships-computer project. Each utterance is transcribed on-device with NVIDIA Parakeet TDT 110M int8 (via sherpa-onnx) and matched against the wake words as whole words. Unaddressed speech is never sent to Gemma: it is kept only as "overheard" context (last 20 lines) and shows no bubbles. A bare wake word ("Hey Gemma") answers "Yes?" and sends the next utterance. A 6-second follow-up window after spoken replies, and replies that ask a question, let the next utterance through without the wake word. While the wake word is on, barge-in is only allowed during woken or follow-up turns.
 - **Resource Meter**: An off-by-default setting shows a compact CPU and process-memory meter only while live voice is thinking or speaking, plus a two-second tail. Android logs per-turn CPU and PSS peaks under the `GemmaVoice` tag.
@@ -74,4 +74,4 @@ Speech-to-text uses the sherpa-onnx **static-link onnxruntime** AAR, because its
 
 The app code is licensed under the MIT License (see [LICENSE](LICENSE)).
 
-The Gemma 4 model is not part of this repository; it is downloaded at first run from Hugging Face and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Offwire is not affiliated with Google. Other third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the in-app Licenses screen, including NVIDIA Parakeet TDT under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
+The Gemma 4 model is not part of this repository; it is downloaded at first run from Hugging Face and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). MedGemma 2 E4B, when the user picks it, is downloaded under the [Health AI Developer Foundations Terms of Use](https://developers.google.com/health-ai-developer-foundations/terms). Offwire is not affiliated with Google. Other third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the in-app Licenses screen, including NVIDIA Parakeet TDT under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).

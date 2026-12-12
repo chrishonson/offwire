@@ -105,7 +105,7 @@ def main() -> None:
 
     import embed_router as er
     import hosted
-    re_.is_e4b(args.endpoint_model)
+    re_.use_model(args.endpoint_model)
     model_dir = Path(args.embed_model_dir or er.DEFAULT_MODEL_DIR).expanduser()
     encoder = er.OnnxEncoder(model_dir, args.embed_model_file)
     routers = {s: er.load_router(model_dir, args.embed_model_file, s, encoder) for s in er.SCORERS}

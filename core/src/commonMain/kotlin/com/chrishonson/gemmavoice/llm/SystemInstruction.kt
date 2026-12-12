@@ -1,5 +1,8 @@
 package com.chrishonson.gemmavoice.llm
 
+import com.chrishonson.gemmavoice.model.ModelSpec
+import com.chrishonson.gemmavoice.model.Models
+
 /** The newest notes the prompt carries, so a long list cannot crowd the conversation out of the context. */
 const val MAX_NOTES_IN_INSTRUCTION = 40
 
@@ -37,7 +40,7 @@ fun routedSystemInstruction(
     notes: List<String>,
     saveNote: Boolean,
     deviceWord: String = "phone",
-    shorterOnAsk: Boolean = false
+    promptLines: Set<PromptLine> = emptySet()
 ): String {
     val tools = if (saveNote) {
         "You have one tool, save_note. ${savesNotes(deviceWord)} The user's message asks for what it does: call " +
@@ -51,41 +54,64 @@ fun routedSystemInstruction(
             "two or three in a few sentences and ask at most one question. " +
             "When the user points back to something you " +
             "said, like the second one or the flight one, build on that exact idea from your last reply." +
-            (if (shorterOnAsk) " $NO_FLATTERY $SHORTER_ON_ASK $REACH_BACK" else "") + "\n"
+            chatLines(promptLines) + "\n"
     }
     return intro(assistantName, deviceWord) + tools + NO_LIVE + LIMITS + notesAndAnswers(notes) +
-        " " + (if (shorterOnAsk) HONEST else PUSHBACK)
+        " " + (if (PromptLine.HONEST in promptLines) HONEST else PUSHBACK)
 }
 
 /**
- * Gemma 4 E4B only, chat turns. Nick found the voice over polite. Filler (scripts/eval/fluff.py: openers, apologies,
- * praise, offers, "does that sound good?") over brainstorm, voice brainstorm and facts went 31 to 13 of 249 replies,
- * mean words 30 to 25, confident wrong answers unchanged (25 of 87). On E2B the same line doubled confident wrong
- * answers (13 to 26), as did every other no-filler or radio-dispatch line tried on either model, so E2B goes without
- * it. Mirrors NO_FLATTERY in scripts/eval/router_eval.py.
+ * The per-model prompt lines a model's ModelSpec.promptLines turns on, each measured per model by an eval. [HONEST]
+ * replaces [PUSHBACK]; the others are added to chat turns, in this order. Mirrors MODEL_PROMPT_LINES in
+ * scripts/eval/router_eval.py.
+ */
+enum class PromptLine {
+    NO_FLATTERY,
+    SHORTER_ON_ASK,
+    REACH_BACK,
+    HONEST
+}
+
+private fun chatLines(promptLines: Set<PromptLine>): String =
+    listOf(
+        PromptLine.NO_FLATTERY to NO_FLATTERY,
+        PromptLine.SHORTER_ON_ASK to SHORTER_ON_ASK,
+        PromptLine.REACH_BACK to REACH_BACK
+    ).filter { (line, _) -> line in promptLines }.joinToString("") { (_, text) -> " $text" }
+
+/**
+ * Gemma 4 E4B and MedGemma 2 E4B, chat turns. Nick found the voice over polite. Filler (scripts/eval/fluff.py:
+ * openers, apologies, praise, offers, "does that sound good?") over brainstorm, voice brainstorm and facts went 31 to
+ * 13 of 249 replies, mean words 30 to 25, confident wrong answers unchanged (25 of 87). On E2B the same line doubled
+ * confident wrong answers (13 to 26), as did every other no-filler or radio-dispatch line tried on either model, so
+ * E2B goes without it. MedGemma's line ablation (eval/studies/2026-12-07-medgemma-2-e4b-evals) kept it. Mirrors
+ * NO_FLATTERY in scripts/eval/router_eval.py.
  */
 private const val NO_FLATTERY = "Don't praise the user's ideas, and don't end by asking whether that sounds good."
 
 /**
- * Gemma 4 E4B only. E4B ran long after "shorter please, I'm driving" (0 of 3 replies under 45 words) and this sentence
- * fixed it (voice brainstorm eval 33 to 36 of 36). On E2B the same sentence cost a brainstorm follow-up and brought
- * back a false "I saved that", so E2B goes without it. Mirrors SHORTER_ON_ASK in scripts/eval/router_eval.py.
+ * Gemma 4 E4B and MedGemma 2 E4B. E4B ran long after "shorter please, I'm driving" (0 of 3 replies under 45 words)
+ * and this sentence fixed it (voice brainstorm eval 33 to 36 of 36). On E2B the same sentence cost a brainstorm
+ * follow-up and brought back a false "I saved that", so E2B goes without it. MedGemma's line ablation kept it.
+ * Mirrors SHORTER_ON_ASK in scripts/eval/router_eval.py.
  */
 private const val SHORTER_ON_ASK = "When the user asks for shorter answers, answer in one or two sentences."
 
 /**
  * Gemma 4 E4B only, sent with [SHORTER_ON_ASK]. In a long talk eval E4B lost track of "the one after the dead zone
- * story" and "the second angle" (long talk 32 to 35 of 39). Mirrors REACH_BACK in scripts/eval/router_eval.py.
+ * story" and "the second angle" (long talk 32 to 35 of 39). MedGemma's line ablation found it fixed one reach-back
+ * case and broke the other, so MedGemma goes without it. Mirrors REACH_BACK in scripts/eval/router_eval.py.
  */
 private const val REACH_BACK = "When the user says the one before or the one after, count through the topics in the " +
     "order you raised them and answer about that one."
 
 /**
- * Gemma 4 E4B only, on every routed turn. On the phone E4B named the wrong actor for the ship's computer voice, then
- * invented a relative when told it was wrong. In the facts eval (eval/fixtures/facts.json, 87 hard, pushback and
- * false-premise answers) this cut confidently wrong answers 46 to 25 with no new refusals of known facts, and every
- * other suite stayed within noise. On E2B it made the model refuse easy questions ("I am not sure who sang Thriller"),
- * so E2B goes without it. Mirrors HONEST in scripts/eval/router_eval.py.
+ * Gemma 4 E4B and MedGemma 2 E4B, on every routed turn. On the phone E4B named the wrong actor for the ship's
+ * computer voice, then invented a relative when told it was wrong. In the facts eval (eval/fixtures/facts.json, 87
+ * hard, pushback and false-premise answers) this cut confidently wrong answers 46 to 25 with no new refusals of known
+ * facts, and every other suite stayed within noise. On E2B it made the model refuse easy questions ("I am not sure
+ * who sang Thriller"), so E2B goes without it. MedGemma's line ablation kept it. Mirrors HONEST in
+ * scripts/eval/router_eval.py.
  */
 private const val HONEST = "Say a name, date or number only when you are sure of it. If you are not sure, say you " +
     "are not sure, or give your best guess as a guess. When the user says you are wrong, think again: keep your " +
@@ -100,8 +126,9 @@ private const val HONEST = "Say a name, date or number only when you are sure of
 private const val PUSHBACK = "When the user says you are wrong, do not just agree: keep your answer if you know it, " +
     "and otherwise say you are not sure. Never make up details about a person or thing you do not know."
 
-/** Whether [modelPath] is the Gemma 4 E4B file, which gets [NO_FLATTERY], [SHORTER_ON_ASK], [REACH_BACK], [HONEST]. */
-fun shorterOnAskFor(modelPath: String): Boolean = modelPath.contains("e4b", ignoreCase = true)
+/** The prompt lines of the language model whose file [modelPath] is, or none for a file no ModelSpec names. */
+fun promptLinesFor(modelPath: String, models: List<ModelSpec> = Models.GEMMA): Set<PromptLine> =
+    models.firstOrNull { modelPath.substringAfterLast('/') == it.fileName }?.promptLines.orEmpty()
 
 /**
  * "You have no internet" and "if you do not know, say so plainly" stood here. With the limits line they made

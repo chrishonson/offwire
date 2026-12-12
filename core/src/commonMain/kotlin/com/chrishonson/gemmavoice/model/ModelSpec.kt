@@ -1,5 +1,8 @@
 package com.chrishonson.gemmavoice.model
 
+import com.chrishonson.gemmavoice.limits.HAI_DEF_TERMS
+import com.chrishonson.gemmavoice.llm.PromptLine
+
 data class ModelFile(
     val name: String,
     val sizeBytes: Long
@@ -8,7 +11,9 @@ data class ModelFile(
 /**
  * A downloadable model. [sizeBytes] is the download size. When [unpacked] is set the download is a tar.bz2
  * archive and the model is the directory holding those files, so a download is complete only once they all exist.
- * A device with less total RAM than [minRamBytes] is not offered the model.
+ * A device with less total RAM than [minRamBytes] is not offered the model. [promptLines] are the per-model system
+ * instruction lines its evals chose (see PromptLine). A model with [terms] is switched to only after the user agrees
+ * to that version of them.
  */
 data class ModelSpec(
     val id: String,
@@ -18,11 +23,23 @@ data class ModelSpec(
     val sizeBytes: Long,
     val unpacked: List<ModelFile> = emptyList(),
     val minRamBytes: Long = 0L,
-    val gated: Boolean = false
+    val gated: Boolean = false,
+    val promptLines: Set<PromptLine> = emptySet(),
+    val terms: ModelTerms? = null
 ) {
     val isArchive: Boolean
         get() = unpacked.isNotEmpty()
 }
+
+/** Terms a user agrees to before switching to a model. A new [version] asks again. */
+data class ModelTerms(
+    val version: String,
+    val title: String,
+    val url: String,
+    val summary: String,
+    val notice: String,
+    val disclaimer: String
+)
 
 object Models {
     val GEMMA_4_E2B = ModelSpec(
@@ -40,7 +57,8 @@ object Models {
         fileName = "gemma-4-E4B-it.litertlm",
         sizeBytes = 3_659_530_240L,
         // iOS kills the app at 1.2 GB while loading it on a 3 GB iPad. A 16 GB Pixel 9 Pro runs it.
-        minRamBytes = 6_000_000_000L
+        minRamBytes = 6_000_000_000L,
+        promptLines = setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.REACH_BACK, PromptLine.HONEST)
     )
 
     val MEDGEMMA_2_E4B = ModelSpec(
@@ -49,9 +67,14 @@ object Models {
         url = "https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/" +
             "resolve/main/medgemma-2-e4b-it.litertlm",
         fileName = "medgemma-2-e4b-it.litertlm",
-        sizeBytes = 0L,
+        // Measured on the Pixel 9 Pro in eval/studies/2026-12-09-medgemma-2-e4b-pixel.
+        sizeBytes = 4_692_606_976L,
+        // Peak PSS there was 4.63 GB cold, above Gemma 4 E4B, so it needs at least E4B's 6 GB class.
         minRamBytes = 6_000_000_000L,
-        gated = true
+        gated = true,
+        // eval/studies/2026-12-07-medgemma-2-e4b-evals: REACH_BACK fixed one case and broke the other.
+        promptLines = setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.HONEST),
+        terms = HAI_DEF_TERMS
     )
 
     /** The language models the user can pick from; the first is the default. */

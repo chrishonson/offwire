@@ -2,6 +2,7 @@ package com.chrishonson.gemmavoice.chat
 
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.model.ModelSpec
+import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.formatDownloadSize
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.SettingsStore
@@ -44,7 +45,8 @@ class ModelDownloadPolicyTest {
         network: FakeNetworkMonitor = FakeNetworkMonitor(unmetered = true),
         settings: SettingsStore = InMemorySettingsStore(),
         spec: ModelSpec = testSpec,
-        voiceSpec: ModelSpec? = null
+        voiceSpec: ModelSpec? = null,
+        models: List<ModelSpec> = listOf(spec)
     ): ChatStore = ChatStore(
         engine = FakeLlmEngine(),
         repo = repo,
@@ -53,12 +55,42 @@ class ModelDownloadPolicyTest {
         micPermission = FakeMicPermission(granted = true),
         stt = FakeSpeechToText(),
         config = VoiceConfig(),
-        models = listOf(spec),
+        models = models,
         settings = settings,
         voiceSpec = voiceSpec,
         networkActivity = NetworkActivity(now = { 0L }),
         network = network
     )
+
+    @Test
+    fun decliningMedGemmaTermsStartsNoDownloadAndKeepsTheModel() = runTest {
+        val repo = FakeModelRepository(downloaded = false)
+        val store = createStore(repo = repo, models = listOf(testSpec, Models.MEDGEMMA_2_E4B))
+
+        store.dispatch(ChatIntent.SelectModel(Models.MEDGEMMA_2_E4B.id))
+        assertEquals(Models.MEDGEMMA_2_E4B, store.state.value.termsToAccept)
+        store.dispatch(ChatIntent.DeclineModelTerms)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.downloadCalls)
+        assertEquals(testSpec.id, store.state.value.modelId)
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun agreedMedGemmaStillAsksToConfirmItsMeasuredSize() = runTest {
+        val repo = FakeModelRepository(downloaded = false)
+        val store = createStore(repo = repo, models = listOf(testSpec, Models.MEDGEMMA_2_E4B))
+
+        store.dispatch(ChatIntent.SelectModel(Models.MEDGEMMA_2_E4B.id))
+        store.dispatch(ChatIntent.AcceptModelTerms)
+        advanceUntilIdle()
+        assertEquals(0, repo.downloadCalls)
+        store.dispatch(ChatIntent.DownloadModel)
+
+        assertEquals(ModelStatus.ConfirmDownload(4_692_606_976L), store.state.value.modelStatus)
+        assertEquals(0, repo.downloadCalls)
+    }
 
     @Test
     fun cellularDefaultSettingGivesWifiRequiredAndNeverCallsDownload() = runTest {

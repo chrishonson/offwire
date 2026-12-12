@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 networkActivity = voice.networkActivity,
                 resourceMonitor = voice.resourceMonitor,
                 hfTokenStore = voice.hfTokenStore,
+                termsStore = voice.termsStore,
                 appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
                 onListeningChanged = { active ->
                     listening = active
