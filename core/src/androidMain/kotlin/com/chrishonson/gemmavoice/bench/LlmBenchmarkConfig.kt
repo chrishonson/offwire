@@ -20,7 +20,8 @@ data class LlmBenchmarkParams(
     val harness: String?,
     val contextTokens: Int,
     val prompt: String?,
-    val textOnly: Boolean = false
+    val textOnly: Boolean = false,
+    val thinking: Boolean = false
 )
 
 fun parseLlmBenchmarkParams(
@@ -30,7 +31,8 @@ fun parseLlmBenchmarkParams(
     harness: String? = null,
     contextTokens: Int = CONTEXT_TOKENS,
     prompt: String? = null,
-    textOnly: Boolean = false
+    textOnly: Boolean = false,
+    thinking: Boolean = false
 ): LlmBenchmarkParams {
     val resolvedBackend = backend?.trim()?.takeIf { it.isNotEmpty() }?.lowercase(Locale.US) ?: "cpu"
     val resolvedModel = model?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_BENCHMARK_MODEL
@@ -43,7 +45,8 @@ fun parseLlmBenchmarkParams(
         harness = resolvedHarness,
         contextTokens = contextTokens.coerceAtLeast(1),
         prompt = resolvedPrompt,
-        textOnly = textOnly
+        textOnly = textOnly,
+        thinking = thinking
     )
 }
 

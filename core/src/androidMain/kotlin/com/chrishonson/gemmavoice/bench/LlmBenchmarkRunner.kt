@@ -181,6 +181,7 @@ class LlmBenchmarkRunner(private val context: Context) {
                 router = router,
                 multimodal = !params.textOnly
             )
+            llmEngine.setThinking(params.thinking)
             val outcome = executeSaveNoteTurn(this, llmEngine, router, modelFile, params, promptText, onStatus)
             currentCoroutineContext().ensureActive()
             val reloaded = EncryptedFileNotesRepository(notesFile, cipher)

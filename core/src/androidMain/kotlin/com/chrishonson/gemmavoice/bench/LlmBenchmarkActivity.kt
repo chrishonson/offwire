@@ -34,7 +34,8 @@ class LlmBenchmarkActivity : ComponentActivity() {
             harness = intent.getStringExtra("harness"),
             contextTokens = intent.getIntExtra("context_tokens", CONTEXT_TOKENS),
             prompt = intent.getStringExtra("prompt"),
-            textOnly = intent.getBooleanExtra("text_only", false)
+            textOnly = intent.getBooleanExtra("text_only", false),
+            thinking = intent.getBooleanExtra("thinking", false)
         )
 
         val paddingPx = TypedValue.applyDimension(
