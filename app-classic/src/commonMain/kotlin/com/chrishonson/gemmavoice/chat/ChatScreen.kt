@@ -262,7 +262,14 @@ fun ChatScreen(
             }
         }
     ) { innerPadding ->
-        ChatBody(store = store, state = state, isReady = isReady, wide = wide, innerPadding = innerPadding)
+        ChatBody(
+            store = store,
+            state = state,
+            isReady = isReady,
+            wide = wide,
+            innerPadding = innerPadding,
+            onOpenSettings = onOpenSettings
+        )
         sheetHost()
     }
 }
@@ -359,7 +366,8 @@ private fun ChatBody(
     state: ChatState,
     isReady: Boolean,
     wide: Boolean,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    onOpenSettings: () -> Unit
 ) {
     val name = displayName(state.assistantName)
     state.renameDraft?.let { draft ->
@@ -387,6 +395,8 @@ private fun ChatBody(
                     onConfirmDownload = { store.dispatch(ChatIntent.ConfirmDownload) },
                     onCancelDownload = { store.dispatch(ChatIntent.CancelDownload) },
                     onToggleCellular = { store.dispatch(ChatIntent.ToggleCellularDownload) },
+                    isGatedModel = state.isGatedModel,
+                    onOpenSettings = onOpenSettings,
                     modifier = Modifier.padding(horizontal = OuterPadding, vertical = ItemSpacing)
                 )
             }
@@ -603,7 +613,9 @@ fun ModelCard(
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
     onToggleCellular: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isGatedModel: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -621,7 +633,9 @@ fun ModelCard(
                 onDownload = onDownload,
                 onConfirmDownload = onConfirmDownload,
                 onCancelDownload = onCancelDownload,
-                onToggleCellular = onToggleCellular
+                onToggleCellular = onToggleCellular,
+                isGatedModel = isGatedModel,
+                onOpenSettings = onOpenSettings
             )
         }
     }
@@ -635,7 +649,9 @@ private fun ModelCardContent(
     onDownload: () -> Unit,
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
-    onToggleCellular: () -> Unit = {}
+    onToggleCellular: () -> Unit = {},
+    isGatedModel: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier.padding(InnerPadding),
@@ -653,11 +669,16 @@ private fun ModelCardContent(
         )
         when (status) {
             is ModelStatus.ConfirmDownload -> {
+                val prompt = if (status.totalBytes > 0L) {
+                    "Download ${formatDownloadSize(status.totalBytes)}?"
+                } else {
+                    "Download this model?"
+                }
                 Text(
-                    text = "Download ${formatDownloadSize(status.totalBytes)}?",
+                    text = prompt,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                ModelLicenseNotice()
+                ModelLicenseNotice(gated = isGatedModel)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
@@ -684,8 +705,13 @@ private fun ModelCardContent(
                 }
             }
             is ModelStatus.WifiRequired -> {
+                val wifiMessage = if (status.totalBytes > 0L) {
+                    "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular."
+                } else {
+                    "Connect to Wi-Fi to download this model, or allow cellular."
+                }
                 Text(
-                    text = "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular.",
+                    text = wifiMessage,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
@@ -733,17 +759,47 @@ private fun ModelCardContent(
                     .height(ProgressHeight)
                     .clip(RoundedCornerShape(ProgressCornerRadius))
             )
-            ModelStatus.Missing, is ModelStatus.Error -> RockerButton(
-                onClick = onDownload,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = TouchTargetHeight),
-                contentPadding = ButtonPadding
-            ) {
-                if (status is ModelStatus.Error) {
-                    ButtonContent(icon = Icons.Default.Refresh, label = "Try again")
+            ModelStatus.Missing, is ModelStatus.Error -> {
+                if (status is ModelStatus.Error && isGatedModel && onOpenSettings != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
+                    ) {
+                        RockerButton(
+                            onClick = onDownload,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = TouchTargetHeight),
+                            contentPadding = ButtonPadding
+                        ) {
+                            ButtonContent(icon = Icons.Default.Refresh, label = "Try again")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = TouchTargetHeight)
+                                .testTag("openSettingsForToken"),
+                            shape = KeyShape,
+                            contentPadding = ButtonPadding
+                        ) {
+                            Text("Open Settings")
+                        }
+                    }
                 } else {
-                    ButtonContent(icon = Icons.Default.Download, label = "Download")
+                    RockerButton(
+                        onClick = onDownload,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = TouchTargetHeight),
+                        contentPadding = ButtonPadding
+                    ) {
+                        if (status is ModelStatus.Error) {
+                            ButtonContent(icon = Icons.Default.Refresh, label = "Try again")
+                        } else {
+                            ButtonContent(icon = Icons.Default.Download, label = "Download")
+                        }
+                    }
                 }
             }
             ModelStatus.Ready -> Unit

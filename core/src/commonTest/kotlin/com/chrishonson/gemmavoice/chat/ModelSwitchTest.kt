@@ -208,8 +208,11 @@ class ModelSwitchTest {
     }
 
     @Test
-    fun theDefaultCatalogOffersE2bThenE4b() {
-        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B), Models.GEMMA)
+    fun theDefaultCatalogOffersGemma4AndGatedMedGemma() {
+        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B, Models.MEDGEMMA_2_E4B), Models.GEMMA)
+        assertEquals(false, Models.GEMMA_4_E2B.gated)
+        assertEquals(false, Models.GEMMA_4_E4B.gated)
+        assertEquals(true, Models.MEDGEMMA_2_E4B.gated)
     }
 
     @Test
@@ -221,6 +224,23 @@ class ModelSwitchTest {
     fun aDeviceWithEnoughRamIsOfferedBoth() {
         assertEquals(Models.GEMMA, Models.languageModelsFor(totalRamBytes = 16_000_000_000L))
         assertEquals(Models.GEMMA, Models.languageModelsFor(totalRamBytes = Models.GEMMA_4_E4B.minRamBytes))
+    }
+
+    @Test
+    fun gatedModelsAreExcludedWhenUnsupportedAndIncludedWhenSupported() {
+        val supported = Models.languageModelsFor(
+            totalRamBytes = 16_000_000_000L,
+            gatedDownloadsSupported = true
+        )
+        val unsupported = Models.languageModelsFor(
+            totalRamBytes = 16_000_000_000L,
+            gatedDownloadsSupported = false
+        )
+
+        assertEquals(Models.GEMMA, supported)
+        assertTrue(supported.any { it.gated })
+        assertEquals(listOf(Models.GEMMA_4_E2B, Models.GEMMA_4_E4B), unsupported)
+        assertTrue(unsupported.none { it.gated })
     }
 
     @Test

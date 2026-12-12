@@ -4,6 +4,7 @@ import com.chrishonson.gemmavoice.llm.ReplySpeed
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.resource.ResourceSample
+import com.chrishonson.gemmavoice.security.SecretToken
 
 enum class Role {
     USER,
@@ -45,6 +46,8 @@ data class ChatState(
     val models: List<ModelSpec> = Models.GEMMA,
     val modelId: String = Models.GEMMA_4_E2B.id,
     val modelName: String = Models.GEMMA_4_E2B.displayName,
+    val isGatedModel: Boolean = Models.GEMMA_4_E2B.gated,
+    val hasHfToken: Boolean = false,
     val modelStatus: ModelStatus = ModelStatus.Missing,
     val allowCellularDownload: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
@@ -92,6 +95,8 @@ sealed interface ChatIntent {
     /** Something else used the engine, such as the benchmark: load the current model again in a new chat. */
     data object ReloadModel : ChatIntent
     data object AppForegrounded : ChatIntent
+    data class SaveHfToken(val token: SecretToken) : ChatIntent
+    data object RemoveHfToken : ChatIntent
     data object OpenRename : ChatIntent
     data class RenameInputChanged(val text: String) : ChatIntent
     data object SaveRename : ChatIntent

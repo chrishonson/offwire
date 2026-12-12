@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 appConfig = APP_CONFIG,
                 networkActivity = voice.networkActivity,
                 resourceMonitor = voice.resourceMonitor,
+                hfTokenStore = voice.hfTokenStore,
                 appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
                 benchmarkHost = if (BuildConfig.DEBUG) AndroidBenchmarkHost(this, voice.config.llmBackend) else null,
                 onListeningChanged = { active ->

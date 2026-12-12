@@ -1,0 +1,7 @@
+<resources>
+    <!-- TODO owner review: verify HAI-DEF terms and not-for-medical-use wording
+         (reference: https://claude.ai/artifact/2AjQBZ8ZFyFvkV7B2ZVPp5). -->
+    <string name="hai_def_terms_notice">MedGemma is governed by the Google Health AI Developer Foundations Terms of Use. It is provided for development and informational use only and is not intended for clinical or medical diagnosis, treatment, or patient care decisions. Offwire is not affiliated with Google.</string>
+    <string name="hai_def_terms_link_label">Health AI Developer Foundations Terms</string>
+    <string name="hai_def_terms_url">https://developers.google.com/health-ai-developer-foundations/terms</string>
+</resources>

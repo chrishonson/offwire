@@ -9,13 +9,18 @@ import com.chrishonson.gemmavoice.llm.LlmPrompt
 import com.chrishonson.gemmavoice.llm.ReplySpeedMeter
 import com.chrishonson.gemmavoice.llm.monotonicClockMs
 import com.chrishonson.gemmavoice.model.AssumeUnmetered
+import com.chrishonson.gemmavoice.model.ModelAuthFailure
 import com.chrishonson.gemmavoice.model.ModelRepository
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.NetworkMonitor
+import com.chrishonson.gemmavoice.model.modelAuthErrorMessage
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
+import com.chrishonson.gemmavoice.security.HfTokenStore
+import com.chrishonson.gemmavoice.security.InMemoryHfTokenStore
+import com.chrishonson.gemmavoice.security.SecretToken
 import com.chrishonson.gemmavoice.voice.AudioStream
 import com.chrishonson.gemmavoice.voice.ClauseChunker
 import com.chrishonson.gemmavoice.voice.EndpointResult
@@ -103,6 +108,7 @@ class ChatStore(
     private val network: NetworkMonitor = AssumeUnmetered,
     private val resourceMonitor: ResourceSampler = ResourceMonitor(),
     private val resourceDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val hfTokenStore: HfTokenStore = InMemoryHfTokenStore(),
     clockMs: () -> Long = monotonicClockMs()
 ) : ViewModel() {
     private val replySpeedMeter = ReplySpeedMeter(clockMs)
@@ -118,6 +124,8 @@ class ChatStore(
             models = models,
             modelId = spec.id,
             modelName = spec.displayName,
+            isGatedModel = spec.gated,
+            hasHfToken = hfTokenStore.hasToken(),
             assistantName = initialName,
             allowCellularDownload = settings.loadAllowCellularDownload(),
             wakeWordEnabled = settings.loadWakeWord() ?: wakeWordDefault,
@@ -235,6 +243,8 @@ class ChatStore(
             is ChatIntent.SelectModel -> handleSelectModel(intent.id)
             ChatIntent.ReloadModel -> reloadModel()
             ChatIntent.AppForegrounded -> handleAppForegrounded()
+            is ChatIntent.SaveHfToken -> handleSaveHfToken(intent.token)
+            ChatIntent.RemoveHfToken -> handleRemoveHfToken()
             ChatIntent.OpenRename -> updateRenameDraft(_state.value.assistantName)
             is ChatIntent.RenameInputChanged -> updateRenameDraft(intent.text)
             ChatIntent.SaveRename -> handleSaveRename()
@@ -256,7 +266,10 @@ class ChatStore(
         }
     }
 
-    private fun missingBytes(): Long = specs.filterNot { repo.isDownloaded(it) }.sumOf { it.sizeBytes }
+    private fun missingBytes(): Long {
+        val missing = specs.filterNot { repo.isDownloaded(it) }
+        return if (missing.any { it.sizeBytes <= 0L }) 0L else missing.sumOf { it.sizeBytes }
+    }
 
     private fun handleDownloadModel() {
         val current = _state.value
@@ -275,13 +288,19 @@ class ChatStore(
 
     private fun handleConfirmDownload() {
         val current = _state.value
-        if (current.modelStatus !is ModelStatus.ConfirmDownload) {
-            return
+        if (current.modelStatus !is ModelStatus.ConfirmDownload) return
+        when {
+            !network.isUnmetered() && !current.allowCellularDownload ->
+                _state.update { it.copy(modelStatus = ModelStatus.WifiRequired(missingBytes())) }
+            spec.gated && !repo.isDownloaded(spec) && !hfTokenStore.hasToken() ->
+                _state.update {
+                    it.copy(modelStatus = ModelStatus.Error(modelAuthErrorMessage(ModelAuthFailure.MISSING_TOKEN)))
+                }
+            else -> startModelDownload()
         }
-        if (!network.isUnmetered() && !current.allowCellularDownload) {
-            _state.update { it.copy(modelStatus = ModelStatus.WifiRequired(missingBytes())) }
-            return
-        }
+    }
+
+    private fun startModelDownload() {
         _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
         viewModelScope.launch {
             try {
@@ -321,21 +340,30 @@ class ChatStore(
         }
     }
 
-    // One progress bar across every missing file, weighted by size.
+    // One progress bar across every missing file, weighted by size (or runtime Content-Length when unknown).
     private suspend fun downloadMissing() {
         val missing = specs.filterNot { repo.isDownloaded(it) }
-        val totalBytes = missing.sumOf { it.sizeBytes }
+        val itemTotals = missing.associate { item ->
+            item.id to item.sizeBytes.takeIf { it > 0L }
+        }.toMutableMap()
         var doneBytes = 0L
         for (item in missing) {
-            repo.download(item).collect { bytesDownloaded ->
-                val fraction = if (totalBytes > 0L) {
-                    ((doneBytes + bytesDownloaded).toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            repo.downloadProgress(item).collect { progress ->
+                progress.totalBytes?.takeIf { it > 0L }?.let { itemTotals[item.id] = it }
+                val currentItemTotal = itemTotals[item.id]
+                val aggregateTotal = if (currentItemTotal != null) {
+                    itemTotals.values.sumOf { it ?: 0L }
+                } else {
+                    0L
+                }
+                val fraction = if (aggregateTotal > 0L) {
+                    ((doneBytes + progress.bytesDownloaded).toFloat() / aggregateTotal.toFloat()).coerceIn(0f, 1f)
                 } else {
                     0f
                 }
                 _state.update { it.copy(modelStatus = ModelStatus.Downloading(fraction)) }
             }
-            doneBytes += item.sizeBytes
+            doneBytes += itemTotals[item.id] ?: 0L
         }
     }
 
@@ -843,8 +871,18 @@ class ChatStore(
         if (next == spec || !_state.value.modelStatus.allowsModelSwitch()) return
         settings.saveModelId(next.id)
         spec = next
-        _state.update { it.copy(modelId = next.id, modelName = next.displayName) }
+        _state.update { it.copy(modelId = next.id, modelName = next.displayName, isGatedModel = next.gated) }
         reloadModel()
+    }
+
+    private fun handleSaveHfToken(token: SecretToken) {
+        hfTokenStore.save(token)
+        _state.update { it.copy(hasHfToken = true) }
+    }
+
+    private fun handleRemoveHfToken() {
+        hfTokenStore.remove()
+        _state.update { it.copy(hasHfToken = false) }
     }
 
     private fun reloadModel() {
