@@ -129,6 +129,7 @@ def run_shipped(args) -> dict:
     cache_dir.mkdir(parents=True, exist_ok=True)
     r1_rows = rh.load_heldout(er.ROUTER_DIR / "heldout.jsonl", split="test")
     r5_rows = rh.load_heldout(gp.LONG_PATH, split="test")
+    # The shipped-baseline path needs pre-revert eval helpers; current main supports --skip-shipped.
     shipped = gp._shipped_scores(r1_rows, r5_rows)
     out_path = cache_dir / "shipped_baselines.json"
     out_path.write_text(json.dumps(shipped, indent=2) + "\n")

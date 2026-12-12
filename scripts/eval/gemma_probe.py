@@ -554,6 +554,7 @@ def _timing_summary(times_s: np.ndarray) -> dict:
 
 
 def _shipped_scores(r1_rows: list[dict], r5_rows: list[dict]) -> dict:
+    # Requires pre-revert eval helpers; use --skip-shipped on current main.
     out = {}
     for label, model_file in (
         ("shipped_fp32_v062", "model.onnx"),
