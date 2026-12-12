@@ -25,8 +25,8 @@ Branch `agent/card-376`, rebased onto `origin/main` (`e2ebaaf`, fp32 ONNX Runtim
 
 ## What Changed
 
-1. **Targeted training pool expansion (`eval/router/train.jsonl`, 1,035 -> 1,286 rows; pool 1,284 -> 1,535 rows, zero leakage):**
-   - Added 251 freshly written, leak-checked examples (verified 0 exact matches against `heldout.jsonl`, `long.jsonl`, `tool-eval.json`, `tool-eval-holdout.json`, and `save-decision.json`; 15 pre-existing/non-exact `>= 0.75` Jaccard overlaps noted by `leak-check`).
+1. **Targeted training pool expansion (`eval/router/train.jsonl`, 1,035 -> 1,286 rows; pool 1,284 -> 1,535 rows, zero exact-match leakage; 15 pre-existing near-duplicates at Jaccard >= 0.75):**
+   - Added 251 freshly written, leak-checked examples (verified 0 exact matches against `heldout.jsonl`, `long.jsonl`, `tool-eval.json`, `tool-eval-holdout.json`, and `save-decision.json`; 15 pre-existing near-duplicates at Jaccard `>= 0.75` noted by `leak-check`).
    - Covered weak directions phrasings (`nav to...`, `maps to...`, `what's the fastest way...`, `how do I get to...`, `guide me to...`, plus rambling nav requests), recipe/craft `"directions"` hard negatives (`directions to bake...`), driving/commute `NONE` stories, terse timers, `export`/`email` notes (clean + rambling `ACTION` so mentioning notes does not trigger `SAVE+ACTION`), calendar questions, terse/STT `SAVE`, long rambling `NONE` stories/unsupported requests, and standalone factual narrative clauses.
 2. **Debiased MiniLM encoder fine-tuning (`finetune_router.py --split-long-none`, `lr=3e-4`, `epochs=4` from stock `all-MiniLM-L6-v2`):**
    - Raw long `NONE` stories during encoder fine-tuning created a length shortcut (teaching the 22M encoder that long inputs are always `NONE`, hurting R5 recall). Splitting `NONE` training items longer than 45 words into their `segments()` during encoder fine-tuning (`split_long_none`, `n=1,587` training items) preserved `NONE` clause accuracy without inducing a length bias, producing the fine-tuned fp32 ONNX model (`core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx`, SHA-256 `47d3c0e9...`).
@@ -124,7 +124,7 @@ Branch `agent/card-376`, rebased onto `origin/main` (`e2ebaaf`, fp32 ONNX Runtim
 | Mac 1-thread ONNX latency R5 test (best of 3) | median 72.63 ms, p90 119.60 ms, max 133.18 ms | median **84.36 ms**, p90 **130.64 ms**, max **151.68 ms** |
 | `embed_router.py score` fixture latency | — | median **6.2 ms**, max **23.2 ms** |
 
-> **Latency note:** R5 Mac latency rose ~12 ms at median (72.6 ms -> 84.4 ms, max 133.2 ms -> 151.7 ms) because of the 26-word sliding-window chunking (`chunk_words` / `chunkWords`).
+> **Latency note:** R5 Mac latency rose ~12 ms at median (72.6 ms -> 84.4 ms, p90 119.6 ms -> 130.6 ms, max 133.2 ms -> 151.7 ms; Pixel on-device latency not measured) because of the 26-word sliding-window chunking (`chunk_words` / `chunkWords`).
 
 ### Known Per-Category Regressions (fp32 ONNX vs `origin/main`)
 
@@ -186,12 +186,13 @@ Approaches 1–5 below were iterated on the pre-revert int8 LiteRT-LM runtime (s
 ## Reproduction Commands
 
 ```bash
-# Train debiased encoder (torch venv)
+# Train debiased encoder (torch venv; --thresholds 1.7,2.6 skips 5-fold encoder CV
+# and does not affect model.onnx weights; the next step refits the shipped head)
 /Users/nick/models/router-ft/.venv/bin/python scripts/eval/finetune_router.py train \
-  --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.65,1.7 \
+  --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.7,2.6 \
   --out ~/models/card-376/ft_4b_3e4 --name all-MiniLM-L6-v2-router
 
-# Refit 64-unit MLP head (l2=0.003) on fp32 ONNX & export parity (eval venv)
+# Refit 64-unit MLP head (l2=0.003, 5-fold OOF thresholds SAVE=1.7, ACTION=2.6) on fp32 ONNX & export parity (eval venv)
 /Users/nick/git/offwire/.venv/bin/python scripts/eval/router_experiment.py sweep \
   --model-dir ~/models/card-376/ft_4b_3e4 --model-file model.onnx \
   --head-words 3 --l2 0.003 --hidden 64 --steps 300 --none-cost 2.0 \

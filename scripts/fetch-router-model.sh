@@ -9,8 +9,9 @@
 #
 #   scripts/fetch-router-model.sh [PATH/TO/all-MiniLM-L6-v2-router.onnx]
 #
-# Trained by `finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none`
-# (eval/studies/2026-12-09-router-weak-spots/README.md).
+# Trained by `finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.7,2.6`;
+# shipped MLP head refit by `router_experiment.py sweep --head-words 3 --l2 0.003 --hidden 64 --steps 300 --none-cost 2.0`
+# (5-fold OOF thresholds SAVE=1.7, ACTION=2.6; eval/studies/2026-12-09-router-weak-spots/README.md).
 set -euo pipefail
 
 TARBALL_URL="https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz"
