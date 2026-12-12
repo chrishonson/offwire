@@ -60,7 +60,7 @@ import com.chrishonson.gemmavoice.chat.allowsModelSwitch
 import com.chrishonson.gemmavoice.chat.displayName
 import com.chrishonson.gemmavoice.lcarsBlockShape
 import com.chrishonson.gemmavoice.model.ModelSpec
-import com.chrishonson.gemmavoice.model.formatDownloadSize
+import com.chrishonson.gemmavoice.model.modelChoiceSubtitle
 import com.chrishonson.gemmavoice.security.SecretToken
 
 private const val WAKE_SWITCH_SCALE = 1.25f
@@ -312,11 +312,7 @@ private fun ModelChoiceRow(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = if (model.sizeBytes > 0L) {
-                            "${formatDownloadSize(model.sizeBytes)} download"
-                        } else {
-                            "Requires Hugging Face token"
-                        },
+                        text = modelChoiceSubtitle(model),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

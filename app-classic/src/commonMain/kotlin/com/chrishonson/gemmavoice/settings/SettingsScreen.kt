@@ -56,7 +56,7 @@ import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelStatus
 import com.chrishonson.gemmavoice.chat.allowsModelSwitch
 import com.chrishonson.gemmavoice.model.ModelSpec
-import com.chrishonson.gemmavoice.model.formatDownloadSize
+import com.chrishonson.gemmavoice.model.modelChoiceSubtitle
 import com.chrishonson.gemmavoice.security.SecretToken
 
 private val ScreenPadding = 16.dp
@@ -415,11 +415,7 @@ private fun HfTokenDialog(
 
 @Composable
 private fun ModelRow(model: ModelSpec, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
-    val subtitle = if (model.sizeBytes > 0L) {
-        "${formatDownloadSize(model.sizeBytes)} download"
-    } else {
-        "Requires Hugging Face token"
-    }
+    val subtitle = modelChoiceSubtitle(model)
     Row(
         modifier = Modifier
             .fillMaxWidth()

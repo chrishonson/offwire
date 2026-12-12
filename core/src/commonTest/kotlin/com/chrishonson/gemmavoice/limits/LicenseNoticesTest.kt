@@ -9,8 +9,7 @@ class LicenseNoticesTest {
     @Test
     fun modelLicenseNoticeMatchesExactRequiredString() {
         assertEquals(
-            "Gemma 4 is licensed under Apache 2.0. MedGemma, if you choose it, is under the Health AI Developer " +
-                "Foundations Terms of Use. Offwire is not affiliated with Google.",
+            "Gemma 4 models are licensed under Apache 2.0. Offwire is not affiliated with Google.",
             MODEL_LICENSE_NOTICE
         )
     }

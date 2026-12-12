@@ -4,6 +4,7 @@ import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.formatDownloadSize
+import com.chrishonson.gemmavoice.model.modelChoiceSubtitle
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.SettingsStore
 import com.chrishonson.gemmavoice.voice.VoiceConfig
@@ -196,6 +197,13 @@ class ModelDownloadPolicyTest {
         store.dispatch(ChatIntent.CancelDownload)
         advanceUntilIdle()
         assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun thePickerShowsMedGemmasSizeAndItsTokenNeed() {
+        assertEquals("4.7 GB download. Requires Hugging Face token", modelChoiceSubtitle(Models.MEDGEMMA_2_E4B))
+        assertEquals("2.6 GB download", modelChoiceSubtitle(Models.GEMMA_4_E2B))
+        assertEquals("Requires Hugging Face token", modelChoiceSubtitle(Models.MEDGEMMA_2_E4B.copy(sizeBytes = 0L)))
     }
 
     @Test

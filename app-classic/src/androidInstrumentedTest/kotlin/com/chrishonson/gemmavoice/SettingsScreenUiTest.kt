@@ -195,7 +195,8 @@ class SettingsScreenUiTest {
         }
 
         composeTestRule.onNodeWithText("MedGemma 2 E4B").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Requires Hugging Face token").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("4.7 GB download. Requires Hugging Face token").performScrollTo()
+            .assertIsDisplayed()
         composeTestRule.onNodeWithTag("setHfToken").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("hfTokenInput").performTextInput("hf_ui_test_abc")
         composeTestRule.onNodeWithTag("saveHfToken").performClick()

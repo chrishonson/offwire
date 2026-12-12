@@ -2,9 +2,8 @@ package com.chrishonson.gemmavoice.limits
 
 import com.chrishonson.gemmavoice.model.ModelTerms
 
-const val MODEL_LICENSE_NOTICE =
-    "Gemma 4 is licensed under Apache 2.0. MedGemma, if you choose it, is under the Health AI Developer " +
-        "Foundations Terms of Use. Offwire is not affiliated with Google."
+// Shown with Gemma 4 models only. MedGemma shows its own HAI-DEF notice (ModelLicenseNotice, gated).
+const val MODEL_LICENSE_NOTICE = "Gemma 4 models are licensed under Apache 2.0. Offwire is not affiliated with Google."
 const val APACHE_LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0"
 
 const val HAI_DEF_TERMS_URL = "https://developers.google.com/health-ai-developer-foundations/terms"
