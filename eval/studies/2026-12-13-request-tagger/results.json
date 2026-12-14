@@ -1,0 +1,7557 @@
+{
+  "baselines": {
+    "v062_shipped": {
+      "name": "Shipped v0.6.2 (e2ebaaf)",
+      "head_json_bytes": 254415,
+      "head_fp32_bytes": 99340,
+      "r1_test": {
+        "n": 304,
+        "right": 284,
+        "right_95": [
+          275,
+          292
+        ],
+        "over_call": 4,
+        "no_call_n": 125,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 10,
+        "call_n": 179,
+        "missed_95": [
+          4,
+          16
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              16,
+              19
+            ],
+            "action-email": [
+              14,
+              20
+            ],
+            "action-nav": [
+              13,
+              17
+            ],
+            "action-timer": [
+              21,
+              22
+            ],
+            "multi": [
+              28,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              20,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              9,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              183,
+              190
+            ],
+            "ramble": [
+              30,
+              39
+            ],
+            "stt": [
+              71,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              64,
+              78
+            ],
+            "NONE": [
+              121,
+              125
+            ],
+            "SAVE": [
+              71,
+              72
+            ],
+            "SAVE+ACTION": [
+              28,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              32,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              248,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 297,
+          "binary_acc": 0.977,
+          "binary_errors": 7,
+          "false_save": 6,
+          "false_save_on_none": 1,
+          "false_save_on_action": 5,
+          "missed_save": 1,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 13
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 276,
+        "right_95": [
+          266,
+          285
+        ],
+        "over_call": 4,
+        "no_call_n": 125,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 16,
+        "call_n": 179,
+        "missed_95": [
+          9,
+          24
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              15,
+              19
+            ],
+            "action-email": [
+              14,
+              20
+            ],
+            "action-nav": [
+              13,
+              17
+            ],
+            "action-timer": [
+              17,
+              22
+            ],
+            "multi": [
+              27,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              20,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              8,
+              10
+            ],
+            "save-terse": [
+              10,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              180,
+              190
+            ],
+            "ramble": [
+              25,
+              39
+            ],
+            "stt": [
+              71,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              59,
+              78
+            ],
+            "NONE": [
+              121,
+              125
+            ],
+            "SAVE": [
+              69,
+              72
+            ],
+            "SAVE+ACTION": [
+              27,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              26,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              246,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 294,
+          "binary_acc": 0.9671,
+          "binary_errors": 10,
+          "false_save": 7,
+          "false_save_on_none": 1,
+          "false_save_on_action": 6,
+          "missed_save": 3,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 18
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 91,
+        "right_95": [
+          84,
+          97
+        ],
+        "over_call": 10,
+        "no_call_n": 64,
+        "over_call_95": [
+          5,
+          16
+        ],
+        "save_on_none": 6,
+        "missed": 0,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          0
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              2,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              7,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              11,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              6,
+              6
+            ],
+            "save-middle": [
+              5,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              3,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              43,
+              50
+            ],
+            "ramble": [
+              15,
+              18
+            ],
+            "stt": [
+              33,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              5,
+              7
+            ],
+            "NONE": [
+              54,
+              64
+            ],
+            "SAVE": [
+              21,
+              22
+            ],
+            "SAVE+ACTION": [
+              11,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              22,
+              24
+            ],
+            "45-79": [
+              40,
+              46
+            ],
+            "80-119": [
+              29,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 97,
+          "binary_acc": 0.9238,
+          "binary_errors": 8,
+          "false_save": 8,
+          "false_save_on_none": 6,
+          "false_save_on_action": 2,
+          "missed_save": 0,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 6
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 91,
+        "right_95": [
+          84,
+          97
+        ],
+        "over_call": 4,
+        "no_call_n": 64,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 2,
+        "missed": 5,
+        "call_n": 41,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              1,
+              4
+            ],
+            "action-nav": [
+              0,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              8,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              7,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              45,
+              50
+            ],
+            "ramble": [
+              13,
+              18
+            ],
+            "stt": [
+              33,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              3,
+              7
+            ],
+            "NONE": [
+              60,
+              64
+            ],
+            "SAVE": [
+              20,
+              22
+            ],
+            "SAVE+ACTION": [
+              8,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              18,
+              24
+            ],
+            "45-79": [
+              42,
+              46
+            ],
+            "80-119": [
+              31,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 4,
+          "false_save_on_none": 2,
+          "false_save_on_action": 2,
+          "missed_save": 3,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 7
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 7.34,
+        "mean_ms": 11.48,
+        "p90_ms": 25.63,
+        "max_ms": 49.02,
+        "avg_encoder_calls": 2.86
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 77.77,
+        "mean_ms": 80.19,
+        "p90_ms": 128.06,
+        "max_ms": 145.69,
+        "avg_encoder_calls": 13.6
+      }
+    },
+    "card376_shipped": {
+      "name": "Card-376 shipped (fp32 ONNX)",
+      "head_json_bytes": 252982,
+      "head_fp32_bytes": 99340,
+      "r1_test": {
+        "n": 304,
+        "right": 292,
+        "right_95": [
+          285,
+          298
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 0,
+        "missed": 5,
+        "call_n": 179,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              18,
+              20
+            ],
+            "action-nav": [
+              14,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              26,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              18,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              21,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              9,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              186,
+              190
+            ],
+            "ramble": [
+              35,
+              39
+            ],
+            "stt": [
+              71,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              71,
+              72
+            ],
+            "SAVE+ACTION": [
+              26,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              37,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              251,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 301,
+          "binary_acc": 0.9901,
+          "binary_errors": 3,
+          "false_save": 2,
+          "false_save_on_none": 0,
+          "false_save_on_action": 2,
+          "missed_save": 1,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 9
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 290,
+        "right_95": [
+          282,
+          297
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 0,
+        "missed": 7,
+        "call_n": 179,
+        "missed_95": [
+          2,
+          13
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              16,
+              19
+            ],
+            "action-email": [
+              18,
+              20
+            ],
+            "action-nav": [
+              14,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              26,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              18,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              21,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              9,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              186,
+              190
+            ],
+            "ramble": [
+              33,
+              39
+            ],
+            "stt": [
+              71,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              70,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              71,
+              72
+            ],
+            "SAVE+ACTION": [
+              26,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              34,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              252,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 301,
+          "binary_acc": 0.9901,
+          "binary_errors": 3,
+          "false_save": 2,
+          "false_save_on_none": 0,
+          "false_save_on_action": 2,
+          "missed_save": 1,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 11
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 98,
+        "right_95": [
+          93,
+          102
+        ],
+        "over_call": 6,
+        "no_call_n": 64,
+        "over_call_95": [
+          2,
+          11
+        ],
+        "save_on_none": 3,
+        "missed": 0,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          0
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              0,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              7,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              7,
+              9
+            ],
+            "multi": [
+              12,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              6,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              8,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              49,
+              50
+            ],
+            "ramble": [
+              15,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              6,
+              7
+            ],
+            "NONE": [
+              58,
+              64
+            ],
+            "SAVE": [
+              22,
+              22
+            ],
+            "SAVE+ACTION": [
+              12,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              21,
+              24
+            ],
+            "45-79": [
+              44,
+              46
+            ],
+            "80-119": [
+              33,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 101,
+          "binary_acc": 0.9619,
+          "binary_errors": 4,
+          "false_save": 4,
+          "false_save_on_none": 3,
+          "false_save_on_action": 1,
+          "missed_save": 0,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 3
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 91,
+        "right_95": [
+          84,
+          97
+        ],
+        "over_call": 8,
+        "no_call_n": 64,
+        "over_call_95": [
+          3,
+          14
+        ],
+        "save_on_none": 5,
+        "missed": 1,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          3
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              8,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              7,
+              9
+            ],
+            "multi": [
+              8,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              6,
+              7
+            ],
+            "unsupported": [
+              7,
+              10
+            ],
+            "vent": [
+              5,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              44,
+              50
+            ],
+            "ramble": [
+              13,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              7,
+              7
+            ],
+            "NONE": [
+              56,
+              64
+            ],
+            "SAVE": [
+              20,
+              22
+            ],
+            "SAVE+ACTION": [
+              8,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              16,
+              24
+            ],
+            "45-79": [
+              43,
+              46
+            ],
+            "80-119": [
+              32,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 95,
+          "binary_acc": 0.9048,
+          "binary_errors": 10,
+          "false_save": 5,
+          "false_save_on_none": 5,
+          "false_save_on_action": 0,
+          "missed_save": 5,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 4
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 7.42,
+        "mean_ms": 13.17,
+        "p90_ms": 37.63,
+        "max_ms": 52.84,
+        "avg_encoder_calls": 3.17
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 92.01,
+        "mean_ms": 101.45,
+        "p90_ms": 144.28,
+        "max_ms": 166.72,
+        "avg_encoder_calls": 17.07
+      }
+    }
+  },
+  "runs": {
+    "frozen_linear": {
+      "run_dir": "~/models/card-379/frozen_linear",
+      "model_dir": "/Users/nick/models/all-MiniLM-L6-v2-router",
+      "head_type": "linear",
+      "thresholds": {
+        "SAVE": 1.5,
+        "ACTION": 2.3
+      },
+      "head_size": {
+        "params": 1925,
+        "fp32_bytes": 7700,
+        "json_bytes": 40805
+      },
+      "r1_dev": {
+        "n": 297,
+        "right": 274,
+        "right_95": [
+          265,
+          283
+        ],
+        "over_call": 4,
+        "no_call_n": 133,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              20
+            ],
+            "action-email": [
+              16,
+              16
+            ],
+            "action-nav": [
+              21,
+              22
+            ],
+            "action-timer": [
+              15,
+              17
+            ],
+            "multi": [
+              17,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              15,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              17,
+              18
+            ],
+            "none-unsupported": [
+              15,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              12,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              171,
+              186
+            ],
+            "ramble": [
+              40,
+              40
+            ],
+            "stt": [
+              63,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              70,
+              75
+            ],
+            "NONE": [
+              129,
+              133
+            ],
+            "SAVE": [
+              58,
+              58
+            ],
+            "SAVE+ACTION": [
+              17,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              44,
+              50
+            ],
+            "<20": [
+              230,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 294,
+          "binary_acc": 0.9899,
+          "binary_errors": 3,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 20
+        }
+      },
+      "r1_test": {
+        "n": 304,
+        "right": 273,
+        "right_95": [
+          262,
+          283
+        ],
+        "over_call": 4,
+        "no_call_n": 125,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 2,
+        "missed": 10,
+        "call_n": 179,
+        "missed_95": [
+          4,
+          16
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              16,
+              19
+            ],
+            "action-email": [
+              19,
+              20
+            ],
+            "action-nav": [
+              15,
+              17
+            ],
+            "action-timer": [
+              20,
+              22
+            ],
+            "multi": [
+              13,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              19,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              21,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              14,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              12,
+              13
+            ],
+            "save-ramble": [
+              10,
+              10
+            ],
+            "save-terse": [
+              10,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              171,
+              190
+            ],
+            "ramble": [
+              37,
+              39
+            ],
+            "stt": [
+              65,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              70,
+              78
+            ],
+            "NONE": [
+              121,
+              125
+            ],
+            "SAVE": [
+              69,
+              72
+            ],
+            "SAVE+ACTION": [
+              13,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              36,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              233,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 299,
+          "binary_acc": 0.9836,
+          "binary_errors": 5,
+          "false_save": 2,
+          "false_save_on_none": 2,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 26
+        }
+      },
+      "r5_dev": {
+        "n": 105,
+        "right": 82,
+        "right_95": [
+          73,
+          90
+        ],
+        "over_call": 12,
+        "no_call_n": 56,
+        "over_call_95": [
+          6,
+          18
+        ],
+        "save_on_none": 9,
+        "missed": 3,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              3,
+              7
+            ],
+            "brainstorm": [
+              6,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              4,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              1,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              5,
+              8
+            ],
+            "unsupported": [
+              2,
+              5
+            ],
+            "vent": [
+              7,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              41,
+              56
+            ],
+            "ramble": [
+              14,
+              17
+            ],
+            "stt": [
+              27,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              14,
+              18
+            ],
+            "NONE": [
+              44,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              1,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              21,
+              27
+            ],
+            "45-79": [
+              40,
+              49
+            ],
+            "80-119": [
+              21,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 92,
+          "binary_acc": 0.8762,
+          "binary_errors": 13,
+          "false_save": 11,
+          "false_save_on_none": 9,
+          "false_save_on_action": 2,
+          "missed_save": 2,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 10
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 88,
+        "right_95": [
+          81,
+          95
+        ],
+        "over_call": 6,
+        "no_call_n": 64,
+        "over_call_95": [
+          2,
+          11
+        ],
+        "save_on_none": 4,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              0,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              8,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              6,
+              9
+            ],
+            "multi": [
+              6,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              3,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              8,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              41,
+              50
+            ],
+            "ramble": [
+              15,
+              18
+            ],
+            "stt": [
+              32,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              5,
+              7
+            ],
+            "NONE": [
+              58,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              6,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              18,
+              24
+            ],
+            "45-79": [
+              40,
+              46
+            ],
+            "80-119": [
+              30,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 5,
+          "false_save_on_none": 4,
+          "false_save_on_action": 1,
+          "missed_save": 2,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 10
+        }
+      },
+      "r1_dev_nopunct": {
+        "n": 297,
+        "right": 267,
+        "right_95": [
+          256,
+          277
+        ],
+        "over_call": 6,
+        "no_call_n": 133,
+        "over_call_95": [
+          2,
+          11
+        ],
+        "save_on_none": 4,
+        "missed": 9,
+        "call_n": 164,
+        "missed_95": [
+          4,
+          15
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              17,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              21,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              16,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              15,
+              16
+            ],
+            "none-knowledge": [
+              12,
+              13
+            ],
+            "none-nearmiss-question": [
+              21,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              16,
+              18
+            ],
+            "none-unsupported": [
+              16,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              12,
+              12
+            ],
+            "save-terse": [
+              7,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              165,
+              186
+            ],
+            "ramble": [
+              39,
+              40
+            ],
+            "stt": [
+              63,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              69,
+              75
+            ],
+            "NONE": [
+              127,
+              133
+            ],
+            "SAVE": [
+              55,
+              58
+            ],
+            "SAVE+ACTION": [
+              16,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              43,
+              50
+            ],
+            "<20": [
+              224,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 288,
+          "binary_acc": 0.9697,
+          "binary_errors": 9,
+          "false_save": 4,
+          "false_save_on_none": 4,
+          "false_save_on_action": 0,
+          "missed_save": 5,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 21
+        }
+      },
+      "r5_dev_nopunct": {
+        "n": 105,
+        "right": 77,
+        "right_95": [
+          67,
+          86
+        ],
+        "over_call": 15,
+        "no_call_n": 56,
+        "over_call_95": [
+          9,
+          21
+        ],
+        "save_on_none": 12,
+        "missed": 6,
+        "call_n": 49,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              3,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              2,
+              7
+            ],
+            "brainstorm": [
+              6,
+              8
+            ],
+            "chat": [
+              5,
+              6
+            ],
+            "knowledge": [
+              3,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              2,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              4,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              5,
+              8
+            ],
+            "unsupported": [
+              2,
+              5
+            ],
+            "vent": [
+              6,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              41,
+              56
+            ],
+            "ramble": [
+              9,
+              17
+            ],
+            "stt": [
+              27,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              12,
+              18
+            ],
+            "NONE": [
+              41,
+              56
+            ],
+            "SAVE": [
+              22,
+              23
+            ],
+            "SAVE+ACTION": [
+              2,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              18,
+              27
+            ],
+            "45-79": [
+              36,
+              49
+            ],
+            "80-119": [
+              23,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 88,
+          "binary_acc": 0.8381,
+          "binary_errors": 17,
+          "false_save": 14,
+          "false_save_on_none": 12,
+          "false_save_on_action": 2,
+          "missed_save": 3,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 11
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 265,
+        "right_95": [
+          253,
+          276
+        ],
+        "over_call": 3,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 2,
+        "missed": 18,
+        "call_n": 179,
+        "missed_95": [
+          11,
+          26
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              15,
+              19
+            ],
+            "action-email": [
+              18,
+              20
+            ],
+            "action-nav": [
+              15,
+              17
+            ],
+            "action-timer": [
+              20,
+              22
+            ],
+            "multi": [
+              11,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              19,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              21,
+              22
+            ],
+            "none-unsupported": [
+              23,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              14,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              12,
+              13
+            ],
+            "save-ramble": [
+              8,
+              10
+            ],
+            "save-terse": [
+              7,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              166,
+              190
+            ],
+            "ramble": [
+              34,
+              39
+            ],
+            "stt": [
+              65,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              68,
+              78
+            ],
+            "NONE": [
+              122,
+              125
+            ],
+            "SAVE": [
+              64,
+              72
+            ],
+            "SAVE+ACTION": [
+              11,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              33,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              228,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 293,
+          "binary_acc": 0.9638,
+          "binary_errors": 11,
+          "false_save": 2,
+          "false_save_on_none": 2,
+          "false_save_on_action": 0,
+          "missed_save": 9,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 28
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 88,
+        "right_95": [
+          81,
+          95
+        ],
+        "over_call": 7,
+        "no_call_n": 64,
+        "over_call_95": [
+          3,
+          12
+        ],
+        "save_on_none": 6,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              0,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              7,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              6,
+              9
+            ],
+            "multi": [
+              6,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              6,
+              7
+            ],
+            "unsupported": [
+              9,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              42,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              32,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              5,
+              7
+            ],
+            "NONE": [
+              57,
+              64
+            ],
+            "SAVE": [
+              20,
+              22
+            ],
+            "SAVE+ACTION": [
+              6,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              17,
+              24
+            ],
+            "45-79": [
+              42,
+              46
+            ],
+            "80-119": [
+              29,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 96,
+          "binary_acc": 0.9143,
+          "binary_errors": 9,
+          "false_save": 7,
+          "false_save_on_none": 6,
+          "false_save_on_action": 1,
+          "missed_save": 2,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 8
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 4.52,
+        "mean_ms": 5.62,
+        "p90_ms": 11.07,
+        "max_ms": 17.45,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 29.11,
+        "mean_ms": 32.73,
+        "p90_ms": 46.18,
+        "max_ms": 56.79,
+        "avg_encoder_calls": 1.0
+      },
+      "r1_test_latency_torch1": {
+        "median_ms": 3.73,
+        "mean_ms": 3.85,
+        "p90_ms": 4.77,
+        "max_ms": 5.53,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_torch1": {
+        "median_ms": 8.6,
+        "mean_ms": 9.23,
+        "p90_ms": 12.2,
+        "max_ms": 15.21,
+        "avg_encoder_calls": 1.0
+      }
+    },
+    "frozen_mlp": {
+      "run_dir": "~/models/card-379/frozen_mlp",
+      "model_dir": "/Users/nick/models/all-MiniLM-L6-v2-router",
+      "head_type": "mlp",
+      "thresholds": {
+        "SAVE": 1.9,
+        "ACTION": 1.4
+      },
+      "head_size": {
+        "params": 24965,
+        "fp32_bytes": 99860,
+        "json_bytes": 519137
+      },
+      "r1_dev": {
+        "n": 297,
+        "right": 282,
+        "right_95": [
+          274,
+          289
+        ],
+        "over_call": 4,
+        "no_call_n": 133,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 2,
+        "call_n": 164,
+        "missed_95": [
+          0,
+          5
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              17,
+              17
+            ],
+            "multi": [
+              23,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              13,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              11,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              176,
+              186
+            ],
+            "ramble": [
+              39,
+              40
+            ],
+            "stt": [
+              67,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              73,
+              75
+            ],
+            "NONE": [
+              129,
+              133
+            ],
+            "SAVE": [
+              57,
+              58
+            ],
+            "SAVE+ACTION": [
+              23,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              47,
+              50
+            ],
+            "<20": [
+              235,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 294,
+          "binary_acc": 0.9899,
+          "binary_errors": 3,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 12
+        }
+      },
+      "r1_test": {
+        "n": 304,
+        "right": 282,
+        "right_95": [
+          273,
+          290
+        ],
+        "over_call": 4,
+        "no_call_n": 125,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 10,
+        "call_n": 179,
+        "missed_95": [
+          4,
+          16
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              17,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              15,
+              17
+            ],
+            "action-timer": [
+              21,
+              22
+            ],
+            "multi": [
+              21,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              19,
+              20
+            ],
+            "none-nearmiss-question": [
+              16,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              14,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              12,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              177,
+              190
+            ],
+            "ramble": [
+              35,
+              39
+            ],
+            "stt": [
+              70,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              73,
+              78
+            ],
+            "NONE": [
+              121,
+              125
+            ],
+            "SAVE": [
+              67,
+              72
+            ],
+            "SAVE+ACTION": [
+              21,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              37,
+              41
+            ],
+            "45-79": [
+              3,
+              4
+            ],
+            "<20": [
+              242,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 297,
+          "binary_acc": 0.977,
+          "binary_errors": 7,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 6,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 15
+        }
+      },
+      "r5_dev": {
+        "n": 105,
+        "right": 90,
+        "right_95": [
+          83,
+          97
+        ],
+        "over_call": 10,
+        "no_call_n": 56,
+        "over_call_95": [
+          5,
+          16
+        ],
+        "save_on_none": 7,
+        "missed": 1,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          3
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              6,
+              7
+            ],
+            "brainstorm": [
+              6,
+              8
+            ],
+            "chat": [
+              5,
+              6
+            ],
+            "knowledge": [
+              4,
+              5
+            ],
+            "memory-talk": [
+              4,
+              6
+            ],
+            "multi": [
+              4,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              7,
+              8
+            ],
+            "unsupported": [
+              2,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              47,
+              56
+            ],
+            "ramble": [
+              13,
+              17
+            ],
+            "stt": [
+              30,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              17,
+              18
+            ],
+            "NONE": [
+              46,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              4,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              24,
+              27
+            ],
+            "45-79": [
+              42,
+              49
+            ],
+            "80-119": [
+              24,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 96,
+          "binary_acc": 0.9143,
+          "binary_errors": 9,
+          "false_save": 7,
+          "false_save_on_none": 7,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 6
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 91,
+        "right_95": [
+          84,
+          97
+        ],
+        "over_call": 5,
+        "no_call_n": 64,
+        "over_call_95": [
+          1,
+          9
+        ],
+        "save_on_none": 2,
+        "missed": 2,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          5
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              6,
+              9
+            ],
+            "multi": [
+              8,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              4,
+              5
+            ],
+            "save-indirect": [
+              3,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              6,
+              7
+            ],
+            "unsupported": [
+              9,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              43,
+              50
+            ],
+            "ramble": [
+              15,
+              18
+            ],
+            "stt": [
+              33,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              6,
+              7
+            ],
+            "NONE": [
+              59,
+              64
+            ],
+            "SAVE": [
+              18,
+              22
+            ],
+            "SAVE+ACTION": [
+              8,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              19,
+              24
+            ],
+            "45-79": [
+              40,
+              46
+            ],
+            "80-119": [
+              32,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 3,
+          "false_save_on_none": 2,
+          "false_save_on_action": 1,
+          "missed_save": 4,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 7
+        }
+      },
+      "r1_dev_nopunct": {
+        "n": 297,
+        "right": 279,
+        "right_95": [
+          271,
+          287
+        ],
+        "over_call": 4,
+        "no_call_n": 133,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              17,
+              17
+            ],
+            "multi": [
+              23,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              13,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              11,
+              12
+            ],
+            "save-terse": [
+              7,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              173,
+              186
+            ],
+            "ramble": [
+              39,
+              40
+            ],
+            "stt": [
+              67,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              73,
+              75
+            ],
+            "NONE": [
+              129,
+              133
+            ],
+            "SAVE": [
+              54,
+              58
+            ],
+            "SAVE+ACTION": [
+              23,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              47,
+              50
+            ],
+            "<20": [
+              232,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 290,
+          "binary_acc": 0.9764,
+          "binary_errors": 7,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 6,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 11
+        }
+      },
+      "r5_dev_nopunct": {
+        "n": 105,
+        "right": 89,
+        "right_95": [
+          81,
+          96
+        ],
+        "over_call": 9,
+        "no_call_n": 56,
+        "over_call_95": [
+          4,
+          14
+        ],
+        "save_on_none": 6,
+        "missed": 3,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              5,
+              7
+            ],
+            "brainstorm": [
+              5,
+              8
+            ],
+            "chat": [
+              5,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              4,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              4,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              6,
+              8
+            ],
+            "unsupported": [
+              4,
+              5
+            ],
+            "vent": [
+              8,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              46,
+              56
+            ],
+            "ramble": [
+              13,
+              17
+            ],
+            "stt": [
+              30,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              16,
+              18
+            ],
+            "NONE": [
+              47,
+              56
+            ],
+            "SAVE": [
+              22,
+              23
+            ],
+            "SAVE+ACTION": [
+              4,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              23,
+              27
+            ],
+            "45-79": [
+              42,
+              49
+            ],
+            "80-119": [
+              24,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 96,
+          "binary_acc": 0.9143,
+          "binary_errors": 9,
+          "false_save": 6,
+          "false_save_on_none": 6,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 7
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 278,
+        "right_95": [
+          268,
+          287
+        ],
+        "over_call": 4,
+        "no_call_n": 125,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 1,
+        "missed": 11,
+        "call_n": 179,
+        "missed_95": [
+          5,
+          18
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              16,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              15,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              17,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              19,
+              20
+            ],
+            "none-nearmiss-question": [
+              16,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              12,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              10,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              175,
+              190
+            ],
+            "ramble": [
+              33,
+              39
+            ],
+            "stt": [
+              70,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              73,
+              78
+            ],
+            "NONE": [
+              121,
+              125
+            ],
+            "SAVE": [
+              67,
+              72
+            ],
+            "SAVE+ACTION": [
+              17,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              35,
+              41
+            ],
+            "45-79": [
+              2,
+              4
+            ],
+            "<20": [
+              241,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 294,
+          "binary_acc": 0.9671,
+          "binary_errors": 10,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 9,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 16
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 87,
+        "right_95": [
+          79,
+          94
+        ],
+        "over_call": 9,
+        "no_call_n": 64,
+        "over_call_95": [
+          4,
+          15
+        ],
+        "save_on_none": 3,
+        "missed": 5,
+        "call_n": 41,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              0,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              6,
+              9
+            ],
+            "multi": [
+              7,
+              12
+            ],
+            "recall": [
+              5,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              6,
+              7
+            ],
+            "unsupported": [
+              6,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              40,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              33,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              5,
+              7
+            ],
+            "NONE": [
+              55,
+              64
+            ],
+            "SAVE": [
+              20,
+              22
+            ],
+            "SAVE+ACTION": [
+              7,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              17,
+              24
+            ],
+            "45-79": [
+              40,
+              46
+            ],
+            "80-119": [
+              30,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 96,
+          "binary_acc": 0.9143,
+          "binary_errors": 9,
+          "false_save": 4,
+          "false_save_on_none": 3,
+          "false_save_on_action": 1,
+          "missed_save": 5,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 9
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 4.54,
+        "mean_ms": 5.63,
+        "p90_ms": 11.13,
+        "max_ms": 17.46,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 29.17,
+        "mean_ms": 32.76,
+        "p90_ms": 46.36,
+        "max_ms": 56.74,
+        "avg_encoder_calls": 1.0
+      },
+      "r1_test_latency_torch1": {
+        "median_ms": 3.78,
+        "mean_ms": 3.91,
+        "p90_ms": 4.8,
+        "max_ms": 5.71,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_torch1": {
+        "median_ms": 8.48,
+        "mean_ms": 9.24,
+        "p90_ms": 12.27,
+        "max_ms": 15.21,
+        "avg_encoder_calls": 1.0
+      }
+    },
+    "top2_linear_r1": {
+      "run_dir": "/Users/nick/models/card-379/top2_linear_r1",
+      "model_dir": "/Users/nick/models/card-379/top2_linear_r1",
+      "head_type": "linear",
+      "thresholds": {
+        "SAVE": 2.25,
+        "ACTION": 2.9
+      },
+      "head_size": {
+        "params": 1925,
+        "fp32_bytes": 7700,
+        "json_bytes": 41479
+      },
+      "r1_dev": {
+        "n": 297,
+        "right": 287,
+        "right_95": [
+          281,
+          293
+        ],
+        "over_call": 4,
+        "no_call_n": 133,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 2,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              30,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              23,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              14,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              10,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              182,
+              186
+            ],
+            "ramble": [
+              36,
+              40
+            ],
+            "stt": [
+              69,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              75
+            ],
+            "NONE": [
+              129,
+              133
+            ],
+            "SAVE": [
+              56,
+              58
+            ],
+            "SAVE+ACTION": [
+              30,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              46,
+              50
+            ],
+            "<20": [
+              241,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 292,
+          "binary_acc": 0.9832,
+          "binary_errors": 5,
+          "false_save": 2,
+          "false_save_on_none": 2,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 5
+        }
+      },
+      "r1_test": {
+        "n": 304,
+        "right": 296,
+        "right_95": [
+          290,
+          301
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 0,
+        "missed": 6,
+        "call_n": 179,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              16,
+              17
+            ],
+            "action-timer": [
+              21,
+              22
+            ],
+            "multi": [
+              29,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              187,
+              190
+            ],
+            "ramble": [
+              36,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              75,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              69,
+              72
+            ],
+            "SAVE+ACTION": [
+              29,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              38,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              254,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 301,
+          "binary_acc": 0.9901,
+          "binary_errors": 3,
+          "false_save": 0,
+          "false_save_on_none": 0,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 5
+        }
+      },
+      "r5_dev": {
+        "n": 105,
+        "right": 102,
+        "right_95": [
+          98,
+          105
+        ],
+        "over_call": 2,
+        "no_call_n": 56,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 0,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          0
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              7,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              7,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              8,
+              8
+            ],
+            "unsupported": [
+              5,
+              5
+            ],
+            "vent": [
+              8,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              53,
+              56
+            ],
+            "ramble": [
+              17,
+              17
+            ],
+            "stt": [
+              32,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              18,
+              18
+            ],
+            "NONE": [
+              54,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              7,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              26,
+              27
+            ],
+            "45-79": [
+              49,
+              49
+            ],
+            "80-119": [
+              27,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 103,
+          "binary_acc": 0.981,
+          "binary_errors": 2,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 1,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 1
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 99,
+        "right_95": [
+          94,
+          103
+        ],
+        "over_call": 2,
+        "no_call_n": 64,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 2,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          6
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              6,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              11,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              3,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              49,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              36,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              7,
+              7
+            ],
+            "NONE": [
+              62,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              11,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              22,
+              24
+            ],
+            "45-79": [
+              44,
+              46
+            ],
+            "80-119": [
+              33,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 99,
+          "binary_acc": 0.9429,
+          "binary_errors": 6,
+          "false_save": 2,
+          "false_save_on_none": 2,
+          "false_save_on_action": 0,
+          "missed_save": 4,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 0
+        }
+      },
+      "r1_dev_nopunct": {
+        "n": 297,
+        "right": 287,
+        "right_95": [
+          281,
+          293
+        ],
+        "over_call": 3,
+        "no_call_n": 133,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              29,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              14,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              10,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              182,
+              186
+            ],
+            "ramble": [
+              36,
+              40
+            ],
+            "stt": [
+              69,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              75
+            ],
+            "NONE": [
+              130,
+              133
+            ],
+            "SAVE": [
+              56,
+              58
+            ],
+            "SAVE+ACTION": [
+              29,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              46,
+              50
+            ],
+            "<20": [
+              241,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 293,
+          "binary_acc": 0.9865,
+          "binary_errors": 4,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 6
+        }
+      },
+      "r5_dev_nopunct": {
+        "n": 105,
+        "right": 99,
+        "right_95": [
+          94,
+          103
+        ],
+        "over_call": 1,
+        "no_call_n": 56,
+        "over_call_95": [
+          0,
+          3
+        ],
+        "save_on_none": 1,
+        "missed": 2,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          5
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              5,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              5,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              8,
+              8
+            ],
+            "unsupported": [
+              5,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              52,
+              56
+            ],
+            "ramble": [
+              15,
+              17
+            ],
+            "stt": [
+              32,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              16,
+              18
+            ],
+            "NONE": [
+              55,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              5,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              24,
+              27
+            ],
+            "45-79": [
+              47,
+              49
+            ],
+            "80-119": [
+              28,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 102,
+          "binary_acc": 0.9714,
+          "binary_errors": 3,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 3
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 296,
+        "right_95": [
+          290,
+          301
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 0,
+        "missed": 6,
+        "call_n": 179,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              16,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              29,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              6,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              188,
+              190
+            ],
+            "ramble": [
+              35,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              76,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              68,
+              72
+            ],
+            "SAVE+ACTION": [
+              29,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              37,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              255,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 300,
+          "binary_acc": 0.9868,
+          "binary_errors": 4,
+          "false_save": 0,
+          "false_save_on_none": 0,
+          "false_save_on_action": 0,
+          "missed_save": 4,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 4
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 97,
+        "right_95": [
+          92,
+          102
+        ],
+        "over_call": 2,
+        "no_call_n": 64,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          6
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              9,
+              12
+            ],
+            "recall": [
+              5,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              3,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              47,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              36,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              7,
+              7
+            ],
+            "NONE": [
+              62,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              9,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              20,
+              24
+            ],
+            "45-79": [
+              44,
+              46
+            ],
+            "80-119": [
+              33,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 99,
+          "binary_acc": 0.9429,
+          "binary_errors": 6,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 5,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 2
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 4.92,
+        "mean_ms": 5.92,
+        "p90_ms": 11.56,
+        "max_ms": 18.45,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 30.12,
+        "mean_ms": 33.37,
+        "p90_ms": 47.16,
+        "max_ms": 57.46,
+        "avg_encoder_calls": 1.0
+      },
+      "r1_test_latency_torch1": {
+        "median_ms": 4.24,
+        "mean_ms": 4.36,
+        "p90_ms": 5.21,
+        "max_ms": 6.16,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_torch1": {
+        "median_ms": 9.14,
+        "mean_ms": 9.89,
+        "p90_ms": 13.01,
+        "max_ms": 15.57,
+        "avg_encoder_calls": 1.0
+      }
+    },
+    "top2_mlp_r1": {
+      "run_dir": "/Users/nick/models/card-379/top2_mlp_r1",
+      "model_dir": "/Users/nick/models/card-379/top2_mlp_r1",
+      "head_type": "mlp",
+      "thresholds": {
+        "SAVE": 2.6,
+        "ACTION": 3.1
+      },
+      "head_size": {
+        "params": 24965,
+        "fp32_bytes": 99860,
+        "json_bytes": 525722
+      },
+      "r1_dev": {
+        "n": 297,
+        "right": 288,
+        "right_95": [
+          282,
+          293
+        ],
+        "over_call": 3,
+        "no_call_n": 133,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              30,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              14,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              10,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              183,
+              186
+            ],
+            "ramble": [
+              36,
+              40
+            ],
+            "stt": [
+              69,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              75
+            ],
+            "NONE": [
+              130,
+              133
+            ],
+            "SAVE": [
+              56,
+              58
+            ],
+            "SAVE+ACTION": [
+              30,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              46,
+              50
+            ],
+            "<20": [
+              242,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 293,
+          "binary_acc": 0.9865,
+          "binary_errors": 4,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 5
+        }
+      },
+      "r1_test": {
+        "n": 304,
+        "right": 295,
+        "right_95": [
+          289,
+          300
+        ],
+        "over_call": 3,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 0,
+        "missed": 6,
+        "call_n": 179,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              16,
+              17
+            ],
+            "action-timer": [
+              21,
+              22
+            ],
+            "multi": [
+              29,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              21,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              187,
+              190
+            ],
+            "ramble": [
+              35,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              75,
+              78
+            ],
+            "NONE": [
+              122,
+              125
+            ],
+            "SAVE": [
+              69,
+              72
+            ],
+            "SAVE+ACTION": [
+              29,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              37,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              254,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 301,
+          "binary_acc": 0.9901,
+          "binary_errors": 3,
+          "false_save": 0,
+          "false_save_on_none": 0,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 6
+        }
+      },
+      "r5_dev": {
+        "n": 105,
+        "right": 102,
+        "right_95": [
+          98,
+          105
+        ],
+        "over_call": 1,
+        "no_call_n": 56,
+        "over_call_95": [
+          0,
+          3
+        ],
+        "save_on_none": 1,
+        "missed": 1,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          3
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              7,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              7,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              5,
+              6
+            ],
+            "story": [
+              8,
+              8
+            ],
+            "unsupported": [
+              5,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              54,
+              56
+            ],
+            "ramble": [
+              16,
+              17
+            ],
+            "stt": [
+              32,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              18,
+              18
+            ],
+            "NONE": [
+              55,
+              56
+            ],
+            "SAVE": [
+              22,
+              23
+            ],
+            "SAVE+ACTION": [
+              7,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              25,
+              27
+            ],
+            "45-79": [
+              49,
+              49
+            ],
+            "80-119": [
+              28,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 102,
+          "binary_acc": 0.9714,
+          "binary_errors": 3,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 0
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 97,
+        "right_95": [
+          92,
+          102
+        ],
+        "over_call": 2,
+        "no_call_n": 64,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              9,
+              12
+            ],
+            "recall": [
+              5,
+              6
+            ],
+            "save-end": [
+              4,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              49,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              7,
+              7
+            ],
+            "NONE": [
+              62,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              9,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              22,
+              24
+            ],
+            "45-79": [
+              43,
+              46
+            ],
+            "80-119": [
+              32,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 6,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 1
+        }
+      },
+      "r1_dev_nopunct": {
+        "n": 297,
+        "right": 287,
+        "right_95": [
+          281,
+          293
+        ],
+        "over_call": 3,
+        "no_call_n": 133,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              22,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              29,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              16,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              14,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              10,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              183,
+              186
+            ],
+            "ramble": [
+              35,
+              40
+            ],
+            "stt": [
+              69,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              75
+            ],
+            "NONE": [
+              130,
+              133
+            ],
+            "SAVE": [
+              56,
+              58
+            ],
+            "SAVE+ACTION": [
+              29,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              45,
+              50
+            ],
+            "<20": [
+              242,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 293,
+          "binary_acc": 0.9865,
+          "binary_errors": 4,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 3,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 6
+        }
+      },
+      "r5_dev_nopunct": {
+        "n": 105,
+        "right": 96,
+        "right_95": [
+          90,
+          101
+        ],
+        "over_call": 1,
+        "no_call_n": 56,
+        "over_call_95": [
+          0,
+          3
+        ],
+        "save_on_none": 1,
+        "missed": 5,
+        "call_n": 49,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              5,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              5,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              3,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              5,
+              6
+            ],
+            "story": [
+              8,
+              8
+            ],
+            "unsupported": [
+              5,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              51,
+              56
+            ],
+            "ramble": [
+              13,
+              17
+            ],
+            "stt": [
+              32,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              16,
+              18
+            ],
+            "NONE": [
+              55,
+              56
+            ],
+            "SAVE": [
+              20,
+              23
+            ],
+            "SAVE+ACTION": [
+              5,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              22,
+              27
+            ],
+            "45-79": [
+              47,
+              49
+            ],
+            "80-119": [
+              27,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 99,
+          "binary_acc": 0.9429,
+          "binary_errors": 6,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 5,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 3
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 295,
+        "right_95": [
+          289,
+          300
+        ],
+        "over_call": 3,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 0,
+        "missed": 6,
+        "call_n": 179,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              16,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              29,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              21,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              10,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              187,
+              190
+            ],
+            "ramble": [
+              35,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              76,
+              78
+            ],
+            "NONE": [
+              122,
+              125
+            ],
+            "SAVE": [
+              68,
+              72
+            ],
+            "SAVE+ACTION": [
+              29,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              37,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              254,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 300,
+          "binary_acc": 0.9868,
+          "binary_errors": 4,
+          "false_save": 0,
+          "false_save_on_none": 0,
+          "false_save_on_action": 0,
+          "missed_save": 4,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 5
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 96,
+        "right_95": [
+          90,
+          101
+        ],
+        "over_call": 2,
+        "no_call_n": 64,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          6
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              2,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              7,
+              7
+            ],
+            "chat": [
+              9,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              8,
+              12
+            ],
+            "recall": [
+              5,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              3,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              47,
+              50
+            ],
+            "ramble": [
+              15,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              7,
+              7
+            ],
+            "NONE": [
+              62,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              8,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              21,
+              24
+            ],
+            "45-79": [
+              43,
+              46
+            ],
+            "80-119": [
+              32,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 6,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 2
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 4.6,
+        "mean_ms": 5.65,
+        "p90_ms": 11.06,
+        "max_ms": 17.34,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 29.05,
+        "mean_ms": 32.51,
+        "p90_ms": 45.81,
+        "max_ms": 56.16,
+        "avg_encoder_calls": 1.0
+      },
+      "r1_test_latency_torch1": {
+        "median_ms": 4.17,
+        "mean_ms": 4.28,
+        "p90_ms": 5.21,
+        "max_ms": 6.19,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_torch1": {
+        "median_ms": 9.37,
+        "mean_ms": 10.11,
+        "p90_ms": 13.3,
+        "max_ms": 16.7,
+        "avg_encoder_calls": 1.0
+      }
+    },
+    "top2_linear_c376": {
+      "run_dir": "/Users/nick/models/card-379/top2_linear_c376",
+      "model_dir": "/Users/nick/models/card-379/top2_linear_c376",
+      "head_type": "linear",
+      "thresholds": {
+        "SAVE": 1.2,
+        "ACTION": 3.0
+      },
+      "head_size": {
+        "params": 1925,
+        "fp32_bytes": 7700,
+        "json_bytes": 41538
+      },
+      "r1_dev": {
+        "n": 297,
+        "right": 288,
+        "right_95": [
+          282,
+          293
+        ],
+        "over_call": 4,
+        "no_call_n": 133,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 2,
+        "missed": 5,
+        "call_n": 164,
+        "missed_95": [
+          1,
+          10
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              16,
+              16
+            ],
+            "action-nav": [
+              21,
+              22
+            ],
+            "action-timer": [
+              16,
+              17
+            ],
+            "multi": [
+              31,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              15,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              14,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              10,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              183,
+              186
+            ],
+            "ramble": [
+              38,
+              40
+            ],
+            "stt": [
+              67,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              72,
+              75
+            ],
+            "NONE": [
+              129,
+              133
+            ],
+            "SAVE": [
+              56,
+              58
+            ],
+            "SAVE+ACTION": [
+              31,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              48,
+              50
+            ],
+            "<20": [
+              240,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 293,
+          "binary_acc": 0.9865,
+          "binary_errors": 4,
+          "false_save": 2,
+          "false_save_on_none": 2,
+          "false_save_on_action": 0,
+          "missed_save": 2,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 5
+        }
+      },
+      "r1_test": {
+        "n": 304,
+        "right": 297,
+        "right_95": [
+          292,
+          302
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 4,
+        "call_n": 179,
+        "missed_95": [
+          1,
+          8
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              19,
+              20
+            ],
+            "action-nav": [
+              17,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              29,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              7,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              187,
+              190
+            ],
+            "ramble": [
+              37,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              76,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              69,
+              72
+            ],
+            "SAVE+ACTION": [
+              29,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              38,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              255,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 299,
+          "binary_acc": 0.9836,
+          "binary_errors": 5,
+          "false_save": 2,
+          "false_save_on_none": 1,
+          "false_save_on_action": 1,
+          "missed_save": 3,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 2
+        }
+      },
+      "r5_dev": {
+        "n": 105,
+        "right": 99,
+        "right_95": [
+          94,
+          103
+        ],
+        "over_call": 4,
+        "no_call_n": 56,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 4,
+        "missed": 1,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          3
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              2,
+              2
+            ],
+            "action-nav": [
+              4,
+              5
+            ],
+            "action-timer": [
+              7,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              7,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              7,
+              8
+            ],
+            "unsupported": [
+              3,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              52,
+              56
+            ],
+            "ramble": [
+              17,
+              17
+            ],
+            "stt": [
+              30,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              17,
+              18
+            ],
+            "NONE": [
+              52,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              7,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              24,
+              27
+            ],
+            "45-79": [
+              47,
+              49
+            ],
+            "80-119": [
+              28,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 100,
+          "binary_acc": 0.9524,
+          "binary_errors": 5,
+          "false_save": 4,
+          "false_save_on_none": 4,
+          "false_save_on_action": 0,
+          "missed_save": 1,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 1
+        }
+      },
+      "r5_test": {
+        "n": 105,
+        "right": 96,
+        "right_95": [
+          90,
+          101
+        ],
+        "over_call": 4,
+        "no_call_n": 64,
+        "over_call_95": [
+          1,
+          8
+        ],
+        "save_on_none": 3,
+        "missed": 3,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          7
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              6,
+              7
+            ],
+            "chat": [
+              8,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              11,
+              12
+            ],
+            "recall": [
+              5,
+              6
+            ],
+            "save-end": [
+              4,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              48,
+              50
+            ],
+            "ramble": [
+              14,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              6,
+              7
+            ],
+            "NONE": [
+              60,
+              64
+            ],
+            "SAVE": [
+              19,
+              22
+            ],
+            "SAVE+ACTION": [
+              11,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              20,
+              24
+            ],
+            "45-79": [
+              45,
+              46
+            ],
+            "80-119": [
+              31,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 97,
+          "binary_acc": 0.9238,
+          "binary_errors": 8,
+          "false_save": 4,
+          "false_save_on_none": 3,
+          "false_save_on_action": 1,
+          "missed_save": 4,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 1
+        }
+      },
+      "r1_dev_nopunct": {
+        "n": 297,
+        "right": 288,
+        "right_95": [
+          282,
+          293
+        ],
+        "over_call": 3,
+        "no_call_n": 133,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 1,
+        "missed": 6,
+        "call_n": 164,
+        "missed_95": [
+          2,
+          11
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              19,
+              20
+            ],
+            "action-email": [
+              15,
+              16
+            ],
+            "action-nav": [
+              21,
+              22
+            ],
+            "action-timer": [
+              15,
+              17
+            ],
+            "multi": [
+              31,
+              31
+            ],
+            "none-brainstorm": [
+              23,
+              23
+            ],
+            "none-chat": [
+              15,
+              16
+            ],
+            "none-knowledge": [
+              13,
+              13
+            ],
+            "none-nearmiss-question": [
+              22,
+              22
+            ],
+            "none-nearmiss-statement": [
+              24,
+              24
+            ],
+            "none-recall": [
+              18,
+              18
+            ],
+            "none-unsupported": [
+              15,
+              17
+            ],
+            "save-casual": [
+              12,
+              12
+            ],
+            "save-indirect": [
+              7,
+              7
+            ],
+            "save-plain": [
+              9,
+              9
+            ],
+            "save-question": [
+              8,
+              8
+            ],
+            "save-ramble": [
+              11,
+              12
+            ],
+            "save-terse": [
+              10,
+              10
+            ]
+          },
+          "style": {
+            "clean": [
+              184,
+              186
+            ],
+            "ramble": [
+              37,
+              40
+            ],
+            "stt": [
+              67,
+              71
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              70,
+              75
+            ],
+            "NONE": [
+              130,
+              133
+            ],
+            "SAVE": [
+              57,
+              58
+            ],
+            "SAVE+ACTION": [
+              31,
+              31
+            ]
+          },
+          "words": {
+            "20-44": [
+              47,
+              50
+            ],
+            "<20": [
+              241,
+              247
+            ]
+          }
+        },
+        "binary": {
+          "n": 297,
+          "binary_right": 295,
+          "binary_acc": 0.9933,
+          "binary_errors": 2,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 1,
+          "save_n": 89,
+          "non_save_n": 208,
+          "same_save_mismatches": 7
+        }
+      },
+      "r5_dev_nopunct": {
+        "n": 105,
+        "right": 98,
+        "right_95": [
+          93,
+          103
+        ],
+        "over_call": 3,
+        "no_call_n": 56,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 3,
+        "missed": 1,
+        "call_n": 49,
+        "missed_95": [
+          0,
+          3
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              4,
+              4
+            ],
+            "action-email": [
+              1,
+              2
+            ],
+            "action-nav": [
+              5,
+              5
+            ],
+            "action-timer": [
+              6,
+              7
+            ],
+            "brainstorm": [
+              8,
+              8
+            ],
+            "chat": [
+              6,
+              6
+            ],
+            "knowledge": [
+              5,
+              5
+            ],
+            "memory-talk": [
+              5,
+              6
+            ],
+            "multi": [
+              6,
+              8
+            ],
+            "recall": [
+              9,
+              9
+            ],
+            "save-end": [
+              7,
+              7
+            ],
+            "save-indirect": [
+              5,
+              5
+            ],
+            "save-middle": [
+              5,
+              5
+            ],
+            "save-start": [
+              6,
+              6
+            ],
+            "story": [
+              7,
+              8
+            ],
+            "unsupported": [
+              4,
+              5
+            ],
+            "vent": [
+              9,
+              9
+            ]
+          },
+          "style": {
+            "clean": [
+              53,
+              56
+            ],
+            "ramble": [
+              15,
+              17
+            ],
+            "stt": [
+              30,
+              32
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              16,
+              18
+            ],
+            "NONE": [
+              53,
+              56
+            ],
+            "SAVE": [
+              23,
+              23
+            ],
+            "SAVE+ACTION": [
+              6,
+              8
+            ]
+          },
+          "words": {
+            "120+": [
+              23,
+              27
+            ],
+            "45-79": [
+              47,
+              49
+            ],
+            "80-119": [
+              28,
+              29
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 100,
+          "binary_acc": 0.9524,
+          "binary_errors": 5,
+          "false_save": 4,
+          "false_save_on_none": 3,
+          "false_save_on_action": 1,
+          "missed_save": 1,
+          "save_n": 31,
+          "non_save_n": 74,
+          "same_save_mismatches": 2
+        }
+      },
+      "r1_test_nopunct": {
+        "n": 304,
+        "right": 299,
+        "right_95": [
+          294,
+          303
+        ],
+        "over_call": 2,
+        "no_call_n": 125,
+        "over_call_95": [
+          0,
+          5
+        ],
+        "save_on_none": 1,
+        "missed": 2,
+        "call_n": 179,
+        "missed_95": [
+          0,
+          5
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              18,
+              19
+            ],
+            "action-email": [
+              20,
+              20
+            ],
+            "action-nav": [
+              17,
+              17
+            ],
+            "action-timer": [
+              22,
+              22
+            ],
+            "multi": [
+              28,
+              29
+            ],
+            "none-brainstorm": [
+              12,
+              12
+            ],
+            "none-chat": [
+              14,
+              14
+            ],
+            "none-knowledge": [
+              20,
+              20
+            ],
+            "none-nearmiss-question": [
+              17,
+              18
+            ],
+            "none-nearmiss-statement": [
+              16,
+              16
+            ],
+            "none-recall": [
+              22,
+              22
+            ],
+            "none-unsupported": [
+              22,
+              23
+            ],
+            "save-casual": [
+              10,
+              10
+            ],
+            "save-indirect": [
+              15,
+              15
+            ],
+            "save-plain": [
+              13,
+              13
+            ],
+            "save-question": [
+              13,
+              13
+            ],
+            "save-ramble": [
+              9,
+              10
+            ],
+            "save-terse": [
+              11,
+              11
+            ]
+          },
+          "style": {
+            "clean": [
+              187,
+              190
+            ],
+            "ramble": [
+              39,
+              39
+            ],
+            "stt": [
+              73,
+              75
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              77,
+              78
+            ],
+            "NONE": [
+              123,
+              125
+            ],
+            "SAVE": [
+              71,
+              72
+            ],
+            "SAVE+ACTION": [
+              28,
+              29
+            ]
+          },
+          "words": {
+            "20-44": [
+              40,
+              41
+            ],
+            "45-79": [
+              4,
+              4
+            ],
+            "<20": [
+              255,
+              259
+            ]
+          }
+        },
+        "binary": {
+          "n": 304,
+          "binary_right": 302,
+          "binary_acc": 0.9934,
+          "binary_errors": 2,
+          "false_save": 1,
+          "false_save_on_none": 1,
+          "false_save_on_action": 0,
+          "missed_save": 1,
+          "save_n": 101,
+          "non_save_n": 203,
+          "same_save_mismatches": 3
+        }
+      },
+      "r5_test_nopunct": {
+        "n": 105,
+        "right": 98,
+        "right_95": [
+          93,
+          102
+        ],
+        "over_call": 3,
+        "no_call_n": 64,
+        "over_call_95": [
+          0,
+          7
+        ],
+        "save_on_none": 3,
+        "missed": 2,
+        "call_n": 41,
+        "missed_95": [
+          0,
+          5
+        ],
+        "by": {
+          "kind": {
+            "action-calendar": [
+              1,
+              2
+            ],
+            "action-email": [
+              4,
+              4
+            ],
+            "action-nav": [
+              1,
+              1
+            ],
+            "brainstorm": [
+              6,
+              7
+            ],
+            "chat": [
+              8,
+              9
+            ],
+            "knowledge": [
+              10,
+              10
+            ],
+            "memory-talk": [
+              8,
+              9
+            ],
+            "multi": [
+              11,
+              12
+            ],
+            "recall": [
+              6,
+              6
+            ],
+            "save-end": [
+              5,
+              5
+            ],
+            "save-indirect": [
+              4,
+              6
+            ],
+            "save-middle": [
+              6,
+              6
+            ],
+            "save-start": [
+              5,
+              5
+            ],
+            "story": [
+              7,
+              7
+            ],
+            "unsupported": [
+              10,
+              10
+            ],
+            "vent": [
+              6,
+              6
+            ]
+          },
+          "style": {
+            "clean": [
+              48,
+              50
+            ],
+            "ramble": [
+              16,
+              18
+            ],
+            "stt": [
+              34,
+              37
+            ]
+          },
+          "intent": {
+            "ACTION": [
+              6,
+              7
+            ],
+            "NONE": [
+              61,
+              64
+            ],
+            "SAVE": [
+              20,
+              22
+            ],
+            "SAVE+ACTION": [
+              11,
+              12
+            ]
+          },
+          "words": {
+            "120+": [
+              21,
+              24
+            ],
+            "45-79": [
+              44,
+              46
+            ],
+            "80-119": [
+              33,
+              35
+            ]
+          }
+        },
+        "binary": {
+          "n": 105,
+          "binary_right": 98,
+          "binary_acc": 0.9333,
+          "binary_errors": 7,
+          "false_save": 4,
+          "false_save_on_none": 3,
+          "false_save_on_action": 1,
+          "missed_save": 3,
+          "save_n": 34,
+          "non_save_n": 71,
+          "same_save_mismatches": 0
+        }
+      },
+      "r1_test_latency_ort1": {
+        "median_ms": 4.48,
+        "mean_ms": 5.57,
+        "p90_ms": 10.96,
+        "max_ms": 17.29,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_ort1": {
+        "median_ms": 28.86,
+        "mean_ms": 32.34,
+        "p90_ms": 45.48,
+        "max_ms": 55.72,
+        "avg_encoder_calls": 1.0
+      },
+      "r1_test_latency_torch1": {
+        "median_ms": 3.73,
+        "mean_ms": 3.86,
+        "p90_ms": 4.84,
+        "max_ms": 5.64,
+        "avg_encoder_calls": 1.0
+      },
+      "r5_test_latency_torch1": {
+        "median_ms": 8.47,
+        "mean_ms": 9.2,
+        "p90_ms": 12.18,
+        "max_ms": 15.26,
+        "avg_encoder_calls": 1.0
+      }
+    }
+  },
+  "encoder_sizes_bytes": {
+    "v062_shipped_onnx": 90419576,
+    "card376_shipped_onnx": 90399664,
+    "top2_linear_r1_onnx": 90390719,
+    "top2_mlp_r1_onnx": 90390719,
+    "top2_linear_c376_onnx": 90390719
+  }
+}
