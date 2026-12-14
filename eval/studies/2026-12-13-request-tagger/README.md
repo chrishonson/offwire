@@ -1,6 +1,6 @@
 # Per-Token Request Tagger Study (card-379)
 
-Experiment on branch `agent/card-379` (local Mac only, no app code changes, no cloud spend). Trains a per-token BIO tagger (`O`, `B-SAVE`, `I-SAVE`, `B-ACTION`, `I-ACTION`) on the shipped fine-tuned MiniLM encoder (`~/models/all-MiniLM-L6-v2-router`, plus an ablation starting from card-376's `~/models/card-376/ft_4b_3e4`), using **only** the training pool (`eval/router/routes.json`, `eval/router/fit.json`, `eval/router/train.jsonl`; 1,535 items) plus synthetic multi-sentence and punctuation-free STT compositions built strictly per fold. Thresholds were fitted out-of-fold on held-out pool folds; neither `heldout.jsonl` nor `long.jsonl` test halves were ever used to train or select hyperparameters.
+Experiment on branch `agent/card-379` (local Mac only, no app code changes, no cloud spend). Trains a per-token BIO tagger (`O`, `B-SAVE`, `I-SAVE`, `B-ACTION`, `I-ACTION`) on the shipped fine-tuned MiniLM encoder (`~/models/all-MiniLM-L6-v2-router`, plus an ablation starting from card-376's `~/models/card-376/ft_4b_3e4`), using **only** the training pool (`eval/router/routes.json`, `eval/router/fit.json`, `eval/router/train.jsonl`; 1,535 items) plus synthetic multi-sentence and punctuation-free STT compositions built strictly per fold. Model weights and decision thresholds were fitted strictly on the training pool / 5-fold out-of-fold CV (never on `heldout.jsonl` or `long.jsonl`). However, `eval-tagger` evaluates both `dev` and `test` halves in a single pass, so test-half numbers were visible after each run and contributed to choosing the headline run (`top2_linear_r1` over `top2_mlp_r1`; see [Hyperparameter & Model Selection](#hyperparameter--model-selection)).
 
 ## Verdict & Target Check
 
@@ -29,7 +29,7 @@ Frozen-encoder heads (`frozen_linear` `273/304` R1 / `88/105` R5; `frozen_mlp` `
 | **Tagger: Top-2 64-MLP** (`v0.6.2` base, `top2_mlp_r1`) | 295/304 (289–300) | 295/304 (289–300) | 3 / 6 / 0 | **301/304** | 97/105 (92–102) | 96/105 (90–101) | **2** / 3 / 1 | 98/105 |
 | **Tagger: Top-2 Linear** (`c376` base, `top2_linear_c376`) | **297/304** (292–302) | **299/304** (294–303) | 2 / 4 / 1 | 299/304 | 96/105 (90–101) | **98/105** (93–102) | 4 / 3 / 3 | 97/105 |
 
-*Note: Card-376's pre-rebase int8 round (`a711912`, `4B 3e-4 + l2=0.003 + expseg + c26`) is taken from the [card-376 study](file:///Users/nick/cp-slots/slot-2/card-379/eval/studies/2026-12-09-router-weak-spots/README.md) for reference; no-punct R1/R5 and binary `save_note` were not recorded in that pre-rebase int8 log.*
+*Note: Card-376's pre-rebase int8 round (`a711912`, `4B 3e-4 + l2=0.003 + expseg + c26`) is taken from the [card-376 study](../2026-12-09-router-weak-spots/README.md) for reference; no-punct R1/R5 and binary `save_note` were not recorded in that pre-rebase int8 log.*
 
 ---
 
@@ -84,7 +84,7 @@ All latencies measured on Mac CPU with **1 thread** (`ORT intra_op_num_threads=1
 
 ## Card-369 / LiteRT-LM `EmbeddingEngine` Cost Note
 
-Card-369 ([2026-12-06-lean-runtime](file:///Users/nick/cp-slots/slot-2/card-379/eval/studies/2026-12-06-lean-runtime/README.md)) moved the router onto LiteRT-LM's `EmbeddingEngine` (which was later reverted in `214e425`/`773fa54`, leaving `main` on fp32 ONNX Runtime today). Two constraints block running a per-token tagger on `EmbeddingEngine`:
+Card-369 ([2026-12-06-lean-runtime](../2026-12-06-lean-runtime/README.md)) moved the router onto LiteRT-LM's `EmbeddingEngine` (which was later reverted in `214e425`/`773fa54`, leaving `main` on fp32 ONNX Runtime today). Two constraints block running a per-token tagger on `EmbeddingEngine`:
 
 1. **Single pooled vector output**: `EmbeddingEngine` returns only a single mean-pooled 384-d sentence embedding per call, discarding the `(seq_len, 384)` `last_hidden_state` needed to tag token spans.
 2. **128-token hard cap**: `EmbeddingEngine` throws on inputs exceeding 128 WordPiece tokens, whereas 78/210 messages in `long.jsonl` exceed 128 tokens (max 198, all `<= 256`).
@@ -165,6 +165,16 @@ Therefore, shipping a per-token request tagger requires token-level `last_hidden
   - `top2_linear_r1`: OOF `3712/3870` (cost `515.83`), thresholds `{'SAVE': 2.25, 'ACTION': 2.9}`, ONNX parity max diff `4.80e-6` -> R1 `296/304` (np `296/304`), R5 `99/105` (np `97/105`).
   - `top2_linear_c376`: OOF `3745/3870` (cost `457.45`), thresholds `{'SAVE': 1.2, 'ACTION': 3.0}`, ONNX parity max diff `3.73e-6` -> R1 `297/304` (np `299/304`), R5 `96/105` (np `98/105`).
 
+### Hyperparameter & Model Selection
+
+- **Frozen runs** (`frozen_linear`: `--epochs 15 --lr 3e-3 --o-weight 0.4 --weak-weight 0.0`; `frozen_mlp`: `--epochs 15 --lr 2e-3 --o-weight 0.4 --weak-weight 0.0`): chosen by hand up front (slightly longer than the CLI default 12 epochs, with a higher learning rate `3e-3` for the linear head vs `2e-3` for the 64-unit MLP) with no sweep on dev or test. One exploratory frozen MLP probe (`frozen_mlp_ow1`, `--o-weight 1.0 --weak-weight 0.2`) was also run and checked on OOF CV (`3410/3870`, cost `1338.22` vs `frozen_mlp` `3433/3870`, cost `1349.55`; omitted from `results.json`).
+- **Top-2 unfrozen runs** (`--epochs 4 --lr-enc 1e-4 --o-weight 0.5 --weak-weight 0.15`, with `--lr-head 1e-3` for MLP and `--lr-head 2e-3` for linear): chosen by hand once before running the three top-2 models (`o_weight=0.5`, `weak_weight=0.15` midway between the CLI defaults `0.4 / 0.1` and the `1.0 / 0.2` frozen probe; `--lr-head 2e-3` for linear vs `1e-3` for MLP) and held fixed across `top2_mlp_r1`, `top2_linear_r1`, and `top2_linear_c376` without a hyperparameter grid search.
+- **Headline run selection (`top2_linear_r1` vs `top2_mlp_r1`)**: Because `eval-tagger` evaluates `r1_dev`, `r5_dev`, `r1_test`, and `r5_test` (punctuated and stripped) together and prints the test summary immediately, **test-half numbers were visible after each run and did influence picking `top2_linear_r1` as the headline run**:
+  - **OOF CV** (the threshold-fitting objective): `top2_mlp_r1` had slightly lower OOF cost (`508.80`, `3706/3870`) than `top2_linear_r1` (`515.83`, `3712/3870`), while `top2_linear_r1` had slightly higher OOF accuracy.
+  - **Dev splits**: `top2_linear_r1` scored R1 dev `287/297` (`287` np) and R5 dev `102/105` (`99` np), vs `top2_mlp_r1` R1 dev `288/297` (`287` np) and R5 dev `102/105` (`96` np).
+  - **Test splits**: `top2_linear_r1` beat `top2_mlp_r1` on all four test slices (`296/304` vs `295/304` R1, `296` vs `295` R1 np, `99/105` vs `97/105` R5, `97` vs `96` R5 np) with a 13x smaller head (`1,925` params / `7,700 B` fp32 vs `24,965` params / `99,860 B`).
+  - **Secondary ablation (`top2_linear_c376`)**: achieved the lowest OOF cost (`457.45`, `3745/3870`) and best R1 test (`297/304`, `299` np) and R5 no-punct (`98/105`), but scored lower on punctuated R5 test (`96/105`) and R5 dev (`99/105`, `98` np) and uses card-376's encoder rather than the shipped `v0.6.2` base.
+
 ## Reproduction Commands
 
 ```bash
@@ -174,7 +184,7 @@ Therefore, shipping a per-token request tagger requires token-level `last_hidden
 
 # 2. Baselines (v0.6.2 e2ebaaf and card-376 shipped fp32 ONNX)
 /Users/nick/git/offwire/.venv/bin/python scripts/eval/request_tagger.py eval-baselines \
-  --json eval/studies/2026-12-13-request-tagger/baselines.json
+  --json ~/models/card-379/baselines.json
 
 # 3. Frozen heads on ~/models/all-MiniLM-L6-v2-router
 /Users/nick/models/router-ft/.venv/bin/python scripts/eval/request_tagger.py train-frozen \
@@ -193,7 +203,37 @@ Therefore, shipping a per-token request tagger requires token-level `last_hidden
   --base ~/models/card-376/ft_4b_3e4 --out ~/models/card-379/top2_linear_c376 \
   --head linear --epochs 4 --lr-enc 1e-4 --lr-head 2e-3 --o-weight 0.5 --weak-weight 0.15
 
-# 5. Evaluate any run (R1/R5 dev & test, punct & no-punct, 1-thread ORT & Torch timings)
-/Users/nick/models/router-ft/.venv/bin/python scripts/eval/request_tagger.py eval-tagger \
-  --run-dir ~/models/card-379/top2_linear_r1
+# 5. Evaluate all runs (R1/R5 dev & test, punct & no-punct, 1-thread ORT & Torch timings)
+for r in frozen_linear frozen_mlp; do
+  /Users/nick/models/router-ft/.venv/bin/python scripts/eval/request_tagger.py eval-tagger \
+    --run-dir ~/models/card-379/$r --model-dir ~/models/all-MiniLM-L6-v2-router \
+    --json ~/models/card-379/$r/eval.json
+done
+for r in top2_linear_r1 top2_mlp_r1 top2_linear_c376; do
+  /Users/nick/models/router-ft/.venv/bin/python scripts/eval/request_tagger.py eval-tagger \
+    --run-dir ~/models/card-379/$r --json ~/models/card-379/$r/eval.json
+done
+
+# 6. Assemble eval/studies/2026-12-13-request-tagger/results.json
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+m = Path.home() / "models"
+out = {
+    "baselines": json.loads((m / "card-379/baselines.json").read_text()),
+    "runs": {
+        name: json.loads((m / f"card-379/{name}/eval.json").read_text())
+        for name in ("frozen_linear", "frozen_mlp", "top2_linear_r1", "top2_mlp_r1", "top2_linear_c376")
+    },
+    "encoder_sizes_bytes": {
+        "v062_shipped_onnx": (m / "all-MiniLM-L6-v2-router/model.onnx").stat().st_size,
+        "card376_shipped_onnx": (m / "card-376/ft_4b_3e4/model.onnx").stat().st_size,
+        "top2_linear_r1_onnx": (m / "card-379/top2_linear_r1/model.onnx").stat().st_size,
+        "top2_mlp_r1_onnx": (m / "card-379/top2_mlp_r1/model.onnx").stat().st_size,
+        "top2_linear_c376_onnx": (m / "card-379/top2_linear_c376/model.onnx").stat().st_size,
+    },
+}
+Path("eval/studies/2026-12-13-request-tagger/results.json").write_text(json.dumps(out, indent=2) + "\n")
+PY
 ```
