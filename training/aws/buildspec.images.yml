@@ -1,0 +1,18 @@
+# CodeBuild (offwire-images project in terraform/): builds the training and export images
+# from training/ and pushes them to ECR. Start a build with:
+#   aws codebuild start-build --project-name offwire-images [--source-version <branch or sha>]
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+      - TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c1-7)
+  build:
+    commands:
+      - cd training
+      - docker build -f container/Dockerfile.train --build-arg GIT_SHA=$TAG -t "$ECR_REGISTRY/offwire-train:$TAG" -t "$ECR_REGISTRY/offwire-train:latest" .
+      - docker build -f container/Dockerfile.export --build-arg GIT_SHA=$TAG -t "$ECR_REGISTRY/offwire-export:$TAG" -t "$ECR_REGISTRY/offwire-export:latest" .
+  post_build:
+    commands:
+      - docker push --all-tags "$ECR_REGISTRY/offwire-train"
+      - docker push --all-tags "$ECR_REGISTRY/offwire-export"

@@ -1,0 +1,25 @@
+# CPU image for the gate and export stages (Vertex AI custom job on e2-highmem-8,
+# SageMaker processing job on ml.r5.2xlarge). Build context is training/:
+#   docker build -f container/Dockerfile.export -t offwire-export .
+FROM python:3.12-slim
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git curl ca-certificates build-essential cmake ninja-build \
+  && rm -rf /var/lib/apt/lists/*
+
+# llama.cpp, pinned: convert_hf_to_gguf.py and llama-quantize for the GGUF Q4_K_M export.
+ARG LLAMA_CPP_REF=b12846
+RUN git clone --depth 1 --branch ${LLAMA_CPP_REF} https://github.com/ggml-org/llama.cpp /opt/llama.cpp \
+  && cmake -S /opt/llama.cpp -B /opt/llama.cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+       -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF \
+  && cmake --build /opt/llama.cpp/build --target llama-quantize -j "$(nproc)"
+
+RUN pip install --no-cache-dir torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+COPY requirements-export.txt /opt/offwire/
+RUN pip install --no-cache-dir -r /opt/offwire/requirements-export.txt /opt/llama.cpp/gguf-py
+
+COPY run.py gate.py gate.json merge_adapter.py offwire_qlora.py /opt/offwire/
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA PYTHONUNBUFFERED=1 LLAMA_CPP=/opt/llama.cpp
+WORKDIR /opt/offwire
+ENTRYPOINT ["python3", "/opt/offwire/run.py"]

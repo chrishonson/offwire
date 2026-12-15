@@ -1,0 +1,33 @@
+# Builds the training and export images and pushes them to Artifact Registry.
+# Run from the repo root (the export image's llama.cpp build is the slow part):
+#   gcloud builds submit training --config training/gcp/cloudbuild.images.yaml \
+#     --service-account projects/PROJECT/serviceAccounts/offwire-builder@PROJECT.iam.gserviceaccount.com \
+#     --gcs-source-staging-dir gs://BUCKET/cloudbuild-src \
+#     --substitutions _REGION=us-central1,_REPO=offwire,_TAG=$(git rev-parse --short HEAD)
+# The build context is training/, so the Dockerfiles' COPY lines are relative to it.
+steps:
+  - id: train
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "container/Dockerfile.train", "--build-arg", "GIT_SHA=${_TAG}",
+           "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-train:${_TAG}",
+           "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-train:latest", "."]
+  - id: export
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["-"]
+    args: ["build", "-f", "container/Dockerfile.export", "--build-arg", "GIT_SHA=${_TAG}",
+           "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-export:${_TAG}",
+           "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-export:latest", "."]
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-train:${_TAG}
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-train:latest
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-export:${_TAG}
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/offwire-export:latest
+substitutions:
+  _REGION: us-central1
+  _REPO: offwire
+  _TAG: latest
+options:
+  # Default e2-standard-2 build machine, the one Cloud Build's free monthly minutes cover.
+  diskSizeGb: 100
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s

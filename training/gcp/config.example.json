@@ -1,0 +1,8 @@
+{
+  "project": "YOUR_PROJECT_ID",
+  "region": "us-central1",
+  "bucket": "YOUR_PROJECT_ID-offwire-training",
+  "repo": "offwire",
+  "tag": "latest",
+  "service_account": "offwire-trainer@YOUR_PROJECT_ID.iam.gserviceaccount.com"
+}

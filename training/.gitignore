@@ -1,0 +1,7 @@
+gcp/config.json
+aws/config.json
+gcp/pipeline.yaml
+aws/pipeline.json
+**/.terraform/
+**/terraform.tfstate*
+**/.terraform.lock.hcl

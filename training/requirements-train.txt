@@ -1,0 +1,7 @@
+# Training image, on top of pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime (container/Dockerfile.train).
+# transformers, peft and accelerate match the versions the Colab notebook was tested with.
+transformers==5.24.1
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.50.2
+safetensors==0.8.0

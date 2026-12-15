@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {"metric": "when2call.false_calls", "op": "<", "ref": "base",
+     "label": "When2Call: fewer false tool calls than stock"},
+    {"metric": "when2call.right_calls", "op": ">=", "ref": "base",
+     "label": "When2Call: no fewer right tool calls than stock"},
+    {"metric": "bfcl_irr.no_call", "op": ">=", "ref": "base",
+     "label": "BFCL irrelevance: no regression"},
+    {"metric": "bfcl_live.no_call", "op": ">=", "ref": "base",
+     "label": "BFCL live irrelevance: no regression"}
+  ]
+}
