@@ -5,6 +5,7 @@ package com.chrishonson.gemmavoice.voice
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.convert
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,19 +23,25 @@ import platform.Foundation.countryCode
 import platform.Foundation.languageCode
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_global_queue
 import platform.darwin.dispatch_get_main_queue
+import platform.posix.QOS_CLASS_USER_INITIATED
 
 /**
  * Speaks with `AVSpeechSynthesizer`. While the mic is open ([IosVoiceRoute.player] set), speech is rendered to
  * buffers and played through the mic's voice-processing engine, so echo cancellation removes it from the mic and
  * the app does not hear itself. Otherwise it plays directly.
  */
-class IosSpeechSynthesizer(private val route: IosVoiceRoute = IosVoiceRoute()) : SpeechSynthesizer {
+class IosSpeechSynthesizer(
+    private val route: IosVoiceRoute = IosVoiceRoute(),
+    findVoice: () -> AVSpeechSynthesisVoice? = ::selectBestVoice
+) : SpeechSynthesizer {
     private val state = SpeakingState()
     override val isSpeaking: StateFlow<Boolean> = state.isSpeaking
     override val offlineVoiceAvailable: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
 
-    private val voice: AVSpeechSynthesisVoice? = selectBestVoice()
+    // Null speaks in the system default voice, until the lookup answers.
+    private var voice: AVSpeechSynthesisVoice? = null
 
     // Speech sent to the engine is done when its last buffer has played, not when the synthesizer finishes writing.
     private val enginePlayback = mutableMapOf<AVSpeechUtterance, EnginePlayback>()
@@ -61,6 +68,11 @@ class IosSpeechSynthesizer(private val route: IosVoiceRoute = IosVoiceRoute()) :
 
     init {
         route.onPlayerStopped = ::dropEnginePlayback
+        // iOS blocks here while it builds its voice list: over a minute on a fresh iOS 27.2 simulator.
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED.convert(), 0u)) {
+            val found = findVoice()
+            onMain { voice = found }
+        }
     }
 
     override fun speak(text: String) {
