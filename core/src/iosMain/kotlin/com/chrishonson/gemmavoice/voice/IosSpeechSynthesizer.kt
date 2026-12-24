@@ -68,7 +68,7 @@ class IosSpeechSynthesizer(
 
     init {
         route.onPlayerStopped = ::dropEnginePlayback
-        // iOS can block here for as long as its speech service is busy, which froze the launch on iOS 27.2.
+        // iOS blocks here while it builds its voice list: over a minute on a fresh iOS 27.2 simulator.
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED.convert(), 0u)) {
             val found = findVoice()
             onMain { voice = found }
