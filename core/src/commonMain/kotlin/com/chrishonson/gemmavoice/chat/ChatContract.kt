@@ -37,6 +37,12 @@ sealed interface ModelStatus {
     data class Error(val message: String) : ModelStatus
 }
 
+/** Destination path and expected byte count for a sideload-only model file missing from disk. */
+data class MissingSideload(
+    val path: String,
+    val sizeBytes: Long
+)
+
 /** A download or load in flight holds the current model until it finishes. */
 fun ModelStatus.allowsModelSwitch(): Boolean = this !is ModelStatus.Downloading && this !is ModelStatus.Loading
 
@@ -70,8 +76,8 @@ data class ChatState(
     val replySpeed: ReplySpeed? = null,
     // Non-null while waiting for the user to accept or decline a model's terms before switching to it.
     val termsToAccept: ModelSpec? = null,
-    // Non-null when the selected model is sideload-only (holds the destination path on disk).
-    val modelSideloadPath: String? = null,
+    // Non-null only while the selected sideload-only model file itself is missing from disk.
+    val missingSideload: MissingSideload? = null,
     val modelUsesHaiDefTerms: Boolean = false
 )
 

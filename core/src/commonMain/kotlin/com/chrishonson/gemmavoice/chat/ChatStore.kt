@@ -133,7 +133,7 @@ class ChatStore(
             offlineVoiceMissing = !synthesizer.offlineVoiceAvailable.value,
             showResourceMeter = settings.loadShowResourceMeter(),
             thinking = settings.loadThinking(),
-            modelSideloadPath = sideloadPathFor(spec),
+            missingSideload = missingSideloadFor(spec),
             modelUsesHaiDefTerms = spec.terms != null
         )
     )
@@ -259,11 +259,12 @@ class ChatStore(
             return
         }
         if (specs.all { repo.isDownloaded(it) }) {
+            _state.update { it.copy(missingSideload = null) }
             viewModelScope.launch {
                 loadModel()
             }
         } else {
-            _state.update { it.copy(modelStatus = ModelStatus.Missing) }
+            _state.update { it.copy(modelStatus = ModelStatus.Missing, missingSideload = missingSideloadFor(spec)) }
         }
     }
 
@@ -271,13 +272,22 @@ class ChatStore(
 
     private fun missingSideloadModel(): Boolean = specs.any { it.sideloadOnly && !repo.isDownloaded(it) }
 
-    private fun sideloadPathFor(model: ModelSpec): String? =
-        if (model.sideloadOnly) repo.modelPath(model) else null
+    private fun missingSideloadFor(model: ModelSpec): MissingSideload? =
+        if (model.sideloadOnly && !repo.isDownloaded(model)) {
+            MissingSideload(path = repo.modelPath(model), sizeBytes = model.sizeBytes)
+        } else {
+            null
+        }
 
     private fun handleDownloadModel() {
         val current = _state.value
         val status = current.modelStatus
-        if (status is ModelStatus.Downloading || status is ModelStatus.Loading || missingSideloadModel()) {
+        if (status is ModelStatus.Downloading || status is ModelStatus.Loading) {
+            return
+        }
+        val sideloadMissing = missingSideloadFor(spec)
+        if (sideloadMissing != null || missingSideloadModel()) {
+            _state.update { it.copy(missingSideload = sideloadMissing) }
             return
         }
         val bytes = missingBytes()
@@ -890,7 +900,7 @@ class ChatStore(
             it.copy(
                 modelId = next.id,
                 modelName = next.displayName,
-                modelSideloadPath = sideloadPathFor(next),
+                missingSideload = missingSideloadFor(next),
                 modelUsesHaiDefTerms = next.terms != null
             )
         }

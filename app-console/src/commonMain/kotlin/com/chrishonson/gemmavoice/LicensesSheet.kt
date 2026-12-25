@@ -40,7 +40,7 @@ private const val SHEET_WIDTH_FRACTION = 0.92f
 
 @Composable
 fun LicensesSheet(
-    licenses: List<LicenseNotice> = licenseNotices(includeMedGemma = true),
+    licenses: List<LicenseNotice> = licenseNotices(includeMedGemma = false),
     onClose: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current

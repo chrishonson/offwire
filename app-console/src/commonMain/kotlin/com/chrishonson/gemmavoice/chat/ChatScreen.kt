@@ -62,6 +62,7 @@ import com.chrishonson.gemmavoice.LcarsFrame
 import com.chrishonson.gemmavoice.NavPill
 import com.chrishonson.gemmavoice.isLandscape
 import com.chrishonson.gemmavoice.lcarsBlockShape
+import com.chrishonson.gemmavoice.model.formatByteCount
 import com.chrishonson.gemmavoice.model.formatDownloadSize
 import kotlin.math.roundToInt
 
@@ -255,7 +256,7 @@ private fun ChatBody(
                     onConfirmDownload = { store.dispatch(ChatIntent.ConfirmDownload) },
                     onCancelDownload = { store.dispatch(ChatIntent.CancelDownload) },
                     onToggleCellular = { store.dispatch(ChatIntent.ToggleCellularDownload) },
-                    sideloadPath = state.modelSideloadPath,
+                    missingSideload = state.missingSideload,
                     usesHaiDefTerms = state.modelUsesHaiDefTerms,
                     onCheckSideload = { store.dispatch(ChatIntent.Start) },
                     modifier = Modifier.padding(horizontal = OuterPadding, vertical = ItemSpacing)
@@ -404,7 +405,7 @@ fun ModelCard(
     onCancelDownload: () -> Unit = {},
     onToggleCellular: () -> Unit = {},
     modifier: Modifier = Modifier,
-    sideloadPath: String? = null,
+    missingSideload: MissingSideload? = null,
     usesHaiDefTerms: Boolean = false,
     onCheckSideload: () -> Unit = {}
 ) {
@@ -426,7 +427,7 @@ fun ModelCard(
                 onConfirmDownload = onConfirmDownload,
                 onCancelDownload = onCancelDownload,
                 onToggleCellular = onToggleCellular,
-                sideloadPath = sideloadPath,
+                missingSideload = missingSideload,
                 usesHaiDefTerms = usesHaiDefTerms,
                 onCheckSideload = onCheckSideload
             )
@@ -443,11 +444,11 @@ private fun ModelCardContent(
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
     onToggleCellular: () -> Unit = {},
-    sideloadPath: String? = null,
+    missingSideload: MissingSideload? = null,
     usesHaiDefTerms: Boolean = false,
     onCheckSideload: () -> Unit = {}
 ) {
-    val isSideloadMissing = status is ModelStatus.Missing && sideloadPath != null
+    val sideload = missingSideload.takeIf { status is ModelStatus.Missing }
     Column(
         modifier = Modifier.padding(InnerPadding),
         verticalArrangement = Arrangement.spacedBy(ItemSpacing)
@@ -457,13 +458,13 @@ private fun ModelCardContent(
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            text = formatStatusText(status, sideloadOnly = sideloadPath != null),
+            text = formatStatusText(status, sideloadMissing = sideload != null),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (isSideloadMissing) {
+        if (sideload != null) {
             SideloadMissingContent(
-                sideloadPath = checkNotNull(sideloadPath),
+                sideload = sideload,
                 usesHaiDefTerms = usesHaiDefTerms,
                 onCheckSideload = onCheckSideload
             )
@@ -482,13 +483,14 @@ private fun ModelCardContent(
 
 @Composable
 private fun SideloadMissingContent(
-    sideloadPath: String,
+    sideload: MissingSideload,
     usesHaiDefTerms: Boolean,
     onCheckSideload: () -> Unit
 ) {
-    val fileName = sideloadPath.substringAfterLast('/')
+    val fileName = sideload.path.substringAfterLast('/')
+    val byteCount = formatByteCount(sideload.sizeBytes)
     Text(
-        text = "Push $fileName (4,692,606,976 bytes) with:\nadb push $fileName $sideloadPath",
+        text = "Push $fileName ($byteCount) with:\nadb push $fileName ${sideload.path}",
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.testTag("sideload-instructions")
     )
@@ -801,8 +803,12 @@ internal fun formatModelCardTitle(status: ModelStatus, assistantName: String, mo
         else -> modelName
     }
 
-internal fun formatStatusText(status: ModelStatus, sideloadOnly: Boolean = false): String = when (status) {
-    ModelStatus.Missing -> if (sideloadOnly) "Sideload required \u2014 not downloaded in-app" else "Not downloaded yet"
+internal fun formatStatusText(status: ModelStatus, sideloadMissing: Boolean = false): String = when (status) {
+    ModelStatus.Missing -> if (sideloadMissing) {
+        "Sideload required. Not downloaded in-app."
+    } else {
+        "Not downloaded yet"
+    }
     is ModelStatus.ConfirmDownload -> "Ready to download"
     is ModelStatus.WifiRequired -> "Waiting for Wi-Fi"
     is ModelStatus.Downloading -> {

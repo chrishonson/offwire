@@ -302,10 +302,6 @@ class LiteRtLlmEngine(
                 promptLines = promptLines
             )
         }
-        // Debug builds only, opted in as for replies: the instruction holds the user's notes.
-        if (BuildConfig.DEBUG && Log.isLoggable(LOG_TAG, Log.DEBUG)) {
-            instruction.chunked(REPLY_LOG_CHUNK).forEach { Log.d(LOG_TAG, "System instruction: $it") }
-        }
         return activeEngine.createConversation(
             ConversationConfig(
                 systemInstruction = Contents.of(Content.Text(instruction)),

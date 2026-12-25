@@ -127,7 +127,7 @@ fun SetupScreen(
                 onConfirmDownload = { onIntent(ChatIntent.ConfirmDownload) },
                 onCancelDownload = { onIntent(ChatIntent.CancelDownload) },
                 onToggleCellular = { onIntent(ChatIntent.ToggleCellularDownload) },
-                sideloadPath = state.modelSideloadPath,
+                missingSideload = state.missingSideload,
                 usesHaiDefTerms = state.modelUsesHaiDefTerms,
                 onCheckSideload = { onIntent(ChatIntent.Start) },
                 modifier = Modifier.fillMaxWidth()

@@ -373,7 +373,7 @@ class ModelSwitchTest {
 
         assertNull(store.state.value.termsToAccept)
         assertEquals("medical", store.state.value.modelId)
-        assertEquals("/models/medical.litertlm", store.state.value.modelSideloadPath)
+        assertEquals(MissingSideload("/models/medical.litertlm", medical.sizeBytes), store.state.value.missingSideload)
         assertTrue(store.state.value.modelUsesHaiDefTerms)
         assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
         assertEquals(
@@ -433,6 +433,38 @@ class ModelSwitchTest {
         store.dispatch(ChatIntent.Start)
         advanceUntilIdle()
         assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+        assertNull(store.state.value.missingSideload)
+
+        store.dispatch(ChatIntent.DownloadModel)
+        store.dispatch(ChatIntent.ConfirmDownload)
+        advanceUntilIdle()
+
+        assertEquals(listOf("voice"), repo.downloads)
+        assertEquals(ModelStatus.Ready, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun checkingAgainAfterPushingSideloadFileWithMissingVoiceClearsMissingSideload() = runTest {
+        val engine = FakeLlmEngine()
+        val repo = PerModelRepository(mutableSetOf())
+        val terms = InMemoryTermsAgreementStore(
+            mutableMapOf("medical" to TermsAgreement(accepted = true, version = "v1", acceptedAtEpochMs = 1L))
+        )
+        val store = createStore(
+            engine = engine,
+            repo = repo,
+            settings = InMemorySettingsStore(modelId = "medical"),
+            models = listOf(small, medical),
+            voiceSpec = voice,
+            termsStore = terms
+        )
+        assertEquals(MissingSideload("/models/medical.litertlm", medical.sizeBytes), store.state.value.missingSideload)
+
+        repo.downloaded += "medical"
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+        assertNull(store.state.value.missingSideload)
 
         store.dispatch(ChatIntent.DownloadModel)
         store.dispatch(ChatIntent.ConfirmDownload)

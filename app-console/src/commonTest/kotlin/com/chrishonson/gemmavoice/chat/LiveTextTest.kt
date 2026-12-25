@@ -2,6 +2,7 @@ package com.chrishonson.gemmavoice.chat
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class LiveTextTest {
 
@@ -21,6 +22,9 @@ class LiveTextTest {
     @Test
     fun modelStatusTextDescribesEveryDownloadState() {
         assertEquals("Not downloaded yet", formatStatusText(ModelStatus.Missing))
+        val sideloadText = formatStatusText(ModelStatus.Missing, sideloadMissing = true)
+        assertEquals("Sideload required. Not downloaded in-app.", sideloadText)
+        assertFalse(sideloadText.contains("\u2014"))
         assertEquals("Ready to download", formatStatusText(ModelStatus.ConfirmDownload(100L)))
         assertEquals("Waiting for Wi-Fi", formatStatusText(ModelStatus.WifiRequired(100L)))
         assertEquals("Downloading, 42%", formatStatusText(ModelStatus.Downloading(0.42f)))
