@@ -66,7 +66,7 @@ def bert_from_onnx(model_dir: Path, model_file: str = "model.onnx") -> BertModel
     config = BertConfig(**{k: v for k, v in json.loads((model_dir / "config.json").read_text()).items()
                            if k in BertConfig().to_dict() and not k.startswith("_")})
     model = BertModel(config, add_pooling_layer=False)
-    state = {k: torch.tensor(v) for k, v in arrays.items() if not k.startswith("onnx::")}
+    state = {k.removeprefix("model."): torch.tensor(v) for k, v in arrays.items() if not k.startswith("onnx::")}
     matmuls = sorted((k for k in arrays if k.startswith("onnx::MatMul_")), key=lambda k: int(k.rsplit("_", 1)[1]))
     if len(matmuls) != len(MATMULS_PER_LAYER) * config.num_hidden_layers:
         raise SystemExit(f"expected {len(MATMULS_PER_LAYER) * config.num_hidden_layers} MatMul weights, "
@@ -234,15 +234,22 @@ def parse_grid(text: str) -> list[tuple[float, int]]:
     return [(float(lr), int(epochs)) for lr, epochs in (pair.split(":") for pair in text.split(","))]
 
 
-def split_long_none(items: list[dict], max_words: int = 45) -> list[dict]:
-    """Replaces NONE items longer than max_words with their segments so encoder fine-tuning avoids a length shortcut."""
+def split_long_none(items: list[dict], max_words: int = 45, drop_long_tool: bool = False) -> list[dict]:
+    """Replaces NONE items longer than max_words with their segments so encoder fine-tuning avoids a length shortcut.
+
+    When drop_long_tool is True, SAVE/ACTION items longer than max_words are also omitted from encoder fine-tuning
+    so whole rambling stories do not teach a filler-heavy representation (they remain in full-pool OOF calibration).
+    """
     out, seen = [], set()
     for item in items:
-        if item["intent"] == router.NONE and len(item["text"].split()) > max_words:
+        wc = len(item["text"].split())
+        if item["intent"] == router.NONE and wc > max_words:
             for seg in er.segments(item["text"]):
                 if seg not in seen:
                     seen.add(seg)
                     out.append({"text": seg, "intent": router.NONE})
+        elif drop_long_tool and item["intent"] in er.TOOL_INTENTS and wc > max_words:
+            continue
         elif item["text"] not in seen:
             seen.add(item["text"])
             out.append(item)
@@ -263,11 +270,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--threads", type=int, default=0, help="torch threads (0: torch's default)")
     parser.add_argument("--split-long-none", action="store_true",
                         help="split NONE training items >45 words into segments during encoder fine-tuning")
+    parser.add_argument("--drop-long-tool", action="store_true",
+                        help="with --split-long-none, also omit SAVE/ACTION items >45 words from encoder fine-tuning")
     args = parser.parse_args(argv)
     if args.threads:
         torch.set_num_threads(args.threads)
     items = er.load_pool()
-    ft_items = split_long_none(items) if args.split_long_none else items
+    ft_items = split_long_none(items, drop_long_tool=args.drop_long_tool) if args.split_long_none else items
 
     if args.command == "check":
         encoder = TorchEncoder(*load_base(args.base), "")

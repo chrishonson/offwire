@@ -220,8 +220,11 @@ def test_training_sentences_are_not_eval_cases_or_held_out_sentences():
     cases = {_key(c["user"]) for c in list(CASES.values()) + HOLDOUT + SAVE_DECISION}
     heldout = {_key(json.loads(line)["text"]) for line in (er.ROUTER_DIR / "heldout.jsonl").read_text().splitlines()}
     long_ = {_key(json.loads(line)["text"]) for line in (er.ROUTER_DIR / "long.jsonl").read_text().splitlines()}
+    rematch_path = er.ROUTER_DIR / "rematch-test.jsonl"
+    rematch = {_key(json.loads(line)["text"]) for line in rematch_path.read_text().splitlines() if line.strip()}
     assert not pool & cases and not heldout & cases
     assert not pool & long_ and not heldout & long_
+    assert not pool & rematch and not cases & rematch and not heldout & rematch and not long_ & rematch
     # Three held-out sentences match training sentences once spoken lead-ins ("uh", "okay", "um can you") are dropped.
     # They were near-duplicates from the start; kept so the held-out counts stay comparable across releases.
     assert pool & heldout == {"hello", "got it", "send my notes to my email address"}
@@ -239,8 +242,9 @@ def test_committed_configs_are_complete():
         if scorer == "linear":
             assert np.array(data["weights"]).shape == (384, 3) and len(data["bias"]) == 3
         if scorer == "mlp":
-            assert np.array(data["hidden_weights"]).shape == (384, er.MLP_HIDDEN)
-            assert np.array(data["weights"]).shape == (er.MLP_HIDDEN, 3) and len(data["bias"]) == 3
+            expected_hidden = 128 if model == "all-MiniLM-L6-v2-router" else er.MLP_HIDDEN
+            assert np.array(data["hidden_weights"]).shape == (384, expected_hidden)
+            assert np.array(data["weights"]).shape == (expected_hidden, 3) and len(data["bias"]) == 3
             assert data["labels"] == list(er.LABELS)
 
 
@@ -386,3 +390,15 @@ def test_long_set_is_split_and_labeled():
     assert {row["split"] for row in rows} == {"dev", "test"} and len({row["id"] for row in rows}) == len(rows)
     assert {row["intent"] for row in rows} == {r.SAVE, r.ACTION, r.NONE, "SAVE+ACTION"}
     assert min(len(row["text"].split()) for row in rows) >= 40
+
+
+def test_rematch_test_set_is_valid_and_large():
+    rows = [json.loads(line) for line in (er.ROUTER_DIR / "rematch-test.jsonl").read_text().splitlines() if line.strip()]
+    assert len(rows) >= 500
+    assert {row["split"] for row in rows} == {"test"}
+    assert len({row["id"] for row in rows}) == len(rows)
+    assert {row["intent"] for row in rows} == {r.SAVE, r.ACTION, r.NONE, "SAVE+ACTION"}
+    assert {row["style"] for row in rows} == {"clean", "stt", "ramble"}
+    long_rows = [row for row in rows if row["kind"].startswith("long-")]
+    assert len(long_rows) >= 200
+    assert min(len(row["text"].split()) for row in long_rows) >= 45
