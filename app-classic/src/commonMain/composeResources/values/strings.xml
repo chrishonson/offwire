@@ -1,0 +1,4 @@
+<resources>
+    <string name="about_section_title">About</string>
+    <string name="meetup_credit">Offwire was born out of the Naperville AI Enthusiasts meetup, whose members asked for private AI that runs entirely on your own device. Thank you.</string>
+</resources>

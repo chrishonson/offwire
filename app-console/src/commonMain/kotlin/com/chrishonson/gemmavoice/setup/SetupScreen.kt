@@ -39,9 +39,13 @@ import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelCard
 import com.chrishonson.gemmavoice.chat.allowsModelSwitch
 import com.chrishonson.gemmavoice.chat.displayName
+import com.chrishonson.gemmavoice.console.resources.Res
+import com.chrishonson.gemmavoice.console.resources.about_section_title
+import com.chrishonson.gemmavoice.console.resources.meetup_credit
 import com.chrishonson.gemmavoice.lcarsBlockShape
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.formatDownloadSize
+import org.jetbrains.compose.resources.stringResource
 
 private const val WAKE_SWITCH_SCALE = 1.25f
 private val ContentPaddingVertical = 16.dp
@@ -148,6 +152,7 @@ fun SetupScreen(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
+            AboutRow()
             if (appVersion.isNotBlank()) {
                 Text(
                     text = "VERSION $appVersion",
@@ -309,6 +314,44 @@ private fun MicrophoneRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("micStatus")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutRow(modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = lcarsBlockShape(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            LcarsBar(MaterialTheme.colorScheme.secondary)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinRowHeight)
+                    .padding(InnerPadding),
+                verticalArrangement = Arrangement.spacedBy(InnerSpacing)
+            ) {
+                Text(
+                    text = stringResource(Res.string.about_section_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(Res.string.meetup_credit),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("meetupCredit")
                 )
             }
         }

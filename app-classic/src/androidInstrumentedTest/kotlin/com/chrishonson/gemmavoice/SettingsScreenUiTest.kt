@@ -162,7 +162,28 @@ class SettingsScreenUiTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("appVersion").assertIsDisplayed().assertTextEquals("Version 9.8.7")
+        composeTestRule.onNodeWithTag("appVersion")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextEquals("Version 9.8.7")
+    }
+
+    @Test
+    fun showsTheMeetupCredit() {
+        composeTestRule.setContent {
+            GemmaVoiceTheme {
+                SettingsScreen(state = ChatState(), onIntent = {}, onBack = {}, appVersion = "0.6.2")
+            }
+        }
+
+        composeTestRule.onNodeWithText("ABOUT").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("meetupCredit")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextEquals(
+                "Offwire was born out of the Naperville AI Enthusiasts meetup, " +
+                    "whose members asked for private AI that runs entirely on your own device. Thank you."
+            )
     }
 
     // In landscape the rows are taller than the screen, so the list has to scroll to reach the last one.

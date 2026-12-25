@@ -187,4 +187,22 @@ class SetupScreenUiTest {
             .assertIsDisplayed()
             .assertTextEquals("VERSION 9.8.7")
     }
+
+    @Test
+    fun showsTheMeetupCredit() {
+        composeTestRule.setContent {
+            GemmaVoiceTheme {
+                SetupScreen(state = ChatState(), onIntent = {}, onBack = {}, appVersion = "0.6.2")
+            }
+        }
+
+        composeTestRule.onNodeWithText("ABOUT").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("meetupCredit")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextEquals(
+                "Offwire was born out of the Naperville AI Enthusiasts meetup, " +
+                    "whose members asked for private AI that runs entirely on your own device. Thank you."
+            )
+    }
 }
