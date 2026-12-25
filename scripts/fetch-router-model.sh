@@ -10,10 +10,11 @@
 #   scripts/fetch-router-model.sh [PATH/TO/all-MiniLM-L6-v2-router.onnx]
 #
 # Continued fine-tuning from card-376 router (47d3c0e9...) on the 1,971-row pool (eval/router/train.jsonl
-# expanded 1,286 -> 1,722 rows) at lr=7e-5, epochs=3, with --split-long-none --drop-long-tool; shipped 128-unit
-# MLP head refit by `router_experiment.py sweep --head-words 3 --l2 0.01 --hidden 128 --steps 300 --none-cost 2.0
-# --none-seg-aug --max-tool-train-words 45` (5-fold OOF thresholds SAVE=0.3, ACTION=0.45;
-# eval/studies/2026-12-24-router-rematch/README.md).
+# expanded 1,286 -> 1,722 -> 1,721 rows; shipped model and head were fitted on the 1,971-row pool / 1,722 train
+# rows before 1 pre-existing normalized duplicate was removed, leaving 1,970 pool / 1,721 train rows) at lr=7e-5,
+# epochs=3, with --split-long-none --drop-long-tool; shipped 128-unit MLP head refit by `router_experiment.py sweep
+# --head-words 3 --l2 0.01 --hidden 128 --steps 300 --none-cost 2.0 --none-seg-aug --max-tool-train-words 45`
+# (5-fold OOF thresholds SAVE=0.3, ACTION=0.45; eval/studies/2026-12-24-router-rematch/README.md).
 set -euo pipefail
 
 TARBALL_URL="https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz"

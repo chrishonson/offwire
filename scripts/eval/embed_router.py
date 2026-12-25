@@ -8,7 +8,7 @@ The second router to compare with router.py's phrase rules, in the style of aure
      Two scorers:
        knn     the mean cosine similarity of the route's top_k closest examples (semantic-router's way)
        linear  a 384x3 softmax layer trained on the single-request examples; the score is the route's logit
-       mlp     the same with one hidden layer of 64 (ReLU) between; what the app ships (APP_SCORER)
+       mlp     the same with one hidden layer of 128 (ReLU) between; what the app ships (APP_SCORER)
      A longer message is also split into its sentences and clauses (segments()), each scored the same way, and each
      route keeps its best score: a request at the end of a story still counts.
   3. SAVE and ACTION each fire when their score beats NONE's by at least that route's threshold. Both fire only
@@ -61,7 +61,7 @@ GRIDS = {"knn": np.round(np.arange(-0.30, 0.401, 0.005), 3), "linear": np.round(
          "mlp": np.round(np.arange(-8.0, 8.01, 0.1), 2)}
 SWEEP = {"head_words": (0, 3, 4), "knn": {"top_k": (1, 3, 5)}, "linear": {"l2": (0.01, 0.03, 0.1, 0.3)},
          "mlp": {"l2": (0.003, 0.01, 0.03)}}
-MLP_HIDDEN, MLP_STEPS = 64, 300
+MLP_HIDDEN, MLP_STEPS = 128, 300
 APP_SCORER = "mlp"  # what the app ships (core/src/androidMain/assets/router/)
 FOLDS = 5
 NONE_COST = 2.0  # a tool shown on a message that wanted none costs this much; any other miss costs 1
@@ -226,10 +226,10 @@ def train_linear(x: np.ndarray, labels: list[str], l2: float, steps: int = 3000,
 
 def train_mlp(x: np.ndarray, labels: list[str], l2: float, hidden: int = MLP_HIDDEN, steps: int = MLP_STEPS,
               seed: int = 0):
-    """One hidden ReLU layer (384 -> 64 -> 3) by full-batch Adam from a seeded start. Deterministic per seed.
+    """One hidden ReLU layer (384 -> 128 -> 3) by full-batch Adam from a seeded start. Deterministic per seed.
 
     A straight line through MiniLM's space mixes up topic and request: "Navigate to Target" scored as shopping chat.
-    One small hidden layer can learn "a request to go somewhere, whatever the place". 24,800 weights, a few seconds.
+    One small hidden layer can learn "a request to go somewhere, whatever the place". 49,700 weights, a few seconds.
     """
     y = np.eye(len(LABELS))[[LABELS.index(label) for label in labels]]
     rng = np.random.default_rng(seed)

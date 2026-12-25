@@ -170,9 +170,9 @@ Three independent writers who did not read any files under `eval/router/` or `sc
 
 No test split (`rematch-test.jsonl`, `heldout.jsonl --split test`, or `long.jsonl --split test`) was inspected or used for hyperparameter or model selection. Every candidate below was ranked strictly by 5-fold OOF CV, `r1_dev` (`n=297`), `r5_dev` (`n=105`), and fixture sanity.
 
-1. **Training pool expansion (`eval/router/train.jsonl`, 1,286 -> 1,722 -> 1,721 rows)**:
+1. **Training pool expansion (`eval/router/train.jsonl`, 1,286 -> 1,722 -> 1,721 rows; total pool `1,971 -> 1,970` = `145` routes + `104` fit + train)**:
    - Added 436 freshly written, leak-checked rows from two independent writers who did not read `eval/router/`, `eval/fixtures/`, or `scripts/eval/` (`ACTION` +216, `NONE` +125, `SAVE+ACTION` +70, `SAVE` +25; 4 accidental `heldout.jsonl` overlaps were dropped before appending).
-   - After final model selection, removed 1 pre-existing normalized duplicate (`"am I free Thursday afternoon?"` vs `"am i free thursday afternoon"`) surfaced by `scripts/eval/test_request_tagger.py`. The shipped model and head weights were fitted before removing that duplicate and are unchanged.
+   - After final model selection, removed 1 pre-existing normalized duplicate (`"am I free Thursday afternoon?"` vs `"am i free thursday afternoon"`) surfaced by `scripts/eval/test_request_tagger.py`. The shipped model and head weights were fitted on the 1,971-row pool (`1,722` `train.jsonl` rows) before removing that duplicate and are unchanged.
 2. **Root-cause fix: excluding long `SAVE`/`ACTION` stories from weight fitting (`--drop-long-tool` / `--max-tool-train-words 45`)**:
    - The expansion added 85 `>45`-word `ACTION` stories and 25 `>45`-word `SAVE` stories. Training the encoder or MLP head on whole 80–100 word stories teaches a narrative-length shortcut (`ft_a` produced 15 `NONE->ACTION` or `SAVE->SAVE+ACTION` misses on `r5_dev`).
    - Omitting `>45`-word `SAVE`/`ACTION` rows from encoder and MLP weight fitting while keeping **all** rows (including long stories) in the 5-fold OOF threshold calibration folds eliminated the length bias and restored `48 of 48` / `24 of 24` fixture accuracy on `old_enc`.
@@ -226,7 +226,7 @@ Documented fp32 ONNX emulator-5554 reference from `eval/studies/2026-12-06-lean-
 |---|---|---|---|
 | `core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx` (LFS) | `90,399,664 B` (`47d3c0e99dff92ae213bcf1c8f1dcb1086f1c737f661104f8056e1d141991354`) | `90,399,664 B` (`629d9b3ef54245578abcab5f44a03ea61905fdc396965153556b59685df39ee0`) | `0 B` |
 | `core/src/androidMain/assets/router/embed-all-MiniLM-L6-v2-router-mlp.json` | `252,983 B` (64-unit 1-layer MLP) | `497,132 B` (128-unit 1-layer MLP) | `+244,149 B` |
-| `eval/router/parity-all-MiniLM-L6-v2-router-mlp.json` | `1,890,564 B` | `2,421 KB` (2,643 cases, 10 edges) | — |
+| `eval/router/parity-all-MiniLM-L6-v2-router-mlp.json` | `1,890,564 B` | `2,420,956 B` (2,643 cases, 10 edges) | `+530,392 B` |
 
 No Kotlin code under `core/src/commonMain`, `core/src/iosMain`, `app-classic/`, or `iosApp/` was modified: `IntentRouter.kt` already supports any 1-layer hidden width dynamically.
 
@@ -255,11 +255,12 @@ cp ~/models/card-385/runs/ft_cont_7e5_ep3/model.onnx core/src/androidMain/assets
 /Users/nick/git/offwire/.venv/bin/python scripts/eval/export_router_parity.py \
   --model-dir ~/models/card-385/runs/ft_cont_7e5_ep3 --model-file model.onnx --scorer mlp
 
-# 4. Score rematch, R1 test, R5 test, and fixtures
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --file eval/router/rematch-test.jsonl --split test --setups embed_mlp --model-dir ~/models/all-MiniLM-L6-v2-router
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --split test --setups embed_mlp --model-dir ~/models/all-MiniLM-L6-v2-router
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --file eval/router/long.jsonl --split test --setups embed_mlp --model-dir ~/models/all-MiniLM-L6-v2-router
-/Users/nick/git/offwire/.venv/bin/python scripts/eval/embed_router.py score --model-dir ~/models/all-MiniLM-L6-v2-router
+# 4. Score rematch, R1 test, R5 test, and fixtures using the new model from step 2
+#    (running scripts/fetch-router-model.sh installs the same model at ~/models/all-MiniLM-L6-v2-router)
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --file eval/router/rematch-test.jsonl --split test --setups embed_mlp --model-dir ~/models/card-385/runs/ft_cont_7e5_ep3
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --split test --setups embed_mlp --model-dir ~/models/card-385/runs/ft_cont_7e5_ep3
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/router_heldout.py --file eval/router/long.jsonl --split test --setups embed_mlp --model-dir ~/models/card-385/runs/ft_cont_7e5_ep3
+/Users/nick/git/offwire/.venv/bin/python scripts/eval/embed_router.py score --model-dir ~/models/card-385/runs/ft_cont_7e5_ep3
 
 # 5. Emulator-5554 benchmark & gates
 ANDROID_SERIAL=emulator-5554 ~/Library/Android/sdk/platform-tools/adb -s emulator-5554 shell am instrument -w \

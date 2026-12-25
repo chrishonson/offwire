@@ -242,7 +242,7 @@ def test_committed_configs_are_complete():
         if scorer == "linear":
             assert np.array(data["weights"]).shape == (384, 3) and len(data["bias"]) == 3
         if scorer == "mlp":
-            expected_hidden = 128 if model == "all-MiniLM-L6-v2-router" else er.MLP_HIDDEN
+            expected_hidden = er.MLP_HIDDEN if model == "all-MiniLM-L6-v2-router" else 64
             assert np.array(data["hidden_weights"]).shape == (384, expected_hidden)
             assert np.array(data["weights"]).shape == (expected_hidden, 3) and len(data["bias"]) == 3
             assert data["labels"] == list(er.LABELS)
