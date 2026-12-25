@@ -283,9 +283,14 @@ def cross_fit_custom(
     none_segment_aug: bool = False,
     segment_fn: Callable[[str], list[str]] = er.segments,
     skip_whole_above_words: int = 0,
+    max_tool_train_words: int = 0,
     folds: int = er.FOLDS,
 ) -> tuple[dict[str, float], float, float, tuple[np.ndarray, ...]]:
-    """5-fold out-of-fold threshold fitting and final full-pool head training."""
+    """5-fold out-of-fold threshold fitting and final full-pool head training.
+
+    When max_tool_train_words > 0, SAVE/ACTION items longer than that are excluded from MLP weight fitting
+    (avoiding whole-story filler noise and length bias) while staying in the OOF threshold calibration folds.
+    """
     fold = np.arange(len(items)) % folds
     np.random.default_rng(0).shuffle(fold)
     margins = {r: np.zeros(len(items)) for r in er.TOOL_INTENTS}
@@ -293,8 +298,19 @@ def cross_fit_custom(
 
     def build_train_xy(train_items: list[dict]) -> tuple[np.ndarray, list[str]]:
         single = [i for i in train_items if i["intent"] in er.LABELS]
-        texts = [i["text"] for i in single]
-        labels = [i["intent"] for i in single]
+        texts: list[str] = []
+        labels: list[str] = []
+        for i in single:
+            wc = len(i["text"].split())
+            if max_tool_train_words > 0 and i["intent"] in er.TOOL_INTENTS and wc > max_tool_train_words:
+                continue
+            if max_tool_train_words > 0 and i["intent"] == router.NONE and wc > max_tool_train_words:
+                for seg in er.segments(i["text"]):
+                    texts.append(seg)
+                    labels.append(router.NONE)
+                continue
+            texts.append(i["text"])
+            labels.append(i["intent"])
         if none_segment_aug:
             seen = set(texts)
             for i in single:
@@ -466,6 +482,8 @@ def main(argv: list[str] | None = None) -> None:
     sw.add_argument("--steps", default="300")
     sw.add_argument("--none-cost", default="2.0")
     sw.add_argument("--none-seg-aug", action="store_true")
+    sw.add_argument("--max-tool-train-words", type=int, default=0,
+                    help="if >0, fit MLP weights on <=N-word tool items + split NONE clauses (OOF still uses all items)")
     sw.add_argument("--save-config", help="if set and single config, write best config JSON here")
     sw.add_argument("--json", help="optional path to write sweep results JSON")
 
@@ -503,6 +521,7 @@ def main(argv: list[str] | None = None) -> None:
                         th, cost, acc, w = cross_fit_custom(
                             encoder, items, head_words=hw, l2=l2, hidden=hidden,
                             steps=steps, none_cost=nc, none_segment_aug=args.none_seg_aug,
+                            max_tool_train_words=args.max_tool_train_words,
                         )
                         res = evaluate_all(encoder, w, th, head_words=hw)
                         label = f"hw={hw},l2={l2},h={h_str},st={steps},nc={nc}"

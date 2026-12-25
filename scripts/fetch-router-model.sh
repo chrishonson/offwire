@@ -9,15 +9,17 @@
 #
 #   scripts/fetch-router-model.sh [PATH/TO/all-MiniLM-L6-v2-router.onnx]
 #
-# Trained by `finetune_router.py train --lr 3e-4 --epochs 4 --split-long-none --thresholds 1.7,2.6`;
-# shipped MLP head refit by `router_experiment.py sweep --head-words 3 --l2 0.003 --hidden 64 --steps 300 --none-cost 2.0`
-# (5-fold OOF thresholds SAVE=1.7, ACTION=2.6; eval/studies/2026-12-09-router-weak-spots/README.md).
+# Continued fine-tuning from card-376 router (47d3c0e9...) on the 1,971-row pool (eval/router/train.jsonl
+# expanded 1,286 -> 1,722 rows) at lr=7e-5, epochs=3, with --split-long-none --drop-long-tool; shipped 128-unit
+# MLP head refit by `router_experiment.py sweep --head-words 3 --l2 0.01 --hidden 128 --steps 300 --none-cost 2.0
+# --none-seg-aug --max-tool-train-words 45` (5-fold OOF thresholds SAVE=0.3, ACTION=0.45;
+# eval/studies/2026-12-24-router-rematch/README.md).
 set -euo pipefail
 
 TARBALL_URL="https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz"
 TARBALL_SHA256="913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3"
 STOCK_SHA256="4f148ba8ae9c2c7fbee4af2b132db8d06c6a6545b47fc83bbb98c3d22b8393e6"
-ROUTER_SHA256="47d3c0e99dff92ae213bcf1c8f1dcb1086f1c737f661104f8056e1d141991354"
+ROUTER_SHA256="629d9b3ef54245578abcab5f44a03ea61905fdc396965153556b59685df39ee0"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 ASSET_PATH="core/src/androidMain/assets/router/all-MiniLM-L6-v2-router.onnx"
 DEST="$REPO/$ASSET_PATH"

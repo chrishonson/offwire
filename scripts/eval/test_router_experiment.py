@@ -58,13 +58,26 @@ def test_cross_fit_custom_and_weights_from_config(tmp_path):
     enc = BagEncoder()
     items = [{"text": t, "intent": k} for k, ts in ROUTES.items() for t in ts] * 3
     th, cost, acc, w = rx.cross_fit_custom(
-        enc, items, head_words=0, l2=0.01, hidden=(16,), steps=60, folds=3, none_segment_aug=True
+        enc, items, head_words=0, l2=0.01, hidden=(16,), steps=60, folds=3, none_segment_aug=True,
+        max_tool_train_words=45,
     )
     assert set(th) == {r.SAVE, r.ACTION} and cost >= 0 and 0 <= acc <= 1
     cfg_path = tmp_path / "cfg.json"
     cfg_path.write_text(json.dumps(rx.config_from_weights("bag", th, 0, 0.01, w)))
     loaded_cfg, loaded_w = rx.weights_from_config(cfg_path)
     assert loaded_cfg["thresholds"] == th and len(loaded_w) == 4
+
+
+def test_cross_fit_custom_max_tool_train_words_excludes_long_tool_from_fit_only():
+    enc = BagEncoder()
+    long_action = " ".join(f"filler{i}" for i in range(50)) + ". set a timer for ten minutes"
+    long_none = " ".join(f"story{i}" for i in range(25)) + ". " + " ".join(f"more{i}" for i in range(25))
+    items = ([{"text": t, "intent": k} for k, ts in ROUTES.items() for t in ts]
+             + [{"text": long_action, "intent": r.ACTION}, {"text": long_none, "intent": r.NONE}]) * 2
+    th, cost, acc, w = rx.cross_fit_custom(
+        enc, items, head_words=0, l2=0.01, hidden=(16,), steps=60, folds=3, max_tool_train_words=45
+    )
+    assert set(th) == {r.SAVE, r.ACTION} and cost >= 0 and 0 <= acc <= 1 and len(w) == 4
 
 
 def test_format_one_line_formats_summary_dict():
