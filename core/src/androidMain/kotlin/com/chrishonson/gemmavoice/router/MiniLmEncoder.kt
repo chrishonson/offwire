@@ -7,17 +7,16 @@ import android.content.Context
 import android.os.SystemClock
 import java.nio.LongBuffer
 import java.text.Normalizer
-import kotlin.math.sqrt
 
 /**
- * The router's files in the core assets: all-MiniLM-L6-v2 fine-tuned on the router's training sentences
- * (scripts/eval/finetune_router.py; LFS, and scripts/fetch-router-model.sh puts it in place), its WordPiece vocab
- * (the same as the stock model's) and the fitted layer.
+ * The request tagger's files in the core assets: all-MiniLM-L6-v2 with its top 2 encoder layers fine-tuned for
+ * per-token BIO tagging (scripts/eval/request_tagger.py; LFS, and scripts/fetch-router-model.sh puts it in place),
+ * its WordPiece vocab (the same as the stock model's), and the fitted 384 -> 5 linear head.
  */
 const val ROUTER_ASSET_DIR = "router"
 const val ROUTER_MODEL_ASSET = "$ROUTER_ASSET_DIR/all-MiniLM-L6-v2-router.onnx"
 const val ROUTER_VOCAB_ASSET = "$ROUTER_ASSET_DIR/vocab.txt"
-const val ROUTER_CONFIG_ASSET = "$ROUTER_ASSET_DIR/embed-all-MiniLM-L6-v2-router-mlp.json"
+const val ROUTER_CONFIG_ASSET = "$ROUTER_ASSET_DIR/tagger-all-MiniLM-L6-v2-linear.json"
 
 private const val INTRA_OP_THREADS = 1
 private const val INPUT_IDS = "input_ids"
@@ -28,19 +27,19 @@ private const val TOKEN_TYPE_IDS = "token_type_ids"
 fun nfd(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
 
 /**
- * all-MiniLM-L6-v2 on ONNX Runtime: WordPiece ids in, token vectors out, mean-pooled and L2-normalized, as
- * OnnxEncoder in scripts/eval/embed_router.py does. One thread, one message at a time, no padding.
+ * all-MiniLM-L6-v2 on ONNX Runtime: WordPiece ids in (up to 512 tokens), raw token hidden states (L x 384) out,
+ * matching OnnxTokenEncoder in scripts/eval/request_tagger.py. One thread, one message at a time, no padding.
  */
 class MiniLmEncoder(
     modelBytes: ByteArray,
     private val tokenizer: WordPieceTokenizer
-) : SentenceEncoder, AutoCloseable {
+) : TokenEncoder, AutoCloseable {
     private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(INTRA_OP_THREADS) }
     private val session: OrtSession = env.createSession(modelBytes, options)
     private val inputs = session.inputNames
 
-    override fun encode(text: String): FloatArray {
+    override fun encodeTokens(text: String): Array<FloatArray> {
         val ids = tokenizer.encode(text).map { it.toLong() }.toLongArray()
         val shape = longArrayOf(1, ids.size.toLong())
         val feed = mutableMapOf<String, OnnxTensor>()
@@ -54,8 +53,7 @@ class MiniLmEncoder(
             }
             session.run(feed).use { result ->
                 @Suppress("UNCHECKED_CAST")
-                val hidden = (result[0].value as Array<Array<FloatArray>>)[0]
-                return meanPoolUnit(hidden)
+                return (result[0].value as Array<Array<FloatArray>>)[0]
             }
         } finally {
             feed.values.forEach { it.close() }
@@ -68,23 +66,12 @@ class MiniLmEncoder(
     }
 }
 
-/** Mean of the token vectors (no padding, so every token counts), scaled to length 1. */
-fun meanPoolUnit(hidden: Array<FloatArray>): FloatArray {
-    val dims = hidden.first().size
-    val pooled = FloatArray(dims)
-    for (token in hidden) for (i in 0 until dims) pooled[i] += token[i]
-    for (i in 0 until dims) pooled[i] /= hidden.size
-    val norm = sqrt(pooled.sumOf { it.toDouble() * it }).toFloat()
-    if (norm > 0f) for (i in 0 until dims) pooled[i] /= norm
-    return pooled
-}
-
 /**
- * The router the app runs, loaded from the core assets on first use. Loading reads about 90 MB and builds an ONNX
- * session, so [warmUp] runs it once, off the main thread, while Gemma loads.
+ * The request tagger the app runs, loaded from the core assets on first use. Loading reads about 90 MB and builds
+ * an ONNX session, so [warmUp] runs it once, off the main thread, while Gemma loads.
  */
 class AndroidIntentRouter(private val context: Context) : TurnRouter, AutoCloseable {
-    private var loaded: Pair<EmbeddingIntentRouter, MiniLmEncoder>? = null
+    private var loaded: Pair<TokenTaggerRouter, MiniLmEncoder>? = null
 
     @Synchronized
     override fun warmUp() {
@@ -94,15 +81,15 @@ class AndroidIntentRouter(private val context: Context) : TurnRouter, AutoClosea
     @Synchronized
     override fun decide(transcript: String): RouteDecision = router().decide(transcript)
 
-    private fun router(): EmbeddingIntentRouter = loaded?.first ?: load().also { loaded = it }.first
+    private fun router(): TokenTaggerRouter = loaded?.first ?: load().also { loaded = it }.first
 
-    private fun load(): Pair<EmbeddingIntentRouter, MiniLmEncoder> {
+    private fun load(): Pair<TokenTaggerRouter, MiniLmEncoder> {
         val assets = context.assets
         val vocab = parseVocab(assets.open(ROUTER_VOCAB_ASSET).bufferedReader().use { it.readText() })
-        val config = parseRouterConfig(assets.open(ROUTER_CONFIG_ASSET).bufferedReader().use { it.readText() })
+        val config = parseTaggerConfig(assets.open(ROUTER_CONFIG_ASSET).bufferedReader().use { it.readText() })
         val model = assets.open(ROUTER_MODEL_ASSET).use { it.readBytes() }
         val encoder = MiniLmEncoder(model, WordPieceTokenizer(vocab, ::nfd))
-        return EmbeddingIntentRouter(config, encoder, SystemClock::elapsedRealtime) to encoder
+        return TokenTaggerRouter(config, encoder, SystemClock::elapsedRealtime) to encoder
     }
 
     @Synchronized

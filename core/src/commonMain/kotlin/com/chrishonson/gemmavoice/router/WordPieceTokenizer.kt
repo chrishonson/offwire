@@ -10,6 +10,8 @@ private const val MAX_CHARS_PER_WORD = 100
 private const val NUL = 0
 private const val REPLACEMENT = 0xFFFD
 
+const val DEFAULT_MAX_TOKENS = 512
+
 /**
  * The uncased BERT tokenizer that all-MiniLM-L6-v2 was trained with, matching its tokenizer.json in the Python
  * tokenizers library (BertNormalizer, BertPreTokenizer, WordPiece, [CLS] ... [SEP], truncation to [maxTokens]).
@@ -21,7 +23,7 @@ private const val REPLACEMENT = 0xFFFD
 class WordPieceTokenizer(
     private val vocab: Map<String, Int>,
     private val decompose: (String) -> String,
-    private val maxTokens: Int = 128
+    private val maxTokens: Int = DEFAULT_MAX_TOKENS
 ) {
     private val clsId = checkNotNull(vocab[CLS]) { "vocab has no $CLS" }
     private val sepId = checkNotNull(vocab[SEP]) { "vocab has no $SEP" }

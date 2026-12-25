@@ -25,7 +25,7 @@ fun systemInstruction(assistantName: String, deviceWord: String = "phone", notes
 }
 
 /**
- * The instruction for a turn the intent router already sorted (router/IntentRouter.kt): the same lines as
+ * The instruction for a turn the request tagger already sorted (router/IntentRouter.kt): the same lines as
  * [systemInstruction] with notes, but the tool line names this turn's one tool, or says there is none. It mirrors
  * routed_prompt in scripts/eval/router_eval.py, which the router was scored with, except that the app has no
  * do_action yet, so the limits line still says it cannot set reminders. The notes are in both, so a question about

@@ -25,9 +25,27 @@ class PackagedModelsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun routerLoadsItsModelAndRoutesASaveRequest() {
+    fun routerLoadsItsModelAndRoutesIntentsIncludingLongMessages() {
+        val longSave = "I stopped by the hardware store on the way back from the dentist because the kitchen " +
+            "faucet has been dripping slowly every evening after we run the dishwasher. The clerk looked at " +
+            "the photo I took under the sink and helped me match the brass supply lines and check the " +
+            "cartridge style without having to tear the whole valve apart first. While I was standing in the " +
+            "plumbing aisle my sister texted asking about the paint color we used in the hallway last spring " +
+            "because she wants to try it in her entryway. Write down that the hallway paint is Sherwin " +
+            "Williams Alabaster eggshell and the kitchen faucet cartridge part number is Moen 1225B. Then I " +
+            "grabbed a roll of plumber tape, paid at the self checkout, and swung by the grocery store for " +
+            "lemons and pasta before the evening traffic backed up on the bridge."
         AndroidIntentRouter(context).use { router ->
             assertEquals(listOf(ToolIntent.SAVE), router.decide("save a note that the garage door is open").intents)
+            assertEquals(listOf(ToolIntent.ACTION), router.decide("set a timer for ten minutes").intents)
+            assertEquals(emptyList(), router.decide("what is the capital of France").intents)
+            assertEquals(
+                "SAVE+ACTION",
+                router.decide(
+                    "save a note that the wifi password is cedar-pine and set a timer for ten minutes"
+                ).label
+            )
+            assertEquals(listOf(ToolIntent.SAVE), router.decide(longSave).intents)
         }
     }
 

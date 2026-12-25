@@ -10,81 +10,83 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.math.sqrt
+import kotlin.math.exp
+import kotlin.math.ln
 
 /**
- * The embedding intent router from scripts/eval/embed_router.py (the embed_mlp setup), ported as it is.
+ * The per-token BIO request tagger from scripts/eval/request_tagger.py (card-379, top2_linear_r1).
  *
- * Before Gemma replies, a small sentence-embedding model (all-MiniLM-L6-v2) reads the transcript and picks which
- * tools, if any, this turn may see:
- *  1. The message is lowercased and the wake word and "can you" are dropped ([normalizeForRouting]).
- *  2. It is embedded whole and as its first [RouterConfig.headWords] words; the two vectors are averaged, because
- *     MiniLM follows the topic while the request is nearly always in the first words.
- *  3. A small layer fitted in Python (384 -> 64 ReLU -> 3, or a straight 384x3) scores SAVE, ACTION and NONE. A
- *     tool intent fires when its score beats NONE's by at least its fitted threshold.
- *  4. A longer message is also split into its sentences and clauses ([segments]), each scored the same way, and each
- *     tool takes its best score across the whole message and the pieces: a request buried at the end of a story
- *     still fires. Both tools fire only when the message holds two requests: joined by "and", "then" and the like,
- *     or with SAVE and ACTION each winning in a different piece.
+ * Before Gemma replies, MiniLM (with its top two encoder layers fine-tuned for token tagging) reads the raw
+ * transcript in a single encoder call (up to 512 WordPiece tokens, no mean-pooling):
+ *  1. A 384 x 5 linear head projects each interior token vector to BIO logits: O, B-SAVE, I-SAVE, B-ACTION,
+ *     I-ACTION.
+ *  2. Each content token scores SAVE and ACTION by logSumExp(B, I) - O, with per-token exclusivity so an
+ *     ambiguous token votes only for its higher-scoring intent.
+ *  3. An intent fires when at least [TaggerConfig.minSpan] contiguous content tokens meet its fitted threshold
+ *     (equivalently, the maximum over contiguous windows of that length of the window minimum).
  * Nothing firing is NONE: plain chat, and Gemma sees no tool schemas at all.
  *
- * Measured on 601 held-out sentences from writers who never saw the training sentences (eval/router/heldout.jsonl,
- * scripts/eval/router_heldout.py). docs/spikes/2026-11-10-tool-calling-eval.md has the numbers.
+ * eval/studies/2026-12-13-request-tagger/README.md has the scores and training config.
  */
 enum class ToolIntent { SAVE, ACTION }
 
-/** Turns a message into one L2-normalized sentence vector. The MiniLM ONNX model on Android. */
-fun interface SentenceEncoder {
-    fun encode(text: String): FloatArray
+/** Floor margin used when an intent is masked by exclusivity or when fewer than minSpan content tokens exist. */
+const val TAGGER_MARGIN_FLOOR = -1e9
+
+private val TAGS = listOf("O", "B-SAVE", "I-SAVE", "B-ACTION", "I-ACTION")
+private const val TAG_O = 0
+private const val TAG_B_SAVE = 1
+private const val TAG_I_SAVE = 2
+private const val TAG_B_ACTION = 3
+private const val TAG_I_ACTION = 4
+private const val SPECIAL_TOKENS_COUNT = 2
+private const val MODE_MARGIN = "margin"
+private const val HEAD_LINEAR = "linear"
+
+/** Turns a transcript into per-token hidden states (L x D), including [CLS] and [SEP]. */
+fun interface TokenEncoder {
+    fun encodeTokens(text: String): Array<FloatArray>
 }
 
-class RouterConfig(
-    val model: String,
-    val headWords: Int,
-    val scale: Double,
+class TaggerConfig(
+    val headType: String,
     val thresholds: Map<ToolIntent, Double>,
-    /** inputs x 3, columns SAVE, ACTION, NONE. The inputs are the hidden layer's when there is one. */
+    val minSpan: Int,
+    val mode: String,
+    val exclusive: Boolean,
+    /** inputDim x 5, columns O, B-SAVE, I-SAVE, B-ACTION, I-ACTION. */
     val weights: Array<DoubleArray>,
-    val bias: DoubleArray,
-    /** dims x hidden, applied first with ReLU (the mlp scorer); null for the straight linear layer. */
-    val hiddenWeights: Array<DoubleArray>? = null,
-    val hiddenBias: DoubleArray? = null,
-    /** Also score each sentence or clause of a longer message. */
-    val split: Boolean = false
+    val bias: DoubleArray
 )
 
-private val LABELS = listOf("SAVE", "ACTION", "NONE")
-private const val SAVE_COLUMN = 0
-private const val ACTION_COLUMN = 1
-private const val NONE_COLUMN = 2
-
-/** Reads eval/router/embed-<model>-mlp.json (or -linear.json), the files embed_router.py fit writes. */
-fun parseRouterConfig(text: String): RouterConfig {
+/** Reads eval/router/tagger-<model>-linear.json, the head.json file request_tagger.py writes. */
+fun parseTaggerConfig(text: String): TaggerConfig {
     val root = Json.parseToJsonElement(text).jsonObject
-    val scorer = root.string("scorer")
-    require(scorer == "linear" || scorer == "mlp") { "only the linear and mlp scorers are ported" }
-    val labels = root.getValue("labels").jsonArray.map { it.jsonPrimitive.content }
-    require(labels == LABELS) { "labels must be $LABELS, got $labels" }
-    val thresholds = root.getValue("thresholds").jsonObject
-    val weights = root.getValue("weights").matrix()
-    require(weights.all { it.size == LABELS.size }) { "weights must have ${LABELS.size} columns" }
-    val hidden = if (scorer == "mlp") root.getValue("hidden_weights").matrix() else null
-    val hiddenBias = if (scorer == "mlp") root.getValue("hidden_bias").jsonArray.doubles() else null
-    if (hidden != null) {
-        require(hidden.all { it.size == weights.size } && hiddenBias?.size == weights.size) {
-            "hidden layer must have ${weights.size} units"
-        }
+    val headType = root.string("head_type")
+    require(headType == HEAD_LINEAR) { "only the $HEAD_LINEAR tagger head is supported, got $headType" }
+    val tags = root.getValue("tags").jsonArray.map { it.jsonPrimitive.content }
+    require(tags == TAGS) { "tags must be $TAGS, got $tags" }
+    val mode = root.string("mode")
+    require(mode == MODE_MARGIN) { "only the $MODE_MARGIN score mode is supported, got $mode" }
+    val minSpan = root.getValue("min_span").jsonPrimitive.int
+    require(minSpan >= 1) { "min_span must be >= 1, got $minSpan" }
+    val thresholdsObj = root.getValue("thresholds").jsonObject
+    val thresholds = ToolIntent.entries.associateWith { thresholdsObj.getValue(it.name).jsonPrimitive.double }
+    val weightsObj = root.getValue("weights").jsonObject
+    val weights = weightsObj.getValue("w").matrix()
+    require(weights.isNotEmpty() && weights.all { it.size == TAGS.size }) {
+        "weights w must be non-empty with ${TAGS.size} columns"
     }
-    return RouterConfig(
-        model = root.string("model"),
-        headWords = root.getValue("head_words").jsonPrimitive.int,
-        scale = root.getValue("scale").jsonPrimitive.double,
-        thresholds = ToolIntent.entries.associateWith { thresholds.getValue(it.name).jsonPrimitive.double },
+    val bias = weightsObj.getValue("b").jsonArray.doubles()
+    require(bias.size == TAGS.size) { "weights b must have ${TAGS.size} entries, got ${bias.size}" }
+    return TaggerConfig(
+        headType = headType,
+        thresholds = thresholds,
+        minSpan = minSpan,
+        mode = mode,
+        exclusive = root.getValue("exclusive").jsonPrimitive.boolean,
         weights = weights,
-        bias = root.getValue("bias").jsonArray.doubles(),
-        hiddenWeights = hidden,
-        hiddenBias = hiddenBias,
-        split = root["split"]?.jsonPrimitive?.boolean ?: false
+        bias = bias
     )
 }
 
@@ -93,7 +95,7 @@ private fun JsonElement.matrix() = jsonArray.map { row -> (row as JsonArray).dou
 private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
 private fun JsonArray.doubles() = map { it.jsonPrimitive.double }.toDoubleArray()
 
-/** One routing decision. [intents] best first; empty is NONE. [margins] are each intent's score minus NONE's. */
+/** One routing decision. [intents] best first; empty is NONE. [margins] are each intent's max span margin. */
 data class RouteDecision(
     val intents: List<ToolIntent>,
     val margins: Map<ToolIntent, Double>,
@@ -104,157 +106,105 @@ data class RouteDecision(
         get() = intents.sortedBy { it.ordinal }.joinToString("+") { it.name }.ifEmpty { "NONE" }
 }
 
-class EmbeddingIntentRouter(
-    private val config: RouterConfig,
-    private val encoder: SentenceEncoder,
+/** End-to-end linear BIO request tagger: one encoder pass per message, then span margin decoding. */
+class TokenTaggerRouter(
+    private val config: TaggerConfig,
+    private val encoder: TokenEncoder,
     private val clockMs: () -> Long = { 0L }
-) {
-    fun decide(transcript: String): RouteDecision {
+) : TurnRouter {
+    override fun decide(transcript: String): RouteDecision {
         val start = clockMs()
-        val whole = margins(embed(transcript))
-        val pieces = if (config.split) segments(transcript).map { margins(embed(it)) } else emptyList()
-        return combine(whole, pieces, transcript, config.thresholds).copy(millis = clockMs() - start)
+        val hidden = encoder.encodeTokens(transcript)
+        return decideFromHidden(hidden).copy(millis = clockMs() - start)
     }
 
-    /** The whole message averaged with its first head words, L2-normalized. */
-    fun embed(transcript: String): DoubleArray {
-        val text = normalizeForRouting(transcript)
-        val full = encoder.encode(text)
-        if (config.headWords == 0) return full.toDoubles()
-        val head = headWords(text, config.headWords)
-        val headVector = if (head == text) full else encoder.encode(head)
-        return unit(DoubleArray(full.size) { full[it].toDouble() + headVector[it].toDouble() })
-    }
-
-    fun margins(vector: DoubleArray): Map<ToolIntent, Double> {
-        val hidden = config.hiddenWeights
-        val hiddenBias = config.hiddenBias
-        val z = if (hidden == null || hiddenBias == null) {
-            layer(vector, config.weights, config.bias, config.scale)
-        } else {
-            val h = layer(vector, hidden, hiddenBias, config.scale)
-            for (j in h.indices) h[j] = maxOf(0.0, h[j])
-            layer(h, config.weights, config.bias, 1.0)
-        }
-        return mapOf(
-            ToolIntent.SAVE to z[SAVE_COLUMN] - z[NONE_COLUMN],
-            ToolIntent.ACTION to z[ACTION_COLUMN] - z[NONE_COLUMN]
-        )
-    }
-}
-
-// Said before the request itself: spoken lead-ins, the wake word and politeness. router.py's _FILLERS and _PREFIX,
-// unchanged.
-private val PREFIX = Regex(
-    """^\W*(?:(?:uh|um|umm|eh|ugh|yo|hey|ok|okay|alright|all right|basically|buddy)\b\W*)*""" +
-        """(?:(?:hey|ok|okay)\s+)?(?:computer\b\W*)?""" +
-        """(?:(?:can|could|would|will) you\s+|please\s+|go ahead and\s+|i want you to\s+|i need you to\s+)*"""
-)
-private val TWO_REQUESTS = Regex("""\b(?:and|then|also|plus)\b""", RegexOption.IGNORE_CASE)
-private val WHITESPACE = Regex("""\s+""")
-
-/** Drops the wake word and "can you", as embed_router.normalize does. */
-fun normalizeForRouting(transcript: String): String {
-    val lower = transcript.trim().lowercase()
-    return PREFIX.replaceFirst(lower, "").trim().ifEmpty { lower }
-}
-
-fun headWords(text: String, count: Int): String =
-    text.split(WHITESPACE).filter { it.isNotEmpty() }.take(count).joinToString(" ")
-
-// Sentence ends, comma before joining words or request/question starters, spoken discourse boundaries, and "and"
-// before a request verb. Matches embed_router.SEGMENT.
-private val SEGMENT = Regex(
-    """[.!?;]+\s+""" +
-        """|,\s*(?=(?:and|then|also|plus|oh|so|but|can you|could you|would you|will you|am i|when is|""" +
-        """what's|whats|how do|give me|get me|show me|export|shoot|send|email|remind|set|start|""" +
-        """save|note|jot|write|put|add|remember|don't let me forget|navigate|nav|directions|route|""" +
-        """take me|drive me)\b)""" +
-        """|\s+(?:and then|and also|oh and|then|also|anyway|uh so|um so|while i think of it)\s+""" +
-        """|\s+so\s+(?=(?:set|start|remind|save|note|put|add|jot|write|don't let me forget|give|get|""" +
-        """navigate|export|send|email|can you|could you)\b)""" +
-        """|\s+and\s+(?=(?:save|jot|write|note|make|take|keep|add|put|set|start|remind|navigate|""" +
-        """get|show|text|email|send|tell|give|find|directions)\b)""",
-    RegexOption.IGNORE_CASE
-)
-private const val CHUNK_WORDS = 26
-private const val CHUNK_STRIDE = 13
-
-/** Splits a long segment into overlapping word windows, including a tail-aligned final window. */
-fun chunkWords(text: String, maxWords: Int = CHUNK_WORDS, stride: Int = CHUNK_STRIDE): List<String> {
-    val words = text.split(WHITESPACE).filter { it.isNotEmpty() }
-    if (words.size <= maxWords) return listOf(text)
-    val chunks = mutableListOf<String>()
-    var pos = 0
-    while (pos + maxWords < words.size) {
-        chunks += words.subList(pos, pos + maxWords).joinToString(" ")
-        pos += stride
-    }
-    val tail = words.subList(maxOf(0, words.size - maxWords), words.size).joinToString(" ")
-    if (chunks.isEmpty() || chunks.last() != tail) chunks += tail
-    return chunks
-}
-
-/** The message's sentences, clauses, and sliding-window chunks for long unpunctuated speech. */
-fun segments(transcript: String): List<String> {
-    val norm = normalizeForRouting(transcript)
-    val parts = SEGMENT.split(norm)
-        .map { it.trim(' ', ',') }
-        .filter { part -> part.split(WHITESPACE).count { it.isNotEmpty() } >= 2 }
-    val base = if (parts.size > 1) parts else listOf(norm)
-    val chunked = base.flatMap { chunkWords(it) }
-    return if (chunked.size > 1) chunked else emptyList()
-}
-
-/**
- * The decision from the whole message's margins and its pieces': each tool's margin is its best across them. Two
- * requests when the message joins them with a word, or when SAVE and ACTION each win in a different piece.
- */
-fun combine(
-    whole: Map<ToolIntent, Double>,
-    pieces: List<Map<ToolIntent, Double>>,
-    transcript: String,
-    thresholds: Map<ToolIntent, Double>
-): RouteDecision {
-    val best = whole.toMutableMap()
-    val bestPiece = ToolIntent.entries.associateWith { 0 }.toMutableMap()  // 0 is the whole message
-    pieces.forEachIndexed { index, margins ->
-        for (intent in ToolIntent.entries) {
-            if (margins.getValue(intent) > best.getValue(intent)) {
-                best[intent] = margins.getValue(intent)
-                bestPiece[intent] = index + 1
+    /** Projects (L x D) hidden vectors through the linear head to (L x 5) BIO logits. */
+    fun forwardHead(hidden: Array<FloatArray>): Array<DoubleArray> {
+        val weights = config.weights
+        val bias = config.bias
+        return Array(hidden.size) { tokenIndex ->
+            val vec = hidden[tokenIndex]
+            require(vec.size == weights.size) { "hidden has ${vec.size} dims, weights ${weights.size}" }
+            DoubleArray(bias.size) { col ->
+                var sum = bias[col]
+                for (d in vec.indices) sum += vec[d].toDouble() * weights[d][col]
+                sum
             }
         }
     }
-    val two = TWO_REQUESTS.containsMatchIn(transcript) ||
-        bestPiece.getValue(ToolIntent.SAVE) != bestPiece.getValue(ToolIntent.ACTION)
-    return RouteDecision(fire(best, thresholds, two), best)
-}
 
-/**
- * Tool intents over their thresholds, best first. Both only when the message holds two requests ([two]): a single
- * request often scores over both ("Remind me in 20 minutes to check the oven" sits near the SAVE examples too).
- */
-fun fire(margins: Map<ToolIntent, Double>, thresholds: Map<ToolIntent, Double>, two: Boolean): List<ToolIntent> {
-    val fired = ToolIntent.entries
-        .filter { margins.getValue(it) >= thresholds.getValue(it) }
-        .sortedByDescending { margins.getValue(it) }
-    return if (fired.size < 2 || two) fired else fired.take(1)
-}
+    /** Slices off [CLS] and [SEP], runs the linear head on content tokens, and decodes the decision. */
+    fun decideFromHidden(hidden: Array<FloatArray>): RouteDecision {
+        if (hidden.size < SPECIAL_TOKENS_COUNT + config.minSpan) {
+            return RouteDecision(emptyList(), floorMargins())
+        }
+        val content = Array(hidden.size - SPECIAL_TOKENS_COUNT) { idx -> hidden[idx + 1] }
+        return decideFromContentLogits(forwardHead(content))
+    }
 
-private fun FloatArray.toDoubles() = DoubleArray(size) { this[it].toDouble() }
-
-/** scale * (input . weights) + bias, one output per weights column. */
-private fun layer(input: DoubleArray, weights: Array<DoubleArray>, bias: DoubleArray, scale: Double): DoubleArray {
-    require(input.size == weights.size) { "input has ${input.size} dims, weights ${weights.size}" }
-    return DoubleArray(bias.size) { column ->
-        var sum = 0.0
-        for (i in input.indices) sum += input[i] * weights[i][column]
-        scale * sum + bias[column]
+    /** Scores content-token BIO logits (excluding [CLS] and [SEP]) and fires intents meeting thresholds. */
+    fun decideFromContentLogits(contentLogits: Array<DoubleArray>): RouteDecision {
+        val margins = maxSpanMargins(contentLogits, config.minSpan, config.exclusive)
+        val fired = ToolIntent.entries
+            .filter { margins.getValue(it) >= config.thresholds.getValue(it) }
+            .sortedByDescending { margins.getValue(it) }
+        return RouteDecision(fired, margins)
     }
 }
 
-private fun unit(v: DoubleArray): DoubleArray {
-    val norm = sqrt(v.sumOf { it * it })
-    return if (norm == 0.0) v else DoubleArray(v.size) { v[it] / norm }
+/**
+ * Maximum over all contiguous [minSpan]-token windows of the minimum per-token intent margin.
+ * Matches max_span_scores(..., mode="margin", agg="min") in scripts/eval/request_tagger.py.
+ */
+fun maxSpanMargins(
+    contentLogits: Array<DoubleArray>,
+    minSpan: Int,
+    exclusive: Boolean = true
+): Map<ToolIntent, Double> {
+    if (contentLogits.size < minSpan) return floorMargins()
+    val saveScores = DoubleArray(contentLogits.size)
+    val actionScores = DoubleArray(contentLogits.size)
+    for (i in contentLogits.indices) {
+        val z = contentLogits[i]
+        val sSave = logSumExp(z[TAG_B_SAVE], z[TAG_I_SAVE]) - z[TAG_O]
+        val sAction = logSumExp(z[TAG_B_ACTION], z[TAG_I_ACTION]) - z[TAG_O]
+        if (exclusive) {
+            if (sSave >= sAction) {
+                saveScores[i] = sSave
+                actionScores[i] = TAGGER_MARGIN_FLOOR
+            } else {
+                saveScores[i] = TAGGER_MARGIN_FLOOR
+                actionScores[i] = sAction
+            }
+        } else {
+            saveScores[i] = sSave
+            actionScores[i] = sAction
+        }
+    }
+    return mapOf(
+        ToolIntent.SAVE to maxWindowMin(saveScores, minSpan),
+        ToolIntent.ACTION to maxWindowMin(actionScores, minSpan)
+    )
+}
+
+private fun floorMargins(): Map<ToolIntent, Double> =
+    mapOf(ToolIntent.SAVE to TAGGER_MARGIN_FLOOR, ToolIntent.ACTION to TAGGER_MARGIN_FLOOR)
+
+private fun logSumExp(a: Double, b: Double): Double {
+    val maxVal = maxOf(a, b)
+    return maxVal + ln(exp(a - maxVal) + exp(b - maxVal))
+}
+
+private fun maxWindowMin(scores: DoubleArray, windowSize: Int): Double {
+    var best = Double.NEGATIVE_INFINITY
+    val lastStart = scores.size - windowSize
+    for (start in 0..lastStart) {
+        var windowMin = scores[start]
+        for (offset in 1 until windowSize) {
+            val v = scores[start + offset]
+            if (v < windowMin) windowMin = v
+        }
+        if (windowMin > best) best = windowMin
+    }
+    return best
 }
