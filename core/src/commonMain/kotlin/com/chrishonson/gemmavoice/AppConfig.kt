@@ -9,7 +9,7 @@ data class AppConfig(
     /** Keep the screen awake while the activity is in the foreground. */
     val keepScreenOnInForeground: Boolean = true,
     /**
-     * Sort each typed or transcribed turn with the embedding intent router (router/IntentRouter.kt) before Gemma
+     * Sort each typed or transcribed turn with the per-token request tagger (router/IntentRouter.kt) before Gemma
      * replies: chat turns get no tool schemas, save requests get save_note alone. Off, every turn offers save_note,
      * as before.
      */

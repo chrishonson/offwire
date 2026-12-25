@@ -3,7 +3,7 @@ package com.chrishonson.gemmavoice.router
 import com.chrishonson.gemmavoice.llm.LlmPrompt
 import com.chrishonson.gemmavoice.voice.ADDRESSED_TO_YOU
 
-/** Picks this turn's tools from what the user said. [EmbeddingIntentRouter] behind a platform loader. */
+/** Picks this turn's tools from what the user said. [TokenTaggerRouter] behind a platform loader. */
 interface TurnRouter {
     fun decide(transcript: String): RouteDecision
 

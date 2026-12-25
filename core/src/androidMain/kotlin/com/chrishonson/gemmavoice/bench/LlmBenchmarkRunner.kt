@@ -94,6 +94,7 @@ class LlmBenchmarkRunner(private val context: Context) {
             when (params.harness) {
                 "app" -> runAppBenchmark(params, onStatus)
                 "save_note" -> runSaveNoteCheck(params, onStatus)
+                "router" -> RouterBenchmarkRunner(context).run(params.runs, onStatus)
                 else -> runBenchmark(params, onStatus)
             }
         }

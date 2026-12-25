@@ -376,9 +376,13 @@ def test_hosted_caps_tokens_only_on_turns_without_tools(monkeypatch):
 
 def test_the_app_ships_the_fine_tuned_router():
     assets = er.REPO / "core" / "src" / "androidMain" / "assets" / "router"
-    shipped = assets / "embed-all-MiniLM-L6-v2-router-mlp.json"
-    assert shipped.read_text() == er.config_path("all-MiniLM-L6-v2-router", "mlp").read_text()
-    assert json.loads(shipped.read_text())["model"] == "all-MiniLM-L6-v2-router"
+    shipped = assets / "tagger-all-MiniLM-L6-v2-linear.json"
+    expected = er.ROUTER_DIR / "tagger-all-MiniLM-L6-v2-linear.json"
+    assert shipped.read_text() == expected.read_text()
+    data = json.loads(shipped.read_text())
+    assert data["head_type"] == "linear"
+    assert data["fp32_bytes"] == 7700
+    assert (assets / "all-MiniLM-L6-v2-router.onnx").is_file()
 
 
 def test_long_set_is_split_and_labeled():
