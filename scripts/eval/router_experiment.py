@@ -63,7 +63,7 @@ def load_protected_texts() -> list[tuple[str, str]]:
         if f.is_file():
             for c in json.loads(f.read_text()):
                 out.append((f.name, c["user"]))
-    for fname in ("heldout.jsonl", "long.jsonl"):
+    for fname in ("heldout.jsonl", "long.jsonl", "rematch-test.jsonl"):
         p = er.ROUTER_DIR / fname
         if p.is_file():
             for line in p.read_text().splitlines():
@@ -364,6 +364,7 @@ def evaluate_all(
     head_words: int = 3,
     segment_fn: Callable[[str], list[str]] = er.segments,
     skip_whole_above_words: int = 0,
+    include_rematch: bool = False,
 ) -> dict:
     """Runs standardized eval across heldout dev/test, long dev/test, and both tool-eval fixtures."""
     datasets = {
@@ -373,6 +374,9 @@ def evaluate_all(
         "r5_dev": rh.load_heldout(er.ROUTER_DIR / "long.jsonl", split="dev"),
         "r5_test": rh.load_heldout(er.ROUTER_DIR / "long.jsonl", split="test"),
     }
+    rematch_path = er.ROUTER_DIR / "rematch-test.jsonl"
+    if include_rematch and rematch_path.is_file():
+        datasets["rematch_test"] = rh.load_heldout(rematch_path, split="test")
     summary: dict = {"thresholds": thresholds}
     for name, rows in datasets.items():
         m, two = split_margins_with_fn(
@@ -408,6 +412,14 @@ def format_one_line(label: str, res: dict) -> str:
     nav_t = r1t["by"]["kind"]["action-nav"]
     nav_a = r1a["by"]["kind"]["action-nav"]
     f1, f2 = res["tool-eval"], res["tool-eval-holdout"]
+    if "rematch_test" in res:
+        rm = res["rematch_test"]
+        rematch_part = (
+            f" | REMATCH {rm['right']}/{rm['n']} (oc {rm['over_call']}/{rm['no_call_n']} "
+            f"miss {rm['missed']}/{rm['call_n']} son {rm['save_on_none']})"
+        )
+    else:
+        rematch_part = ""
     return (
         f"{label:28} | "
         f"dev: R1 {r1d['right']}/{r1d['n']} nav {nav_d[0]}/{nav_d[1]} R5 {r5d['right']}/{r5d['n']} "
@@ -415,7 +427,7 @@ def format_one_line(label: str, res: dict) -> str:
         f"TEST: R1 {r1t['right']}/{r1t['n']} (oc {r1t['over_call']} miss {r1t['missed']}) "
         f"nav {nav_t[0]}/{nav_t[1]} (all {nav_a[0]}/{nav_a[1]}) "
         f"R5 {r5t['right']}/{r5t['n']} (miss {r5t['missed']}/{r5t['call_n']} oc {r5t['over_call']}/{r5t['no_call_n']} "
-        f"son {r5t['save_on_none']}) | "
+        f"son {r5t['save_on_none']}){rematch_part} | "
         f"fix {f1['right']}/{f1['n']}, {f2['right']}/{f2['n']} | th={res['thresholds']}"
     )
 
@@ -442,6 +454,7 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--model-file", default="model.onnx")
     ev.add_argument("--config", help="optional path to router config JSON")
     ev.add_argument("--label", default="eval")
+    ev.add_argument("--include-rematch", action="store_true", help="also evaluate eval/router/rematch-test.jsonl")
     ev.add_argument("--json", help="optional path to write full summary JSON")
 
     sw = sub.add_parser("sweep")
@@ -471,7 +484,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "eval":
         cfg_path = Path(args.config) if args.config else er.config_path(encoder.name, "mlp")
         cfg, weights = weights_from_config(cfg_path)
-        res = evaluate_all(encoder, weights, cfg["thresholds"], head_words=cfg["head_words"])
+        res = evaluate_all(
+            encoder, weights, cfg["thresholds"], head_words=cfg["head_words"], include_rematch=args.include_rematch
+        )
         print(format_one_line(args.label, res))
         if args.json:
             Path(args.json).write_text(json.dumps(res, indent=2) + "\n")
