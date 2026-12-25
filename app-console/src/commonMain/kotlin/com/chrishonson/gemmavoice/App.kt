@@ -25,11 +25,15 @@ import com.chrishonson.gemmavoice.limits.DEFAULT_FEATURE_CONFIG
 import com.chrishonson.gemmavoice.limits.InMemoryAcknowledgementStore
 import com.chrishonson.gemmavoice.limits.LimitsIntent
 import com.chrishonson.gemmavoice.limits.LimitsStore
+import com.chrishonson.gemmavoice.limits.licenseNotices
+import com.chrishonson.gemmavoice.limits.limitsSheetLines
 import com.chrishonson.gemmavoice.llm.LlmEngine
 import com.chrishonson.gemmavoice.model.AssumeUnmetered
+import com.chrishonson.gemmavoice.model.InMemoryTermsAgreementStore
 import com.chrishonson.gemmavoice.model.ModelRepository
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.NetworkMonitor
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
@@ -72,6 +76,7 @@ fun App(
     settings: SettingsStore = InMemorySettingsStore(),
     network: NetworkMonitor = AssumeUnmetered,
     acknowledgementStore: AcknowledgementStore = InMemoryAcknowledgementStore(),
+    termsStore: TermsAgreementStore = InMemoryTermsAgreementStore(),
     deviceInfo: DeviceInfo = UnknownDeviceInfo,
     deviceCheckCompletionStore: DeviceCheckCompletionStore = InMemoryDeviceCheckCompletionStore(),
     appConfig: AppConfig,
@@ -95,19 +100,24 @@ fun App(
                 config = config,
                 vad = vad,
                 settings = settings,
-                models = Models.languageModelsFor(deviceInfo.totalRamBytes),
+                models = Models.languageModelsFor(
+                    deviceInfo.totalRamBytes,
+                    includeMedGemma = appConfig.medgemmaOption
+                ),
                 wakeWordDefault = true,
                 autoListen = true,
                 voiceSpec = if (appConfig.clonedVoice) Models.POCKET_TTS else null,
                 network = network,
                 networkActivity = networkActivity,
-                resourceMonitor = resourceMonitor
+                resourceMonitor = resourceMonitor,
+                termsStore = termsStore
             )
         }
         val limitsStore: LimitsStore = viewModel {
             LimitsStore(
                 acknowledgementStore = acknowledgementStore,
-                featureConfig = DEFAULT_FEATURE_CONFIG
+                featureConfig = DEFAULT_FEATURE_CONFIG,
+                licenses = licenseNotices(includeMedGemma = appConfig.medgemmaOption)
             )
         }
         val deviceCheckStore: DeviceCheckStore = viewModel {
@@ -154,7 +164,11 @@ fun App(
                         safeguards = limitsState.safeguards,
                         onOpenLicenses = { limitsStore.dispatch(LimitsIntent.OpenLicenses) },
                         onAcknowledge = { limitsStore.dispatch(LimitsIntent.Acknowledge) },
-                        onDismiss = { limitsStore.dispatch(LimitsIntent.Dismiss) }
+                        onDismiss = { limitsStore.dispatch(LimitsIntent.Dismiss) },
+                        lines = limitsSheetLines(
+                            safeguards = limitsState.safeguards,
+                            includeHealthNotice = appConfig.medgemmaOption
+                        )
                     )
                 }
             }

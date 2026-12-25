@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.chrishonson.gemmavoice.Lcars
 import com.chrishonson.gemmavoice.LcarsBar
 import com.chrishonson.gemmavoice.LcarsFrame
+import com.chrishonson.gemmavoice.ModelTermsDialog
 import com.chrishonson.gemmavoice.NavPill
 import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
@@ -41,7 +42,7 @@ import com.chrishonson.gemmavoice.chat.allowsModelSwitch
 import com.chrishonson.gemmavoice.chat.displayName
 import com.chrishonson.gemmavoice.lcarsBlockShape
 import com.chrishonson.gemmavoice.model.ModelSpec
-import com.chrishonson.gemmavoice.model.formatDownloadSize
+import com.chrishonson.gemmavoice.model.modelChoiceSubtitle
 
 private const val WAKE_SWITCH_SCALE = 1.25f
 private val ContentPaddingVertical = 16.dp
@@ -126,6 +127,9 @@ fun SetupScreen(
                 onConfirmDownload = { onIntent(ChatIntent.ConfirmDownload) },
                 onCancelDownload = { onIntent(ChatIntent.CancelDownload) },
                 onToggleCellular = { onIntent(ChatIntent.ToggleCellularDownload) },
+                sideloadPath = state.modelSideloadPath,
+                usesHaiDefTerms = state.modelUsesHaiDefTerms,
+                onCheckSideload = { onIntent(ChatIntent.Start) },
                 modifier = Modifier.fillMaxWidth()
             )
             MicrophoneRow(
@@ -160,6 +164,16 @@ fun SetupScreen(
             }
         }
         sheetHost()
+        state.termsToAccept?.let { pending ->
+            pending.terms?.let { terms ->
+                ModelTermsDialog(
+                    model = pending,
+                    terms = terms,
+                    onAgree = { onIntent(ChatIntent.AcceptModelTerms) },
+                    onDecline = { onIntent(ChatIntent.DeclineModelTerms) }
+                )
+            }
+        }
     }
 }
 
@@ -262,7 +276,7 @@ private fun ModelChoiceRow(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "${formatDownloadSize(model.sizeBytes)} download",
+                        text = modelChoiceSubtitle(model),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

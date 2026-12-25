@@ -50,6 +50,7 @@ class AndroidModelRepository internal constructor(
     }
 
     override fun download(spec: ModelSpec): Flow<Long> = flow {
+        check(!spec.sideloadOnly) { "Model ${spec.id} is sideload-only and cannot be downloaded" }
         val targetFile = modelFile(spec)
         val parentDir = targetFile.parentFile
         if (parentDir != null && !parentDir.exists()) {

@@ -14,6 +14,7 @@ import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.tool
+import com.chrishonson.gemmavoice.model.multimodalFor
 import com.chrishonson.gemmavoice.notes.NoteTools
 import com.chrishonson.gemmavoice.notes.NotesRepository
 import com.chrishonson.gemmavoice.notes.SAVE_NOTE_NAME
@@ -92,15 +93,15 @@ class LiteRtLlmEngine(
     @Volatile
     private var resending = false
 
-    // Set in load(): the E4B file gets one more chat-turn sentence (see SHORTER_ON_ASK in SystemInstruction.kt).
+    // Set in load() from the loaded file's ModelSpec.promptLines (see PromptLine in SystemInstruction.kt).
     @Volatile
-    private var shorterOnAsk = false
+    private var promptLines: Set<PromptLine> = emptySet()
 
     override suspend fun load(modelPath: String) {
         withContext(Dispatchers.Default) {
             val startMs = SystemClock.elapsedRealtime()
             close()
-            shorterOnAsk = shorterOnAskFor(modelPath)
+            promptLines = promptLinesFor(modelPath)
             val config = buildEngineConfig(modelPath, backend, cacheDir, contextTokens, multimodal)
             val newEngine = Engine(config)
             newEngine.initialize()
@@ -108,7 +109,7 @@ class LiteRtLlmEngine(
             warmUpRouter()
             replaceConversation(createNewConversation(newEngine, router?.let { TurnTools.NONE }))
             val elapsedMs = SystemClock.elapsedRealtime() - startMs
-            Log.i(LOG_TAG, "Loaded LiteRT-LM model from $modelPath in ${elapsedMs}ms")
+            Log.i(LOG_TAG, "Loaded LiteRT-LM model from $modelPath in ${elapsedMs}ms, prompt lines $promptLines")
         }
     }
 
@@ -298,8 +299,12 @@ class LiteRtLlmEngine(
                 assistantName,
                 saved,
                 saveNote = turnTools == TurnTools.SAVE_NOTE,
-                shorterOnAsk = shorterOnAsk
+                promptLines = promptLines
             )
+        }
+        // Debug builds only, opted in as for replies: the instruction holds the user's notes.
+        if (BuildConfig.DEBUG && Log.isLoggable(LOG_TAG, Log.DEBUG)) {
+            instruction.chunked(REPLY_LOG_CHUNK).forEach { Log.d(LOG_TAG, "System instruction: $it") }
         }
         return activeEngine.createConversation(
             ConversationConfig(
@@ -335,7 +340,8 @@ internal fun buildEngineConfig(
         LlmBackend.CPU -> Backend.CPU()
         LlmBackend.GPU -> Backend.GPU()
     }
-    return if (multimodal) {
+    val enableMultimodal = multimodal && multimodalFor(modelPath)
+    return if (enableMultimodal) {
         EngineConfig(
             modelPath = modelPath,
             backend = backendObj,

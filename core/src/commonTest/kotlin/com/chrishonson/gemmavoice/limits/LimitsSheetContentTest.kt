@@ -42,4 +42,15 @@ class LimitsSheetContentTest {
         assertTrue("Deterministic value check against cited source" in lines)
         assertTrue("Verbatim quote verification against OCR" in lines)
     }
+
+    @Test
+    fun healthNoticeIsIncludedOnlyWhenRequested() {
+        val classic = limitsSheetLines(safeguards = emptyList(), includeHealthNotice = false)
+        assertFalse(classic.contains(HEALTH_NOTICE))
+
+        val console = limitsSheetLines(safeguards = emptyList(), includeHealthNotice = true)
+        assertEquals(7, console.size)
+        assertEquals(HEALTH_NOTICE, console[5])
+        assertEquals("Never guaranteed. Verify with a professional.", console.last())
+    }
 }

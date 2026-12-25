@@ -8,7 +8,10 @@ const val LIMITS_ACCURACY_MEASURES = "Accuracy measures in this build"
 const val LIMITS_NO_MEASURES = "None yet."
 const val LIMITS_FINAL_LINE = "Never guaranteed. Verify with a professional."
 
-fun limitsSheetLines(safeguards: List<Safeguard> = emptyList()): List<String> = buildList {
+fun limitsSheetLines(
+    safeguards: List<Safeguard> = emptyList(),
+    includeHealthNotice: Boolean = false
+): List<String> = buildList {
     add(LIMITS_HEADING)
     add(LIMITS_MODEL_DESCRIPTION)
     add(LIMITS_FAILURE_MODES)
@@ -17,6 +20,9 @@ fun limitsSheetLines(safeguards: List<Safeguard> = emptyList()): List<String> = 
         add(LIMITS_NO_MEASURES)
     } else {
         safeguards.forEach { add(it.description) }
+    }
+    if (includeHealthNotice) {
+        add(HEALTH_NOTICE)
     }
     add(LIMITS_FINAL_LINE)
 }

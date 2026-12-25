@@ -14,6 +14,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -80,5 +81,16 @@ class AndroidModelRepositoryTest {
         assertFalse(partFile.exists())
         assertEquals(fullData.size.toLong(), finalFile.length())
         assertContentEquals(fullData, finalFile.readBytes())
+    }
+
+    @Test
+    fun downloadRejectsSideloadOnlyModel() {
+        val repo = AndroidModelRepository(tempDir, NetworkClient(NetworkActivity(now = { 0L })))
+        assertFailsWith<IllegalStateException> {
+            runBlocking {
+                repo.download(Models.MEDGEMMA_2_E4B).collect()
+            }
+        }
+        assertFalse(repo.isDownloaded(Models.MEDGEMMA_2_E4B))
     }
 }

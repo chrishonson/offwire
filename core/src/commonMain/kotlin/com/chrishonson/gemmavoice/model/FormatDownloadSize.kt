@@ -17,3 +17,11 @@ fun formatDownloadSize(bytes: Long): String =
         val mb = (bytes + HALF_MB) / ONE_MB_BYTES
         "$mb MB"
     }
+
+/** Subtitle shown under each model choice in the picker. */
+fun modelChoiceSubtitle(model: ModelSpec): String =
+    if (model.sideloadOnly) {
+        "${formatDownloadSize(model.sizeBytes)}, sideload via adb"
+    } else {
+        "${formatDownloadSize(model.sizeBytes)} download"
+    }

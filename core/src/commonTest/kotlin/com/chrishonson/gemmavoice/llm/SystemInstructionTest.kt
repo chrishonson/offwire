@@ -1,10 +1,14 @@
 package com.chrishonson.gemmavoice.llm
 
+import com.chrishonson.gemmavoice.model.Models
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+private val E4B = Models.GEMMA_4_E4B.promptLines
+private val MEDGEMMA = Models.MEDGEMMA_2_E4B.promptLines
 
 class SystemInstructionTest {
     @Test
@@ -101,18 +105,16 @@ class SystemInstructionTest {
     fun onlyTheE4bChatTurnAsksForShorterAnswersOnRequest() {
         val shorter = "whether that sounds good. When the user asks for shorter answers, " +
             "answer in one or two sentences. "
-        assertContains(routedSystemInstruction("Computer", emptyList(), saveNote = false, shorterOnAsk = true), shorter)
+        assertContains(routedSystemInstruction("Computer", emptyList(), saveNote = false, promptLines = E4B), shorter)
         assertFalse(routedSystemInstruction("Computer", emptyList(), saveNote = false).contains("shorter answers"))
         assertContains(
-            routedSystemInstruction("Computer", emptyList(), saveNote = false, shorterOnAsk = true),
+            routedSystemInstruction("Computer", emptyList(), saveNote = false, promptLines = E4B),
             "answer in one or two sentences. When the user says the one before or the one after, count through"
         )
         assertFalse(routedSystemInstruction("Computer", emptyList(), saveNote = false).contains("one before"))
         assertFalse(
-            routedSystemInstruction("Computer", emptyList(), saveNote = true, shorterOnAsk = true).contains("shorter")
+            routedSystemInstruction("Computer", emptyList(), saveNote = true, promptLines = E4B).contains("shorter")
         )
-        assertTrue(shorterOnAskFor("/data/models/gemma-4-E4B-it.litertlm"))
-        assertFalse(shorterOnAskFor("/data/models/gemma-4-E2B-it.litertlm"))
     }
 
     @Test
@@ -127,7 +129,7 @@ class SystemInstructionTest {
     fun e4bAsksForHonestyAboutNamesAndE2bOnlyAboutPushback() {
         val honest = "Say a name, date or number only when you are sure of it."
         listOf(true, false).forEach { save ->
-            val e4b = routedSystemInstruction("Computer", listOf("a"), saveNote = save, shorterOnAsk = true)
+            val e4b = routedSystemInstruction("Computer", listOf("a"), saveNote = save, promptLines = E4B)
             assertContains(e4b, honest)
             assertTrue(e4b.endsWith("Never make up details about a person or thing you do not know."))
             val e2b = routedSystemInstruction("Computer", listOf("a"), saveNote = save)
@@ -143,10 +145,10 @@ class SystemInstructionTest {
     fun onlyTheE4bChatTurnSaysToSkipPraiseAndCheckIns() {
         val noFlattery = "Don't praise the user's ideas, and don't end by asking whether that sounds good."
         assertContains(
-            routedSystemInstruction("Computer", listOf("a"), saveNote = false, shorterOnAsk = true),
+            routedSystemInstruction("Computer", listOf("a"), saveNote = false, promptLines = E4B),
             "build on that exact idea from your last reply. $noFlattery"
         )
-        val e4bSave = routedSystemInstruction("Computer", listOf("a"), saveNote = true, shorterOnAsk = true)
+        val e4bSave = routedSystemInstruction("Computer", listOf("a"), saveNote = true, promptLines = E4B)
         assertFalse(e4bSave.contains("praise"))
         assertFalse(routedSystemInstruction("Computer", listOf("a"), saveNote = false).contains("praise"))
         assertFalse(systemInstruction("Computer", notes = listOf("a")).contains("praise"))
@@ -158,5 +160,36 @@ class SystemInstructionTest {
         assertTrue(routedSystemInstruction("Computer", emptyList(), saveNote = false).startsWith(intro))
         assertTrue(systemInstruction("Computer", notes = emptyList()).startsWith(intro))
         assertFalse(routedSystemInstruction("Computer", emptyList(), saveNote = false).contains("friendly"))
+    }
+
+    @Test
+    fun eachModelFileGetsItsOwnPromptLines() {
+        assertEquals(emptySet(), promptLinesFor("/data/models/gemma-4-E2B-it.litertlm"))
+        assertEquals(
+            setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.REACH_BACK, PromptLine.HONEST),
+            promptLinesFor("/data/models/gemma-4-E4B-it.litertlm")
+        )
+        assertEquals(
+            setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.HONEST),
+            promptLinesFor("/data/models/medgemma-2-e4b-it.litertlm")
+        )
+        // The old rule matched "e4b" in the name: an unmeasured model no longer inherits E4B's lines.
+        assertEquals(emptySet(), promptLinesFor("/data/models/other-e4b-it.litertlm"))
+    }
+
+    @Test
+    fun medGemmaGetsNoFlatteryHonestAndShorterButNotReachBack() {
+        val chat = routedSystemInstruction("Computer", listOf("a"), saveNote = false, promptLines = MEDGEMMA)
+        assertContains(
+            chat,
+            "from your last reply. Don't praise the user's ideas, and don't end by asking whether that sounds good. " +
+                "When the user asks for shorter answers, answer in one or two sentences.\n"
+        )
+        assertFalse(chat.contains("one before or the one after"))
+        assertContains(chat, "Say a name, date or number only when you are sure of it.")
+        assertFalse(chat.contains("do not just agree"))
+        val save = routedSystemInstruction("Computer", listOf("a"), saveNote = true, promptLines = MEDGEMMA)
+        assertFalse(save.contains("praise"))
+        assertContains(save, "Say a name, date or number only when you are sure of it.")
     }
 }

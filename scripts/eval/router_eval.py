@@ -40,6 +40,7 @@ comparison table instead of replacing it. A fixture other than the default gets 
 import argparse
 import json
 import os
+import re
 import statistics
 import time
 from collections import Counter
@@ -98,32 +99,47 @@ NO_TOOL_LINE = (SAVES_NOTES + " The app gives you that tool only on a message th
                 "added anything. When you brainstorm or suggest ideas, give two or three in a few sentences and ask at most "
                 "one question. When the user points back to something you said, like the second one or the flight one, "
                 "build on that exact idea from your last reply.\n")
-# Gemma 4 E4B only (SystemInstruction.kt adds it when the E4B file is loaded). E4B ran long after "shorter please,
+# Gemma 4 E4B and MedGemma 2 E4B (see MODEL_PROMPT_LINES). E4B ran long after "shorter please,
 # I'm driving" (0 of 3 under 45 words) and this fixed it, voice brainstorm 33 to 36 of 36; on E2B the same sentence
 # cost a brainstorm follow-up and brought back a false "I saved that", so E2B keeps the line above unchanged.
 SHORTER_ON_ASK = "When the user asks for shorter answers, answer in one or two sentences.\n"
-# Gemma 4 E4B only, chat turns. Nick found the voice over polite. Filler (fluff.py: openers, apologies, praise, offers,
-# "does that sound good?") over brainstorm, voice brainstorm and facts went 31 to 13 of 249 replies, mean words 30 to
+# Gemma 4 E4B and MedGemma 2 E4B, chat turns. Nick found the voice over polite. Filler (fluff.py: openers,
+# apologies, praise, offers, "does that sound good?") over brainstorm, voice brainstorm and facts went 31 to 13 of 249 replies, mean words 30 to
 # 25, confident wrong answers unchanged (25 of 87). On E2B the same line doubled confident wrong answers (13 to 26),
 # as did every other no-filler or radio-dispatch line tried on either model in the intro, so E2B goes without it.
 NO_FLATTERY = "Don't praise the user's ideas, and don't end by asking whether that sounds good."
 # Gemma 4 E4B only, loop round 23: "not the router part, the one before it" stayed on the router idea (0 of 3).
 REACH_BACK = ("When the user says the one before or the one after, count through the topics in the order you "
               "raised them and answer about that one.\n")
-# The prompt lines the app adds only for Gemma 4 E4B. HONEST replaces PUSHBACK when on.
+# The per-model prompt lines (PromptLine in SystemInstruction.kt). HONEST replaces PUSHBACK when on.
 E4B_LINES = ("NO_FLATTERY", "SHORTER_ON_ASK", "REACH_BACK", "HONEST")
-prompt_lines: frozenset[str] = frozenset()  # set from the model name, or forced by --prompt-lines
+# Each model's lines, mirroring ModelSpec.promptLines in ModelSpec.kt. Keys are model names with case and every
+# non-alphanumeric character dropped, matched as a prefix of the file or endpoint model name treated the same way, so
+# gemma-4-E4B-it.litertlm, gemma-4-E4B-it-Q4_K_M and gemma4:e4b all name Gemma 4 E4B. A model no key names gets none.
+# MedGemma drops REACH_BACK per eval/studies/2026-12-07-medgemma-2-e4b-evals.
+MODEL_PROMPT_LINES: dict[str, frozenset[str]] = {
+    "gemma4e2b": frozenset(),
+    "gemma4e4b": frozenset(E4B_LINES),
+    "medgemma2e4b": frozenset({"NO_FLATTERY", "SHORTER_ON_ASK", "HONEST"}),
+}
+prompt_lines: frozenset[str] = frozenset()  # set from the model's profile, or forced by --prompt-lines
 
 
-def is_e4b(model: str, spec: str | None = None) -> None:
-    """The app's rule: every E4B-only line when the loaded file is E4B. [spec] overrides it (see prompt_lines_for)."""
+def use_model(model: str, spec: str | None = None) -> None:
+    """The app's rule: the loaded model's own prompt lines. [spec] overrides them (see prompt_lines_for)."""
     global prompt_lines
     prompt_lines = prompt_lines_for(model, spec)
 
 
+def model_prompt_lines(model: str) -> frozenset[str]:
+    """[model] is a file path or an endpoint model name."""
+    key = re.sub(r"[^a-z0-9]", "", Path(model).name.lower())
+    return next((lines for name, lines in MODEL_PROMPT_LINES.items() if key.startswith(name)), frozenset())
+
+
 def prompt_lines_for(model: str, spec: str | None = None) -> frozenset[str]:
-    """[spec] is all, none, or NAME=on|off pairs separated by commas, applied on top of the model-name rule."""
-    lines = set(E4B_LINES) if "e4b" in model.lower() else set()
+    """[spec] is all, none, or NAME=on|off pairs separated by commas, applied on top of the model's profile."""
+    lines = set(model_prompt_lines(model))
     for part in [p.strip() for p in (spec or "").split(",") if p.strip()]:
         if part in ("all", "none"):
             lines = set(E4B_LINES) if part == "all" else set()
@@ -208,8 +224,8 @@ def routed_prompt(saved: list[str], tool: str | None = None, calendar: str | Non
             f"Answer everything else {notes.OWN_KNOWLEDGE} " + (HONEST if "HONEST" in prompt_lines else PUSHBACK))
 
 
-# Gemma 4 E4B only, facts eval (eval/fixtures/facts.json, 87 hard, pushback and false-premise answers): confidently
-# wrong 46 to 25 with no new refusals of known facts, every other suite within noise. On E2B it cut wrong answers 22
+# Gemma 4 E4B and MedGemma 2 E4B, facts eval (eval/fixtures/facts.json, 87 hard, pushback and false-premise
+# answers): confidently wrong 46 to 25 with no new refusals of known facts, every other suite within noise. On E2B it cut wrong answers 22
 # to 14 but made it refuse easy ones ("I am not sure who sang Thriller"), known/hold misses 8 to 13, so E2B goes
 # without it. An earlier wording ("say you may have it wrong") was parroted back and made E4B cave when it was right.
 # Mirrors HONEST in SystemInstruction.kt.
@@ -539,9 +555,9 @@ def main() -> None:
                                            "LiteRT-LM (see hosted.py). Rules and embed setups only")
     parser.add_argument("--endpoint-model", help="model name the endpoint expects")
     parser.add_argument("--api-key-env", help="environment variable holding the endpoint's key")
-    parser.add_argument("--prompt-lines", help="force the E4B-only prompt lines regardless of the model name: all, "
+    parser.add_argument("--prompt-lines", help="force the per-model prompt lines regardless of the model: all, "
                                                "none, or NAME=on|off pairs such as NO_FLATTERY=on,HONEST=off, "
-                                               f"applied on top of the name rule. Names: {', '.join(E4B_LINES)}")
+                                               f"applied on top of the model's profile. Names: {', '.join(E4B_LINES)}")
     args = parser.parse_args()
     try:
         prompt_lines_for("", args.prompt_lines)
@@ -568,12 +584,12 @@ def main() -> None:
             parser.error(f"--endpoint cannot run {', '.join(litert_only)}: they need LiteRT-LM")
         if not args.endpoint_model:
             parser.error("--endpoint needs --endpoint-model")
-        is_e4b(args.endpoint_model, args.prompt_lines)
+        use_model(args.endpoint_model, args.prompt_lines)
     else:
         import litert_lm
         from model import DEFAULT_MODEL_PATH, load_engine
         path = args.model or os.environ.get("GEMMA_MODEL", DEFAULT_MODEL_PATH)
-        is_e4b(path, args.prompt_lines)
+        use_model(path, args.prompt_lines)
         for p in [path] + ([args.functiongemma] if needs_fg else []):
             if not Path(p).is_file():
                 raise SystemExit(f"model file not found: {p}")

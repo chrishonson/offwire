@@ -2,7 +2,9 @@ package com.chrishonson.gemmavoice.chat
 
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.model.ModelSpec
+import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.formatDownloadSize
+import com.chrishonson.gemmavoice.model.modelChoiceSubtitle
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.SettingsStore
 import com.chrishonson.gemmavoice.voice.VoiceConfig
@@ -178,5 +180,31 @@ class ModelDownloadPolicyTest {
         assertEquals("1 MB", formatDownloadSize(1_000_000L))
         assertEquals("1 MB", formatDownloadSize(500_000L))
         assertEquals("0 MB", formatDownloadSize(400_000L))
+    }
+
+    @Test
+    fun modelChoiceSubtitleLabelsSideloadModelsWithoutDownload() {
+        assertEquals("4.7 GB, sideload via adb", modelChoiceSubtitle(Models.MEDGEMMA_2_E4B))
+        assertEquals("2.6 GB download", modelChoiceSubtitle(Models.GEMMA_4_E2B))
+    }
+
+    @Test
+    fun sideloadOnlyModelNeverRequestsDownloadOnWifiOrCellular() = runTest {
+        val sideloadSpec = testSpec.copy(sideloadOnly = true)
+        listOf(true, false).forEach { unmetered ->
+            val repo = FakeModelRepository(downloaded = false)
+            val store = createStore(
+                repo = repo,
+                network = FakeNetworkMonitor(unmetered = unmetered),
+                spec = sideloadSpec
+            )
+
+            store.dispatch(ChatIntent.DownloadModel)
+            store.dispatch(ChatIntent.ConfirmDownload)
+            advanceUntilIdle()
+
+            assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+            assertEquals(0, repo.downloadCalls)
+        }
     }
 }

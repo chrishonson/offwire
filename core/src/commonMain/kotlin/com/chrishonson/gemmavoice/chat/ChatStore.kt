@@ -9,10 +9,14 @@ import com.chrishonson.gemmavoice.llm.LlmPrompt
 import com.chrishonson.gemmavoice.llm.ReplySpeedMeter
 import com.chrishonson.gemmavoice.llm.monotonicClockMs
 import com.chrishonson.gemmavoice.model.AssumeUnmetered
+import com.chrishonson.gemmavoice.model.InMemoryTermsAgreementStore
 import com.chrishonson.gemmavoice.model.ModelRepository
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.NetworkMonitor
+import com.chrishonson.gemmavoice.model.TermsAgreement
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
+import com.chrishonson.gemmavoice.model.epochMillisNow
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.resource.ResourceMonitor
 import com.chrishonson.gemmavoice.resource.ResourceSampler
@@ -103,10 +107,13 @@ class ChatStore(
     private val network: NetworkMonitor = AssumeUnmetered,
     private val resourceMonitor: ResourceSampler = ResourceMonitor(),
     private val resourceDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    clockMs: () -> Long = monotonicClockMs()
+    clockMs: () -> Long = monotonicClockMs(),
+    private val termsStore: TermsAgreementStore = InMemoryTermsAgreementStore(),
+    private val wallClockMs: () -> Long = ::epochMillisNow
 ) : ViewModel() {
     private val replySpeedMeter = ReplySpeedMeter(clockMs)
-    private var spec: ModelSpec = models.firstOrNull { it.id == settings.loadModelId() } ?: models.first()
+    private var spec: ModelSpec = (models.firstOrNull { it.id == settings.loadModelId() } ?: models.first())
+        .let { chosen -> if (termsAgreed(chosen)) chosen else models.first() }
 
 
     // The language model and the spoken voice are one download step: the app is ready when both are here.
@@ -125,7 +132,9 @@ class ChatStore(
             networkActive = networkActivity.isActive.value,
             offlineVoiceMissing = !synthesizer.offlineVoiceAvailable.value,
             showResourceMeter = settings.loadShowResourceMeter(),
-            thinking = settings.loadThinking()
+            thinking = settings.loadThinking(),
+            modelSideloadPath = sideloadPathFor(spec),
+            modelUsesHaiDefTerms = spec.terms != null
         )
     )
     val state: StateFlow<ChatState> = _state.asStateFlow()
@@ -233,6 +242,8 @@ class ChatStore(
             ChatIntent.ToggleResourceMeter -> handleToggleResourceMeter()
             ChatIntent.ToggleThinking -> handleToggleThinking()
             is ChatIntent.SelectModel -> handleSelectModel(intent.id)
+            ChatIntent.AcceptModelTerms -> handleAcceptModelTerms()
+            ChatIntent.DeclineModelTerms -> _state.update { it.copy(termsToAccept = null) }
             ChatIntent.ReloadModel -> reloadModel()
             ChatIntent.AppForegrounded -> handleAppForegrounded()
             ChatIntent.OpenRename -> updateRenameDraft(_state.value.assistantName)
@@ -258,10 +269,15 @@ class ChatStore(
 
     private fun missingBytes(): Long = specs.filterNot { repo.isDownloaded(it) }.sumOf { it.sizeBytes }
 
+    private fun missingSideloadModel(): Boolean = specs.any { it.sideloadOnly && !repo.isDownloaded(it) }
+
+    private fun sideloadPathFor(model: ModelSpec): String? =
+        if (model.sideloadOnly) repo.modelPath(model) else null
+
     private fun handleDownloadModel() {
         val current = _state.value
         val status = current.modelStatus
-        if (status is ModelStatus.Downloading || status is ModelStatus.Loading) {
+        if (status is ModelStatus.Downloading || status is ModelStatus.Loading || missingSideloadModel()) {
             return
         }
         val bytes = missingBytes()
@@ -275,7 +291,7 @@ class ChatStore(
 
     private fun handleConfirmDownload() {
         val current = _state.value
-        if (current.modelStatus !is ModelStatus.ConfirmDownload) {
+        if (current.modelStatus !is ModelStatus.ConfirmDownload || missingSideloadModel()) {
             return
         }
         if (!network.isUnmetered() && !current.allowCellularDownload) {
@@ -324,6 +340,7 @@ class ChatStore(
     // One progress bar across every missing file, weighted by size.
     private suspend fun downloadMissing() {
         val missing = specs.filterNot { repo.isDownloaded(it) }
+        check(missing.none { it.sideloadOnly }) { "Cannot download sideload-only model" }
         val totalBytes = missing.sumOf { it.sizeBytes }
         var doneBytes = 0L
         for (item in missing) {
@@ -838,12 +855,45 @@ class ChatStore(
     }
 
     // The other model stays on disk, so switching back needs no download. A different model starts a new chat.
+    // A model with terms the user has not agreed to waits for AcceptModelTerms: nothing switches or loads first.
     private fun handleSelectModel(id: String) {
         val next = models.firstOrNull { it.id == id } ?: return
         if (next == spec || !_state.value.modelStatus.allowsModelSwitch()) return
+        if (!termsAgreed(next)) {
+            _state.update { it.copy(termsToAccept = next) }
+            return
+        }
+        switchModel(next)
+    }
+
+    private fun handleAcceptModelTerms() {
+        val next = _state.value.termsToAccept ?: return
+        val terms = next.terms ?: return
+        termsStore.save(
+            next.id,
+            TermsAgreement(accepted = true, version = terms.version, acceptedAtEpochMs = wallClockMs())
+        )
+        _state.update { it.copy(termsToAccept = null) }
+        handleSelectModel(next.id)
+    }
+
+    private fun termsAgreed(model: ModelSpec): Boolean {
+        val terms = model.terms ?: return true
+        val agreement = termsStore.load(model.id) ?: return false
+        return agreement.accepted && agreement.version == terms.version
+    }
+
+    private fun switchModel(next: ModelSpec) {
         settings.saveModelId(next.id)
         spec = next
-        _state.update { it.copy(modelId = next.id, modelName = next.displayName) }
+        _state.update {
+            it.copy(
+                modelId = next.id,
+                modelName = next.displayName,
+                modelSideloadPath = sideloadPathFor(next),
+                modelUsesHaiDefTerms = next.terms != null
+            )
+        }
         reloadModel()
     }
 

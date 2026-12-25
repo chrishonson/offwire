@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.chrishonson.gemmavoice.devicecheck.InMemoryDeviceCheckCompletionStore
+import com.chrishonson.gemmavoice.limits.HEALTH_NOTICE
 import com.chrishonson.gemmavoice.limits.InMemoryAcknowledgementStore
 import com.chrishonson.gemmavoice.llm.LlmEngine
 import com.chrishonson.gemmavoice.llm.LlmPrompt
@@ -132,6 +133,30 @@ class LimitsUiTest {
         // Sheet closes and console chat screen is accessible
         composeTestRule.onNodeWithTag("limits-sheet").assertDoesNotExist()
         composeTestRule.onNodeWithTag("limits-button").assertIsDisplayed()
+    }
+
+    @Test
+    fun medGemmaOptionShowsHealthNoticeInLimitsAndMedGemmaInLicenses() {
+        val ackStore = InMemoryAcknowledgementStore(acknowledged = true)
+        composeTestRule.setContent {
+            App(
+                engine = FakeLlmEngine(),
+                repo = FakeModelRepository(),
+                audioStream = FakeAudioStream(),
+                synthesizer = FakeSpeechSynthesizer(),
+                micPermission = FakeMicPermission(),
+                stt = FakeSpeechToText(),
+                settings = InMemorySettingsStore(),
+                acknowledgementStore = ackStore,
+                appConfig = AppConfig(clonedVoice = true, renameAssistant = false, medgemmaOption = true)
+            )
+        }
+
+        composeTestRule.onNodeWithTag("limits-button").performClick()
+        composeTestRule.onNodeWithText(HEALTH_NOTICE).performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("limits-licenses-button").performClick()
+        composeTestRule.onNodeWithText("MedGemma 2 E4B").performScrollTo().assertIsDisplayed()
     }
 
     internal class FakeLlmEngine : LlmEngine {

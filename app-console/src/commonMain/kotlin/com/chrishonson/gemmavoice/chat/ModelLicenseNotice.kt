@@ -14,30 +14,39 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chrishonson.gemmavoice.Lcars
 import com.chrishonson.gemmavoice.limits.APACHE_LICENSE_URL
+import com.chrishonson.gemmavoice.limits.HAI_DEF_TERMS_LINK_LABEL
+import com.chrishonson.gemmavoice.limits.HAI_DEF_TERMS_URL
+import com.chrishonson.gemmavoice.limits.MEDGEMMA_LICENSE_NOTICE
 import com.chrishonson.gemmavoice.limits.MODEL_LICENSE_NOTICE
 
 private val NoticeSpacing = 4.dp
 
 @Composable
-fun ModelLicenseNotice(modifier: Modifier = Modifier) {
+fun ModelLicenseNotice(
+    modifier: Modifier = Modifier,
+    medGemma: Boolean = false
+) {
     val uriHandler = LocalUriHandler.current
+    val noticeText = if (medGemma) MEDGEMMA_LICENSE_NOTICE else MODEL_LICENSE_NOTICE
+    val linkLabel = if (medGemma) HAI_DEF_TERMS_LINK_LABEL else "Apache License 2.0"
+    val linkUrl = if (medGemma) HAI_DEF_TERMS_URL else APACHE_LICENSE_URL
 
     Column(
         modifier = modifier.testTag("model-license-notice"),
         verticalArrangement = Arrangement.spacedBy(NoticeSpacing)
     ) {
         Text(
-            text = MODEL_LICENSE_NOTICE,
+            text = noticeText,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Apache License 2.0",
+            text = linkLabel,
             style = MaterialTheme.typography.labelMedium,
             color = Color(Lcars.SUNFLOWER),
             textDecoration = TextDecoration.Underline,
             modifier = Modifier.clickable {
-                uriHandler.openUri(APACHE_LICENSE_URL)
+                uriHandler.openUri(linkUrl)
             }
         )
     }
