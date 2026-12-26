@@ -38,8 +38,12 @@ import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelStatus
 import com.chrishonson.gemmavoice.chat.allowsModelSwitch
+import com.chrishonson.gemmavoice.classic.resources.Res
+import com.chrishonson.gemmavoice.classic.resources.about_section_title
+import com.chrishonson.gemmavoice.classic.resources.meetup_credit
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.formatDownloadSize
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenPadding = 16.dp
 private val RowPadding = 18.dp
@@ -189,6 +193,22 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            LabelTape(stringResource(Res.string.about_section_title))
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(Res.string.meetup_credit),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(RowPadding)
+                        .testTag("meetupCredit")
+                )
             }
             if (appVersion.isNotBlank()) {
                 Text(
