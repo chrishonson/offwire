@@ -202,7 +202,7 @@ class SetupScreenUiTest {
             .assertIsDisplayed()
             .assertTextEquals(
                 "Offwire was born out of the Naperville AI Enthusiasts meetup, " +
-                    "whose members asked for private AI that runs entirely on your own device. Thank you."
+                    "whose members asked for local AI. Thank you."
             )
     }
 }
