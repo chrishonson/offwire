@@ -24,10 +24,12 @@ data class ModelSpec(
 }
 
 object Models {
+    // Pinned to the revisions Offwire was tested with. The files on main get replaced, and their size with them.
     val GEMMA_4_E2B = ModelSpec(
         id = "gemma-4-E2B-it",
         displayName = "Gemma 4 E2B",
-        url = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        url = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/" +
+            "resolve/0cf3bf1bda4b23e529296ca85ea8ba97807e027c/gemma-4-E2B-it.litertlm",
         fileName = "gemma-4-E2B-it.litertlm",
         sizeBytes = 2_588_147_712L
     )
@@ -35,7 +37,8 @@ object Models {
     val GEMMA_4_E4B = ModelSpec(
         id = "gemma-4-E4B-it",
         displayName = "Gemma 4 E4B",
-        url = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+        url = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/" +
+            "resolve/f254b5ba6e36f7d89cc7892e268e9877bc20f0a0/gemma-4-E4B-it.litertlm",
         fileName = "gemma-4-E4B-it.litertlm",
         sizeBytes = 3_659_530_240L,
         // iOS kills the app at 1.2 GB while loading it on a 3 GB iPad. A 16 GB Pixel 9 Pro runs it.
