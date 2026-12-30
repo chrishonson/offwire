@@ -22,9 +22,9 @@ below into App Store Connect. Nothing here has been submitted.
 - Default model: Gemma 4 E2B, a 2,588,147,712 byte download (about 2.6 GB). E4B is only offered with 6 GB RAM or more.
 - E2B passed the full live voice check on an iPad (9th generation): A13, 3 GB RAM, iOS 26.6.2 (`docs/ios-live-voice-check.md`).
 - E4B was killed while loading on that 3 GB iPad, which is why it is gated.
-- Recommended minimum: iPhone 11 or iPhone SE (2nd generation), meaning A13 and at least 3 GB, the tested floor.
-  Setting `IPHONEOS_DEPLOYMENT_TARGET = 26.0` enforces exactly that, because iOS 26 drops only the A12 iPhone XS,
-  XS Max and XR. The project is at 18.0 today, which also lets those A12 phones install it untested.
+- Minimum iPhone: iPhone 11 or iPhone SE (2nd generation), meaning A13 and at least 3 GB, the tested floor.
+  `IPHONEOS_DEPLOYMENT_TARGET = 26.0` enforces that, because iOS 26 drops the A12 iPhone XS, XS Max and XR.
+  iPadOS 26 still runs on some A12 iPads, which are untested.
 - Free storage: the device check asks for the download plus 1 GB of headroom.
 - An iPhone 17e has run debug builds. No iPhone near the 3 GB floor has. Run it on the oldest iPhone you can borrow before submitting.
 
