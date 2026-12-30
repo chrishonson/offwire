@@ -18,7 +18,7 @@ class LimitsSheetContentTest {
         assertEquals(
             listOf(
                 "Limits",
-                "A small AI model running on this phone, with no internet.",
+                "A small AI model running on this device, with no internet.",
                 "It can mishear what you say and state things that are not true.",
                 "Accuracy measures in this build",
                 "None yet.",
