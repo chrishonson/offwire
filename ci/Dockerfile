@@ -9,7 +9,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 curl unzip ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-# Android SDK: compileSdk 36 (gradle/libs.versions.toml). Licences are accepted
+# Android SDK: compileSdk 37 (gradle/libs.versions.toml). Licences are accepted
 # here so Gradle never prompts.
 ENV ANDROID_HOME=/opt/android-sdk
 ENV ANDROID_SDK_ROOT=/opt/android-sdk
@@ -20,6 +20,6 @@ RUN mkdir -p $ANDROID_HOME/cmdline-tools \
   && mv /tmp/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest \
   && rm -rf /tmp/cmdline-tools /tmp/cmdline-tools.zip \
   && yes | sdkmanager --licenses > /dev/null \
-  && sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+  && sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
 
 ENV CI=true
