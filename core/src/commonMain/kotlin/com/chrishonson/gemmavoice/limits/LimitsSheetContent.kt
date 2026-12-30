@@ -1,7 +1,7 @@
 package com.chrishonson.gemmavoice.limits
 
 const val LIMITS_HEADING = "Limits"
-const val LIMITS_MODEL_DESCRIPTION = "A small AI model running on this phone, with no internet."
+const val LIMITS_MODEL_DESCRIPTION = "A small AI model running on this device, with no internet."
 const val LIMITS_FAILURE_MODES =
     "It can mishear what you say and state things that are not true."
 const val LIMITS_ACCURACY_MEASURES = "Accuracy measures in this build"
