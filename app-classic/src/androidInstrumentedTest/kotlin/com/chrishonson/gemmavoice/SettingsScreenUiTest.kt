@@ -4,7 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +23,7 @@ import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatState
 import com.chrishonson.gemmavoice.chat.ModelStatus
 import com.chrishonson.gemmavoice.model.Models
+import com.chrishonson.gemmavoice.settings.PRIVACY_POLICY_URL
 import com.chrishonson.gemmavoice.settings.SettingsScreen
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -61,6 +65,26 @@ class SettingsScreenUiTest {
         composeTestRule.onNodeWithText("Back to chat").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Back to chat").assertIsDisplayed().performClick()
         assertEquals(true, backed)
+    }
+
+    @Test
+    fun privacyPolicyLinkOpensThePolicy() {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                GemmaVoiceTheme {
+                    SettingsScreen(state = ChatState(), onIntent = {}, onBack = {})
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("privacyPolicy").performScrollTo().performClick()
+        assertEquals(listOf(PRIVACY_POLICY_URL), opened)
     }
 
     @Test

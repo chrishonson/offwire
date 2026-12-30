@@ -25,11 +25,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chrishonson.gemmavoice.LabelTape
 import com.chrishonson.gemmavoice.RockerButton
@@ -40,6 +43,8 @@ import com.chrishonson.gemmavoice.chat.ModelStatus
 import com.chrishonson.gemmavoice.chat.allowsModelSwitch
 import com.chrishonson.gemmavoice.model.ModelSpec
 import com.chrishonson.gemmavoice.model.formatDownloadSize
+
+const val PRIVACY_POLICY_URL = "https://offwire.app/privacy"
 
 private val ScreenPadding = 16.dp
 private val RowPadding = 18.dp
@@ -56,6 +61,8 @@ fun SettingsScreen(
     /** Null hides the benchmark, as in release builds. */
     onOpenBenchmark: (() -> Unit)? = null
 ) {
+    val uriHandler = LocalUriHandler.current
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -189,6 +196,18 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            TextButton(
+                onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("privacyPolicy")
+            ) {
+                Text(
+                    "Privacy policy",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    textDecoration = TextDecoration.Underline
+                )
             }
             if (appVersion.isNotBlank()) {
                 Text(
