@@ -114,6 +114,7 @@
 				EFC1A4B6ECA8FE808C3C315B /* Sources */,
 				C4162005659DCD67259184EA /* Frameworks */,
 				E6701D1D2C6B3D22C44B2111 /* Resources */,
+				B3F07A6D19C84E52A7D0E61C /* Match Framework Minimum iOS */,
 			);
 			buildRules = (
 			);
@@ -236,6 +237,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :app-classic:embedAndSignAppleFrameworkForXcode\n";
+		};
+		B3F07A6D19C84E52A7D0E61C /* Match Framework Minimum iOS */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Match Framework Minimum iOS";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../scripts/fix-framework-min-os.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

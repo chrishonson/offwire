@@ -1,14 +1,15 @@
 # iOS App Store submission
 
-Prepared 2026-11-25 for the first App Store review of the classic app (`app.offwire.classic`). Copy the fields
-below into App Store Connect. Nothing here has been submitted.
+Prepared 2026-11-25 for the first App Store review of the classic app (`app.offwire.classic`), updated 2026-12-31 for
+0.6.3. Copy the fields below into App Store Connect. Nothing here has been submitted.
 
 ## Before you upload
 
 | Item | State |
 |---|---|
-| Apple Developer Program | Team `P6PDV54GBR` is set in the project. Check the membership is still active at developer.apple.com/account before anything else. |
-| Version | `main` carries `MARKETING_VERSION=0.4.1-dev` in `iosApp/Configuration/Config.xcconfig`, as it does between releases (`docs/RELEASING.md`). App Store Connect accepts only up to three dot-separated integers and rejects a suffix, so the upload build needs a plain `0.4.1`, matching the Android 0.4.1 bundle. Set it for the archive, and do not upload a `-dev` build. Build is `1`. Raise the build number on every upload. |
+| Apple Developer Program | Needed (card-427). Team `P6PDV54GBR` in the project is a free Personal Team, which cannot upload. If the paid team has another ID, change `DEVELOPMENT_TEAM` and archive again. |
+| Version | `MARKETING_VERSION=0.6.3` and build `1` in `iosApp/Configuration/Config.xcconfig`. App Store Connect rejects a suffix, so do not upload a `-dev` build. Raise the build number on every upload after the first. |
+| Bundled frameworks | Each must declare the iOS version its binary was built for, or the upload fails with ITMS-90208. The build corrects this. Check an archive with `scripts/check-framework-min-os.sh <archive>/Products/Applications/Offwire.app`. |
 | Privacy manifest | `iosApp/iosApp/PrivacyInfo.xcprivacy`: no tracking, no data collected, reasons for UserDefaults, file size checks, free space and monotonic time. |
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO`: the only network use is the HTTPS model download through `NSURLSession`. |
 | Memory entitlement | `com.apple.developer.kernel.increased-memory-limit` is in the entitlements. Automatic signing adds it to the App ID. |
@@ -73,7 +74,7 @@ Description:
     Open source
     Offwire is free and open source under the Apache 2.0 license.
 
-    Requirements: about 2.6 GB of free storage for the model, plus some headroom. Works best on newer devices.
+    Requirements: iOS 26 or iPadOS 26, and about 2.6 GB of free storage for the model, plus some headroom. Works best on newer devices.
 
 Keywords (100 max, comma separated, no spaces):
 
@@ -111,7 +112,7 @@ Hugging Face and uses sherpa-onnx, ONNX Runtime and Silero VAD. Licenses are lis
 
 ## Upload and submit (needs your Mac and your account)
 
-1. Set `MARKETING_VERSION=0.4.1` for this build, with no `-dev`. In Xcode, select `Any iOS Device`, then Product, Archive.
+1. Check the version and build number in `Config.xcconfig`. In Xcode, select `Any iOS Device`, then Product, Archive.
 2. In Organizer, Distribute App, App Store Connect, Upload.
 3. In App Store Connect, create the app record with the fields above, attach the build, add screenshots, and fill
    App Privacy, age rating and content rights.
