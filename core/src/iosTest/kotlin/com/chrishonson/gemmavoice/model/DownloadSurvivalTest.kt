@@ -8,10 +8,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLErrorCancelled
+import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
 import platform.Foundation.NSURLSessionDownloadTask
@@ -183,6 +186,44 @@ class DownloadSurvivalTest {
         val states = listOf(first.state, second.state)
         assertEquals(1, states.count { it == NSURLSessionTaskStateSuspended })
         assertNotEquals(states[0], states[1])
+    }
+
+    @Test
+    fun cancelledDuplicateReportingBackLeavesTheKeptDownloadRunning() = runTest {
+        val first = task()
+        val second = task()
+        delegate.reconcile(listOf(first, second))
+        val kept = listOf(first, second).single { it.state == NSURLSessionTaskStateSuspended }
+        val duplicate = if (kept == first) second else first
+        val progress = mutableListOf<Long>()
+        var error: Throwable? = null
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            runCatching { repo.download(spec).collect { progress += it } }.onFailure { error = it }
+        }
+        delegate.URLSession(taskSource, downloadTask = kept, didWriteData = 3L, totalBytesWritten = 3L,
+            totalBytesExpectedToWrite = 5L)
+
+        // What the session sends for the duplicate reconcile cancelled, which shares the kept task's description.
+        delegate.URLSession(taskSource, downloadTask = duplicate, didWriteData = 1L, totalBytesWritten = 1L,
+            totalBytesExpectedToWrite = 5L)
+        delegate.URLSession(
+            taskSource,
+            task = duplicate,
+            didCompleteWithError = NSError.errorWithDomain(
+                NSURLErrorDomain,
+                code = NSURLErrorCancelled,
+                userInfo = null
+            )
+        )
+
+        assertEquals(listOf(0L, 3L), progress)
+        assertEquals(null, error)
+        assertTrue(repo.isDownloading(spec))
+
+        finish(kept, "12345")
+        assertEquals(listOf(0L, 3L, 5L), progress)
+        assertTrue(repo.isDownloaded(spec))
+        job.cancel()
     }
 
     @Test

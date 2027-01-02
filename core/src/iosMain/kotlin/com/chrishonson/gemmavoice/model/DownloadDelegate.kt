@@ -45,6 +45,7 @@ internal class DownloadDelegate(
     private val specs = mutableMapOf<String, ModelSpec>()
     private val targets = mutableMapOf<String, String>()
     private val taskIds = mutableMapOf<String, Long>()
+    private val cancelled = mutableSetOf<Long>()
     private val reconciled = MutableStateFlow(false)
 
     /** Set while iOS waits for the events of a background relaunch; called once they are all handled. */
@@ -64,7 +65,10 @@ internal class DownloadDelegate(
     fun reconcile(tasks: List<NSURLSessionTask>) {
         val byId = tasks.associateBy { it.taskIdentifier.toLong() }
         val result = DownloadReconciler.reconcile(tasks.map { it.toSessionTask() }, catalog, taskIds)
-        result.cancel.forEach { byId[it.id]?.cancel() }
+        result.cancel.forEach { duplicate ->
+            cancelled += duplicate.id
+            byId[duplicate.id]?.cancel()
+        }
         result.adopt.forEach { (specId, found) ->
             val spec = DownloadReconciler.specFor(specId, specs, catalog) ?: return@forEach
             track(spec, defaultTarget(spec), requireNotNull(byId[found.id]), found.bytesReceived)
@@ -85,7 +89,9 @@ internal class DownloadDelegate(
         totalBytesWritten: Long,
         totalBytesExpectedToWrite: Long
     ) {
-        states[downloadTask.taskDescription]?.value = Progress.Running(totalBytesWritten)
+        val id = downloadTask.taskDescription ?: return
+        if (!owns(downloadTask, id)) return
+        states[id]?.value = Progress.Running(totalBytesWritten)
     }
 
     override fun URLSession(
@@ -93,7 +99,8 @@ internal class DownloadDelegate(
         downloadTask: NSURLSessionDownloadTask,
         didFinishDownloadingToURL: NSURL
     ) {
-        val id = downloadTask.taskDescription
+        val id = downloadTask.taskDescription ?: return
+        if (!owns(downloadTask, id)) return
         val spec = DownloadReconciler.specFor(id, specs, catalog) ?: return
         // An adopted task is in states before anyone collects it, so only a subscriber means someone is watching.
         val unwatched = (states[spec.id]?.subscriptionCount?.value ?: 0) == 0
@@ -106,6 +113,11 @@ internal class DownloadDelegate(
 
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
         val id = task.taskDescription ?: return
+        if (!owns(task, id)) {
+            // Each task completes once, so a cancelled duplicate is not seen again.
+            cancelled -= task.taskIdentifier.toLong()
+            return
+        }
         if (didCompleteWithError == null) return
         (didCompleteWithError.userInfo[NSURLSessionDownloadTaskResumeData] as? NSData)?.let { resumeData[id] = it }
         finish(id, Progress.Failed(didCompleteWithError.localizedDescription))
@@ -114,6 +126,12 @@ internal class DownloadDelegate(
     override fun URLSessionDidFinishEventsForBackgroundURLSession(session: NSURLSession) {
         backgroundEventsDone?.invoke()
         backgroundEventsDone = null
+    }
+
+    // A duplicate shares the kept task's description; its callbacks must not touch the kept download.
+    private fun owns(task: NSURLSessionTask, specId: String): Boolean {
+        val taskId = task.taskIdentifier.toLong()
+        return taskId !in cancelled && (taskIds[specId] ?: taskId) == taskId
     }
 
     private fun defaultTarget(spec: ModelSpec) = "${defaultModelsDir()}/${spec.fileName}"
