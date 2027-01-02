@@ -18,10 +18,12 @@ import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
 import com.chrishonson.gemmavoice.voice.MicPermission
 import com.chrishonson.gemmavoice.voice.SpeechSynthesizer
 import com.chrishonson.gemmavoice.voice.SpeechToText
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
@@ -150,7 +152,7 @@ class LimitsUiTest {
     }
 
     internal class FakeAudioStream : AudioStream {
-        override fun frames(): Flow<ByteArray> = emptyFlow()
+        override fun frames(): Flow<ByteArray> = flow { awaitCancellation() }
     }
 
     internal class FakeSpeechSynthesizer : SpeechSynthesizer {
