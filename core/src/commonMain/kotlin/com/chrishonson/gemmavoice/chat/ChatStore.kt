@@ -261,12 +261,13 @@ class ChatStore(
     }
 
     // A download started before the app was closed may still be running: show its progress, do not start another.
+    // Only the running files are followed; any other missing file still waits for the user to confirm.
     private fun resumeRunningDownload() {
         viewModelScope.launch {
-            val running = specs.any { !repo.isDownloaded(it) && repo.isDownloading(it) }
-            if (running && _state.value.modelStatus == ModelStatus.Missing) {
+            val running = specs.filter { !repo.isDownloaded(it) && repo.isDownloading(it) }
+            if (running.isNotEmpty() && _state.value.modelStatus == ModelStatus.Missing) {
                 _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
-                downloadThenLoad()
+                downloadThenLoad(running)
             }
         }
     }
@@ -310,10 +311,14 @@ class ChatStore(
         viewModelScope.launch { downloadThenLoad() }
     }
 
-    private suspend fun downloadThenLoad() {
+    private suspend fun downloadThenLoad(items: List<ModelSpec> = specs.filterNot { repo.isDownloaded(it) }) {
         try {
-            downloadMissing()
-            loadModel()
+            downloadMissing(items)
+            if (specs.all { repo.isDownloaded(it) }) {
+                loadModel()
+            } else {
+                _state.update { it.copy(modelStatus = ModelStatus.Missing) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (expected: Exception) {
@@ -348,8 +353,7 @@ class ChatStore(
     }
 
     // One progress bar across every missing file, weighted by size.
-    private suspend fun downloadMissing() {
-        val missing = specs.filterNot { repo.isDownloaded(it) }
+    private suspend fun downloadMissing(missing: List<ModelSpec>) {
         val totalBytes = missing.sumOf { it.sizeBytes }
         var doneBytes = 0L
         for (item in missing) {

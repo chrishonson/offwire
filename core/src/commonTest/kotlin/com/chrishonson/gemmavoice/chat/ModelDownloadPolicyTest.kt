@@ -218,6 +218,40 @@ class ModelDownloadPolicyTest {
     }
 
     @Test
+    fun reopenResumesOnlyTheRunningFileAndLeavesTheOtherForTheUser() = runTest {
+        val voice = testSpec.copy(id = "voice", fileName = "voice.bin", sizeBytes = 1_000L)
+        val repo = FakeModelRepository(downloaded = false).apply { downloadingIds = setOf(testSpec.id) }
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine, voiceSpec = voice)
+
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+
+        assertEquals(listOf(testSpec.id), repo.downloadRequests)
+        assertEquals(true, engine.loadedPaths.isEmpty())
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun adoptedDownloadThatFinishesBeforeItIsResumedIsStillLoaded() = runTest {
+        val repo = FakeModelRepository(downloaded = false).apply { downloading = true }
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine)
+        advanceUntilIdle()
+
+        // Cold launch: the finish callback was already queued, so it lands before the resume check runs.
+        store.dispatch(ChatIntent.Start)
+        repo.downloading = false
+        repo.downloaded = true
+        repo.finishedInBackground.emit(testSpec.id)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.downloadCalls)
+        assertEquals(listOf(repo.path), engine.loadedPaths)
+        assertEquals(ModelStatus.Ready, store.state.value.modelStatus)
+    }
+
+    @Test
     fun backgroundFinishWithAFileStillMissingKeepsWaiting() = runTest {
         val repo = FakeModelRepository(downloaded = false)
         val engine = FakeLlmEngine()

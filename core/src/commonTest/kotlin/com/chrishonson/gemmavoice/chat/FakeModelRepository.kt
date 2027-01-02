@@ -15,21 +15,26 @@ class FakeModelRepository(
     var downloadError: Throwable? = null
     var downloadCalls: Int = 0
     var downloading: Boolean = false
+    /** When set, only these spec ids are running, and each download marks only its own spec as downloaded. */
+    var downloadingIds: Set<String>? = null
+    val downloadedIds = mutableSetOf<String>()
+    val downloadRequests = mutableListOf<String>()
     override val finishedInBackground = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
     override fun modelPath(spec: ModelSpec): String = path
 
-    override fun isDownloaded(spec: ModelSpec): Boolean = downloaded
+    override fun isDownloaded(spec: ModelSpec): Boolean = downloaded || spec.id in downloadedIds
 
-    override suspend fun isDownloading(spec: ModelSpec): Boolean = downloading
+    override suspend fun isDownloading(spec: ModelSpec): Boolean = downloadingIds?.contains(spec.id) ?: downloading
 
     override fun download(spec: ModelSpec): Flow<Long> = flow {
         downloadCalls++
+        downloadRequests += spec.id
         for (bytes in progressEmissions) {
             emit(bytes)
             yield()
         }
         downloadError?.let { throw it }
-        downloaded = true
+        if (downloadingIds != null) downloadedIds += spec.id else downloaded = true
     }
 }

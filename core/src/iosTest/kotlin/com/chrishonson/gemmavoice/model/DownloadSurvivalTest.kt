@@ -137,6 +137,42 @@ class DownloadSurvivalTest {
     }
 
     @Test
+    fun adoptedTaskThatFinishesWithNobodyWatchingIsAnnouncedAndUsed() = runTest {
+        val finished = mutableListOf<String>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repo.finishedInBackground.collect { finished += it }
+        }
+        val running = task()
+        delegate.reconcile(listOf(running))
+
+        // Nothing collects download(): the finish callback was queued before the app resumed the download.
+        finish(running, "12345")
+
+        assertEquals(listOf("tiny"), finished)
+        assertTrue(repo.isDownloaded(spec))
+        assertFalse(repo.isDownloading(spec))
+        job.cancel()
+    }
+
+    @Test
+    fun watchedDownloadIsNotAnnouncedAsFinishedInBackground() = runTest {
+        val finished = mutableListOf<String>()
+        val watcher = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repo.finishedInBackground.collect { finished += it }
+        }
+        val running = task()
+        delegate.reconcile(listOf(running))
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { repo.download(spec).collect { } }
+
+        finish(running, "12345")
+
+        assertTrue(finished.isEmpty())
+        assertTrue(repo.isDownloaded(spec))
+        job.cancel()
+        watcher.cancel()
+    }
+
+    @Test
     fun duplicateTasksFromBeforeARelaunchAreCutToOne() = runTest {
         val first = task()
         val second = task()

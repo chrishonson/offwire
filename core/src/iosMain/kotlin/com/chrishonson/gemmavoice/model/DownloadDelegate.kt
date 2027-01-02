@@ -95,7 +95,8 @@ internal class DownloadDelegate(
     ) {
         val id = downloadTask.taskDescription
         val spec = DownloadReconciler.specFor(id, specs, catalog) ?: return
-        val unwatched = spec.id !in states
+        // An adopted task is in states before anyone collects it, so only a subscriber means someone is watching.
+        val unwatched = (states[spec.id]?.subscriptionCount?.value ?: 0) == 0
         val status = (downloadTask.response as? NSHTTPURLResponse)?.statusCode
         val failure = DownloadReconciler.httpFailure(status)
             ?: moveIntoPlace(didFinishDownloadingToURL, targets[spec.id] ?: defaultTarget(spec), spec)
