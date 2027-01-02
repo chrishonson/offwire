@@ -69,4 +69,7 @@ object Models {
             ModelFile(name = "token_scores.json", sizeBytes = 123_616L)
         )
     )
+
+    /** Every model the app downloads, so a download that outlived the process can be matched by its id. */
+    val ALL = GEMMA + POCKET_TTS
 }

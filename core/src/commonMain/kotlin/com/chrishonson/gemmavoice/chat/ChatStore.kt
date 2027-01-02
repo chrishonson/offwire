@@ -133,6 +133,9 @@ class ChatStore(
     init {
         engine.setThinking(_state.value.thinking)
         viewModelScope.launch {
+            repo.finishedInBackground.collect { loadWhenFinishedInBackground() }
+        }
+        viewModelScope.launch {
             networkActivity.isActive.collect { active ->
                 _state.update { it.copy(networkActive = active) }
             }
@@ -253,6 +256,28 @@ class ChatStore(
             }
         } else {
             _state.update { it.copy(modelStatus = ModelStatus.Missing) }
+            resumeRunningDownload()
+        }
+    }
+
+    // A download started before the app was closed may still be running: show its progress, do not start another.
+    // Only the running files are followed; any other missing file still waits for the user to confirm.
+    private fun resumeRunningDownload() {
+        viewModelScope.launch {
+            val running = specs.filter { !repo.isDownloaded(it) && repo.isDownloading(it) }
+            if (running.isNotEmpty() && _state.value.modelStatus == ModelStatus.Missing) {
+                _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
+                downloadThenLoad(running)
+            }
+        }
+    }
+
+    // A download that finished while nothing watched it, such as after a relaunch, is used once every file is here.
+    private fun loadWhenFinishedInBackground() {
+        when (_state.value.modelStatus) {
+            ModelStatus.Missing, is ModelStatus.ConfirmDownload, is ModelStatus.WifiRequired, is ModelStatus.Error ->
+                if (specs.all { repo.isDownloaded(it) }) viewModelScope.launch { loadModel() }
+            else -> Unit
         }
     }
 
@@ -283,16 +308,22 @@ class ChatStore(
             return
         }
         _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
-        viewModelScope.launch {
-            try {
-                downloadMissing()
+        viewModelScope.launch { downloadThenLoad() }
+    }
+
+    private suspend fun downloadThenLoad(items: List<ModelSpec> = specs.filterNot { repo.isDownloaded(it) }) {
+        try {
+            downloadMissing(items)
+            if (specs.all { repo.isDownloaded(it) }) {
                 loadModel()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (expected: Exception) {
-                _state.update {
-                    it.copy(modelStatus = ModelStatus.Error(expected.message ?: "Download failed"))
-                }
+            } else {
+                _state.update { it.copy(modelStatus = ModelStatus.Missing) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            _state.update {
+                it.copy(modelStatus = ModelStatus.Error(expected.message ?: "Download failed"))
             }
         }
     }
@@ -322,8 +353,7 @@ class ChatStore(
     }
 
     // One progress bar across every missing file, weighted by size.
-    private suspend fun downloadMissing() {
-        val missing = specs.filterNot { repo.isDownloaded(it) }
+    private suspend fun downloadMissing(missing: List<ModelSpec>) {
         val totalBytes = missing.sumOf { it.sizeBytes }
         var doneBytes = 0L
         for (item in missing) {

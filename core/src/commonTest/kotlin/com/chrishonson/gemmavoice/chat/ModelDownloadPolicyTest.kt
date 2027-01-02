@@ -8,6 +8,7 @@ import com.chrishonson.gemmavoice.voice.SettingsStore
 import com.chrishonson.gemmavoice.voice.VoiceConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -41,12 +42,13 @@ class ModelDownloadPolicyTest {
 
     private fun createStore(
         repo: FakeModelRepository = FakeModelRepository(downloaded = false),
+        engine: FakeLlmEngine = FakeLlmEngine(),
         network: FakeNetworkMonitor = FakeNetworkMonitor(unmetered = true),
         settings: SettingsStore = InMemorySettingsStore(),
         spec: ModelSpec = testSpec,
         voiceSpec: ModelSpec? = null
     ): ChatStore = ChatStore(
-        engine = FakeLlmEngine(),
+        engine = engine,
         repo = repo,
         audioStream = FakeAudioStream(),
         synthesizer = FakeSpeechSynthesizer(),
@@ -163,6 +165,104 @@ class ModelDownloadPolicyTest {
 
         store.dispatch(ChatIntent.CancelDownload)
         advanceUntilIdle()
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun reopenMidDownloadShowsItsProgressWithoutAskingAgain() = runTest {
+        val repo = FakeModelRepository(downloaded = false).apply {
+            downloading = true
+            progressEmissions = listOf(testSpec.sizeBytes / 2)
+        }
+        val store = createStore(repo = repo, network = FakeNetworkMonitor(unmetered = false))
+        val statuses = mutableListOf<ModelStatus>()
+        backgroundScope.launch(testDispatcher) { store.state.collect { statuses += it.modelStatus } }
+
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+
+        // Cellular with no permission would ask first; a download already running skips that, once.
+        assertEquals(1, repo.downloadCalls)
+        assertEquals(true, ModelStatus.Downloading(0.5f) in statuses)
+        assertEquals(ModelStatus.Ready, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun startWithNoRunningDownloadStaysMissing() = runTest {
+        val repo = FakeModelRepository(downloaded = false)
+        val store = createStore(repo = repo)
+
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.downloadCalls)
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun downloadFinishedWhileClosedIsLoaded() = runTest {
+        val repo = FakeModelRepository(downloaded = false)
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine)
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+
+        repo.downloaded = true
+        repo.finishedInBackground.emit(testSpec.id)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.downloadCalls)
+        assertEquals(listOf(repo.path), engine.loadedPaths)
+        assertEquals(ModelStatus.Ready, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun reopenResumesOnlyTheRunningFileAndLeavesTheOtherForTheUser() = runTest {
+        val voice = testSpec.copy(id = "voice", fileName = "voice.bin", sizeBytes = 1_000L)
+        val repo = FakeModelRepository(downloaded = false).apply { downloadingIds = setOf(testSpec.id) }
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine, voiceSpec = voice)
+
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+
+        assertEquals(listOf(testSpec.id), repo.downloadRequests)
+        assertEquals(true, engine.loadedPaths.isEmpty())
+        assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun adoptedDownloadThatFinishesBeforeItIsResumedIsStillLoaded() = runTest {
+        val repo = FakeModelRepository(downloaded = false).apply { downloading = true }
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine)
+        advanceUntilIdle()
+
+        // Cold launch: the finish callback was already queued, so it lands before the resume check runs.
+        store.dispatch(ChatIntent.Start)
+        repo.downloading = false
+        repo.downloaded = true
+        repo.finishedInBackground.emit(testSpec.id)
+        advanceUntilIdle()
+
+        assertEquals(0, repo.downloadCalls)
+        assertEquals(listOf(repo.path), engine.loadedPaths)
+        assertEquals(ModelStatus.Ready, store.state.value.modelStatus)
+    }
+
+    @Test
+    fun backgroundFinishWithAFileStillMissingKeepsWaiting() = runTest {
+        val repo = FakeModelRepository(downloaded = false)
+        val engine = FakeLlmEngine()
+        val store = createStore(repo = repo, engine = engine)
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+
+        repo.finishedInBackground.emit(testSpec.id)
+        advanceUntilIdle()
+
+        assertEquals(true, engine.loadedPaths.isEmpty())
         assertEquals(ModelStatus.Missing, store.state.value.modelStatus)
     }
 
