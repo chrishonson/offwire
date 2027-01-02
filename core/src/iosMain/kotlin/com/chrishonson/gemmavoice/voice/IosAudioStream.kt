@@ -15,6 +15,9 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
@@ -43,14 +46,21 @@ private const val TAP_BUFFER_FRAMES = 1024u
  * [VoiceConfig.frameBytes]-sized frames of 16-bit mono PCM at [VoiceConfig.sampleRateHz]. Echo cancellation only
  * removes audio played through this same engine, so while the mic is open the engine also carries a player node for
  * reply speech, handed to the synthesizer through [route]. All AVFoundation calls run on the main thread. Cancelling
- * the flow releases the session.
+ * the flow releases the session. [MicInterruptions] halts capture while a call, Siri or an alarm holds the audio
+ * session, and either resumes it or ends the flow when the interruption ends.
  */
 class IosAudioStream(
     private val config: VoiceConfig = VoiceConfig(),
     private val route: IosVoiceRoute = IosVoiceRoute()
 ) : AudioStream {
 
+    private val _interrupted = MutableStateFlow(false)
+
+    // Stays true after an interruption ends live voice, until the next frames(), so the mic never shows on in between.
+    override val interrupted: StateFlow<Boolean> = _interrupted.asStateFlow()
+
     override fun frames(): Flow<ByteArray> = callbackFlow {
+        _interrupted.value = false
         val framer = PcmFramer(config.frameBytes)
         activateSession()
         val engine = AVAudioEngine()
@@ -93,21 +103,43 @@ class IosAudioStream(
                 }
             }
             player.play()
+            route.player = player
+        }
+
+        // A stopped engine leaves the player reporting it plays while it never renders what is scheduled, so any
+        // speech on it is dropped and the synthesizer speaks directly until capture runs again.
+        fun haltCapture() {
+            if (route.player === player) route.player = null
+            player.stop()
+            route.onPlayerStopped?.invoke()
+            input.removeTapOnBus(0u)
+            engine.stop()
         }
 
         start()
-        route.player = player
+        val interruptions = MicInterruptions(
+            object : InterruptibleMic {
+                override fun halt() = haltCapture()
+                override fun resume() {
+                    activateSession()
+                    start()
+                }
+                override fun end(cause: Throwable?) {
+                    close(cause)
+                }
+            },
+            _interrupted
+        )
         // A configuration change stops the engine and leaves the mic deaf, so rebuild the tap and start again.
+        // During an interruption the session is inactive, and the interruption's end restarts capture instead.
         val observer = NSNotificationCenter.defaultCenter.addObserverForName(
             AVAudioEngineConfigurationChangeNotification,
             engine,
             NSOperationQueue.mainQueue
         ) { _ ->
+            if (_interrupted.value) return@addObserverForName
             NSLog("Audio engine configuration changed, restarting the mic")
-            input.removeTapOnBus(0u)
-            // The restarted engine leaves the player reporting it plays while it never renders what is scheduled.
-            player.stop()
-            route.onPlayerStopped?.invoke()
+            haltCapture()
             runCatching { start() }.onFailure {
                 NSLog("Mic restart failed: ${it.message}")
                 close(it)
@@ -115,12 +147,9 @@ class IosAudioStream(
         }
 
         awaitClose {
+            interruptions.dispose()
             NSNotificationCenter.defaultCenter.removeObserver(observer)
-            if (route.player === player) route.player = null
-            player.stop()
-            route.onPlayerStopped?.invoke()
-            input.removeTapOnBus(0u)
-            engine.stop()
+            haltCapture()
             deactivateSession()
         }
     }.buffer(kotlinx.coroutines.channels.Channel.BUFFERED).flowOn(Dispatchers.Main)

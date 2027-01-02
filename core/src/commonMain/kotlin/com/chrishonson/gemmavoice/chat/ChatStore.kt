@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -161,6 +162,9 @@ class ChatStore(
     private var generationJob: Job? = null
     private var micJob: Job? = null
 
+    // The mic is shown off because the system took it (a call, Siri, an alarm), not because the user muted it.
+    private var micMutedByInterruption = false
+
     // True until a prompt has gone to the engine since its last reset; the saved exchanges ride on that prompt.
     private var framesSinceLevelUpdate = 0
     private var lastSentPcm: ByteArray? = null
@@ -208,6 +212,9 @@ class ChatStore(
             }
                 .distinctUntilChanged()
                 .collect { (enabled, active) -> updateResourceSampling(enabled, active) }
+        }
+        viewModelScope.launch {
+            audioStream.interrupted.collect(::onMicInterrupted)
         }
     }
 
@@ -407,14 +414,32 @@ class ChatStore(
     private fun startMicCollection() {
         micJob?.cancel()
         micJob = viewModelScope.launch {
-            audioStream.frames().collect { frame ->
-                onAudioFrame(frame)
-            }
+            audioStream.frames()
+                .catch { /* The platform stream logs why capture failed. */ }
+                .collect { frame -> onAudioFrame(frame) }
+            // Capture ended on its own and will not come back, so live voice ends rather than listen on a dead mic.
+            if (isActive) handleExitLiveMode()
+        }
+    }
+
+    // While the system holds the mic the screen shows it off, and it comes back on only when capture resumes.
+    private fun onMicInterrupted(interrupted: Boolean) {
+        val current = _state.value
+        if (interrupted) {
+            if (current.livePhase == LivePhase.IDLE || current.micMuted) return
+            micMutedByInterruption = true
+            resetEndpointerAndVoice()
+            framesSinceLevelUpdate = 0
+            _state.update { it.copy(micMuted = true, liveLevel = 0f) }
+        } else if (micMutedByInterruption) {
+            micMutedByInterruption = false
+            if (current.livePhase != LivePhase.IDLE) _state.update { it.copy(micMuted = false, liveLevel = 0f) }
         }
     }
 
     private fun handleToggleMute() {
         if (_state.value.livePhase == LivePhase.IDLE) return
+        micMutedByInterruption = false
         if (_state.value.micMuted) {
             _state.update { it.copy(micMuted = false, liveLevel = 0f) }
             resetEndpointerAndVoice()
@@ -799,6 +824,7 @@ class ChatStore(
             }
             return
         }
+        micMutedByInterruption = false
         micJob?.cancel()
         micJob = null
         generationJob?.cancel()

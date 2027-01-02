@@ -4,6 +4,7 @@ import com.chrishonson.gemmavoice.voice.AudioStream
 import com.chrishonson.gemmavoice.voice.VoiceConfig
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlin.math.roundToInt
 
@@ -13,6 +14,7 @@ class FakeAudioStream(
     val channel = Channel<ByteArray>(Channel.UNLIMITED)
     var activeCollectors: Int = 0
         private set
+    override val interrupted = MutableStateFlow(false)
 
     override fun frames(): Flow<ByteArray> = flow {
         activeCollectors++
@@ -37,6 +39,11 @@ class FakeAudioStream(
             channel.trySend(bytes.copyOfRange(offset, end))
             offset = end
         }
+    }
+
+    /** Capture ends for good, as after an interruption that may not resume. Fails the flow when [cause] is set. */
+    fun end(cause: Throwable? = null) {
+        channel.close(cause)
     }
 
     fun silence(ms: Int): ByteArray = silence(ms, config)
