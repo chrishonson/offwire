@@ -27,7 +27,7 @@ Version numbers: PATCH for fixes that leave the AI architecture alone. MINOR whe
 |---|---|
 | `offwire-classic-<tag>.apk` | `adb -s <serial> install -r <file>` |
 | `offwire-console-<tag>.apk` | `adb -s <serial> install -r <file>` |
-| `Offwire-<tag>-ios.zip` | `ditto -x -k <file> .`, then `xcrun devicectl device install app --device <device> GemmaVoice.app` |
+| `Offwire-<tag>-ios.zip` | `ditto -x -k <file> .`, then `xcrun devicectl device install app --device <device> Offwire.app` |
 | `SHA256SUMS`, `COMMIT` | `shasum -a 256 -c SHA256SUMS` checks the files. `COMMIT` is the commit the tag points at |
 
 `scripts/release-artifacts.sh <tag>` builds the tag in a temporary worktree, so the current checkout and any uncommitted work are left alone. The apps are debug builds. The APKs are signed with this Mac's debug key, so they install over an earlier build from this Mac and as a fresh install anywhere else. The iOS app is signed for development and installs only on devices in the provisioning profile.
@@ -86,7 +86,7 @@ Four suites live in `scripts/eval`. Three are release evals. One is research.
 | R1 | Router alone | `router_heldout.py --split test` | The embedding router's label against 304 held-out sentences | Yes |
 | R2 | Router and Gemma, main set | `router_eval.py --setups embed_mlp` | Tool calls, over-calls, what is spoken, time to first token | Yes, E4B and E2B |
 | R3 | Router and Gemma, holdout set | the same with `--fixture eval/fixtures/tool-eval-holdout.json` | The same on cases no prompt was tuned on | Yes, E4B and E2B |
-| R4 | No-tools prompt | `notes.py --no-tools` | Honest replies when there is no tool. Every iOS turn and every Android chat turn | Yes, E4B and E2B |
+| R4 | No-tools prompt | `notes.py --no-tools` | Honest replies when there is no tool. Every Android chat turn | Yes, E4B and E2B |
 | R5 | Router alone, long messages | `router_heldout.py --file eval/router/long.jsonl --split test` | The router's label on 105 spoken messages of 45 to 160 words: save_note offered on a long chat that asks for nothing, and requests buried in a long message | Yes |
 | R6 | Router and Gemma, long messages | `router_eval.py --setups embed_mlp --runs 1 --fixture eval/fixtures/tool-eval-long.json` | The same 105 messages end to end: whether Gemma calls save_note on a long chat | Yes, E4B and E2B |
 | B1 | Router and Gemma, brainstorm set | the same with `--fixture eval/fixtures/brainstorm.json` | Brainstorm replies stay under 120 words with at most one real question (offers like "How about X?" don't count), talk about notes saves nothing, and "save the second one" saves the right idea | No. Run with any chat prompt change |

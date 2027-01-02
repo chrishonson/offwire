@@ -32,4 +32,4 @@ Run M1 to M9 on E4B, the demo model. Run M2 and M3 again on E2B. Turn on "Resour
 
 **M10 Model switch.** Switch between E2B and E4B in Settings. Expect each to load and answer. Note the memory meter for each, about a quarter for E2B and about 40 percent for E4B on the Pixel.
 
-**M11 iPad.** Open the app on the iPad, ask one ordinary question and one limits question. Expect E2B only, no tools, and honest replies.
+**M11 iPad.** Open the app on the iPad, ask one ordinary question and one limits question. Expect E2B only and honest replies.
