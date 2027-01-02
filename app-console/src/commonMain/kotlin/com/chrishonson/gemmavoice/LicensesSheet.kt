@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.chrishonson.gemmavoice.limits.LICENSE_NOTICES
 import com.chrishonson.gemmavoice.limits.LicenseNotice
+import com.chrishonson.gemmavoice.limits.licenseNotices
 
 private val SheetPadding = 20.dp
 private val ItemSpacing = 12.dp
@@ -40,7 +40,7 @@ private const val SHEET_WIDTH_FRACTION = 0.92f
 
 @Composable
 fun LicensesSheet(
-    licenses: List<LicenseNotice> = LICENSE_NOTICES,
+    licenses: List<LicenseNotice> = licenseNotices(includeMedGemma = false),
     onClose: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -96,6 +96,13 @@ fun LicensesSheet(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                notice.notice?.let { required ->
+                                    Text(
+                                        text = required,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 notice.url?.let { url ->
                                     Text(
                                         text = url,

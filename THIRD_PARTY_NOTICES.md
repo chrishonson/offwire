@@ -15,3 +15,7 @@ This project includes or depends on the following third-party software and model
 - **Antonio** typeface (Vernon Adams, `app-console/src/commonMain/composeResources/font/`) — Licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
 The classic app bundles the Archivo (The Archivo Project Authors), Share Tech Mono (Carrois Type Design) and VT323 (The VT323 Project Authors) typefaces, each licensed under the [SIL Open Font License 1.1](https://openfontlicense.org). Their license texts ship with the fonts in `app-classic/src/commonMain/composeResources/files/fonts/`.
+
+## Console app optional sideload model
+
+The console app (`app.offwire.console`) additionally offers **MedGemma 2 E4B** (`medgemma-2-e4b-it.litertlm`, sideloaded via `adb push` after agreeing to its terms in the app; not included in `app-classic` and not downloaded in-app). It is licensed under the [Health AI Developer Foundations Terms of Use](https://developers.google.com/health-ai-developer-foundations/terms).

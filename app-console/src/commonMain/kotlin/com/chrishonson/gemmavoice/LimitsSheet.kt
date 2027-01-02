@@ -43,7 +43,7 @@ fun LimitsSheet(
     onOpenLicenses: () -> Unit = {},
     onAcknowledge: () -> Unit = {},
     onDismiss: () -> Unit = {},
-    lines: List<String> = limitsSheetLines(safeguards)
+    lines: List<String> = limitsSheetLines(safeguards, includeHealthNotice = false)
 ) {
     Dialog(
         onDismissRequest = {

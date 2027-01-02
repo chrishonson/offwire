@@ -37,6 +37,12 @@ sealed interface ModelStatus {
     data class Error(val message: String) : ModelStatus
 }
 
+/** Destination path and expected byte count for a sideload-only model file missing from disk. */
+data class MissingSideload(
+    val path: String,
+    val sizeBytes: Long
+)
+
 /** A download or load in flight holds the current model until it finishes. */
 fun ModelStatus.allowsModelSwitch(): Boolean = this !is ModelStatus.Downloading && this !is ModelStatus.Loading
 
@@ -67,7 +73,12 @@ data class ChatState(
     val thinking: Boolean = false,
     val resources: ResourceSample? = null,
     // The latest reply's speed, shown with the resource meter. Null until a reply streams its first text.
-    val replySpeed: ReplySpeed? = null
+    val replySpeed: ReplySpeed? = null,
+    // Non-null while waiting for the user to accept or decline a model's terms before switching to it.
+    val termsToAccept: ModelSpec? = null,
+    // Non-null only while the selected sideload-only model file itself is missing from disk.
+    val missingSideload: MissingSideload? = null,
+    val modelUsesHaiDefTerms: Boolean = false
 )
 
 sealed interface ChatIntent {
@@ -89,6 +100,8 @@ sealed interface ChatIntent {
     data object ToggleResourceMeter : ChatIntent
     data object ToggleThinking : ChatIntent
     data class SelectModel(val id: String) : ChatIntent
+    data object AcceptModelTerms : ChatIntent
+    data object DeclineModelTerms : ChatIntent
     /** Something else used the engine, such as the benchmark: load the current model again in a new chat. */
     data object ReloadModel : ChatIntent
     data object AppForegrounded : ChatIntent

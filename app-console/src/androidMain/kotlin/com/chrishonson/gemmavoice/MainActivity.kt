@@ -11,7 +11,7 @@ import com.chrishonson.gemmavoice.chat.ChatIntent
 import com.chrishonson.gemmavoice.chat.ChatStore
 import com.chrishonson.gemmavoice.voice.ActivityMicPermission
 
-private val APP_CONFIG = AppConfig(clonedVoice = true, renameAssistant = false)
+private val APP_CONFIG = AppConfig(clonedVoice = true, renameAssistant = false, medgemmaOption = true)
 
 class MainActivity : ComponentActivity() {
     private val voice: VoiceResources by viewModels { VoiceResources.factory(application, APP_CONFIG) }
@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
                 settings = voice.settings,
                 network = voice.network,
                 acknowledgementStore = voice.acknowledgementStore,
+                termsStore = voice.termsStore,
                 deviceInfo = voice.deviceInfo,
                 deviceCheckCompletionStore = voice.deviceCheckCompletionStore,
                 appConfig = APP_CONFIG,

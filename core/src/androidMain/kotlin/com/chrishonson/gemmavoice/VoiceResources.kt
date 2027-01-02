@@ -17,7 +17,9 @@ import com.chrishonson.gemmavoice.notes.NotesRepository
 import com.chrishonson.gemmavoice.llm.LiteRtLlmEngine
 import com.chrishonson.gemmavoice.model.AndroidModelRepository
 import com.chrishonson.gemmavoice.model.AndroidNetworkMonitor
+import com.chrishonson.gemmavoice.model.AndroidTermsAgreementStore
 import com.chrishonson.gemmavoice.model.Models
+import com.chrishonson.gemmavoice.model.TermsAgreementStore
 import com.chrishonson.gemmavoice.net.FileNetworkLogSink
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.net.NetworkClient
@@ -46,6 +48,7 @@ class VoiceResources(application: Application, private val appConfig: AppConfig)
     val settings: SettingsStore = AndroidSettingsStore(application)
 
     val acknowledgementStore: AcknowledgementStore = AndroidAcknowledgementStore(application)
+    val termsStore: TermsAgreementStore = AndroidTermsAgreementStore(application)
     val deviceInfo: DeviceInfo = AndroidDeviceInfo(application)
     val deviceCheckCompletionStore: DeviceCheckCompletionStore = AndroidDeviceCheckCompletionStore(application)
 

@@ -47,4 +47,12 @@ class ThirdPartyNoticesTest {
             )
         }
     }
+
+    @Test
+    fun consoleMedGemmaNoticeMatchesThirdPartyNotices() {
+        val text = File(findRepoRoot(), "THIRD_PARTY_NOTICES.md").readText()
+        assertTrue(text.contains(MEDGEMMA_LICENSE_ENTRY.name))
+        assertTrue(text.contains(MEDGEMMA_LICENSE_ENTRY.license))
+        assertTrue(text.contains(checkNotNull(MEDGEMMA_LICENSE_ENTRY.url)))
+    }
 }

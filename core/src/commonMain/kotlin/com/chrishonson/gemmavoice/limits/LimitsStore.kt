@@ -24,14 +24,16 @@ sealed interface LimitsIntent {
 
 class LimitsStore(
     private val acknowledgementStore: AcknowledgementStore,
-    featureConfig: FeatureConfig = DEFAULT_FEATURE_CONFIG
+    featureConfig: FeatureConfig = DEFAULT_FEATURE_CONFIG,
+    licenses: List<LicenseNotice> = LICENSE_NOTICES
 ) : ViewModel() {
     private val isAcknowledged = acknowledgementStore.isLimitsAcknowledged()
     private val _state = MutableStateFlow(
         LimitsState(
             open = !isAcknowledged,
             requiresAcknowledgement = !isAcknowledged,
-            safeguards = featureConfig.safeguards
+            safeguards = featureConfig.safeguards,
+            licenses = licenses
         )
     )
     val state: StateFlow<LimitsState> = _state.asStateFlow()

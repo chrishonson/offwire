@@ -62,6 +62,7 @@ import com.chrishonson.gemmavoice.LcarsFrame
 import com.chrishonson.gemmavoice.NavPill
 import com.chrishonson.gemmavoice.isLandscape
 import com.chrishonson.gemmavoice.lcarsBlockShape
+import com.chrishonson.gemmavoice.model.formatByteCount
 import com.chrishonson.gemmavoice.model.formatDownloadSize
 import kotlin.math.roundToInt
 
@@ -255,6 +256,9 @@ private fun ChatBody(
                     onConfirmDownload = { store.dispatch(ChatIntent.ConfirmDownload) },
                     onCancelDownload = { store.dispatch(ChatIntent.CancelDownload) },
                     onToggleCellular = { store.dispatch(ChatIntent.ToggleCellularDownload) },
+                    missingSideload = state.missingSideload,
+                    usesHaiDefTerms = state.modelUsesHaiDefTerms,
+                    onCheckSideload = { store.dispatch(ChatIntent.Start) },
                     modifier = Modifier.padding(horizontal = OuterPadding, vertical = ItemSpacing)
                 )
             }
@@ -400,7 +404,10 @@ fun ModelCard(
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
     onToggleCellular: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    missingSideload: MissingSideload? = null,
+    usesHaiDefTerms: Boolean = false,
+    onCheckSideload: () -> Unit = {}
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -419,7 +426,10 @@ fun ModelCard(
                 onDownload = onDownload,
                 onConfirmDownload = onConfirmDownload,
                 onCancelDownload = onCancelDownload,
-                onToggleCellular = onToggleCellular
+                onToggleCellular = onToggleCellular,
+                missingSideload = missingSideload,
+                usesHaiDefTerms = usesHaiDefTerms,
+                onCheckSideload = onCheckSideload
             )
         }
     }
@@ -433,8 +443,12 @@ private fun ModelCardContent(
     onDownload: () -> Unit,
     onConfirmDownload: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
-    onToggleCellular: () -> Unit = {}
+    onToggleCellular: () -> Unit = {},
+    missingSideload: MissingSideload? = null,
+    usesHaiDefTerms: Boolean = false,
+    onCheckSideload: () -> Unit = {}
 ) {
+    val sideload = missingSideload.takeIf { status is ModelStatus.Missing }
     Column(
         modifier = Modifier.padding(InnerPadding),
         verticalArrangement = Arrangement.spacedBy(ItemSpacing)
@@ -444,98 +458,156 @@ private fun ModelCardContent(
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            text = formatStatusText(status),
+            text = formatStatusText(status, sideloadMissing = sideload != null),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        when (status) {
-            is ModelStatus.ConfirmDownload -> {
-                Text(
-                    text = "Download ${formatDownloadSize(status.totalBytes)}?",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                ModelLicenseNotice()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
-                ) {
-                    Button(
-                        onClick = onConfirmDownload,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = TouchTargetHeight),
-                        contentPadding = ButtonPadding
-                    ) {
-                        Text(text = "Download", style = MaterialTheme.typography.labelLarge)
-                    }
-                    Button(
-                        onClick = onCancelDownload,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = TouchTargetHeight),
-                        contentPadding = ButtonPadding
-                    ) {
-                        Text(text = "Cancel", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            is ModelStatus.WifiRequired -> {
-                Text(
-                    text = "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
-                ) {
-                    Button(
-                        onClick = onToggleCellular,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = TouchTargetHeight),
-                        contentPadding = ButtonPadding
-                    ) {
-                        Text(text = "Allow cellular", style = MaterialTheme.typography.labelLarge)
-                    }
-                    Button(
-                        onClick = onCancelDownload,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = TouchTargetHeight),
-                        contentPadding = ButtonPadding
-                    ) {
-                        Text(text = "Cancel", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            is ModelStatus.Downloading -> LinearProgressIndicator(
-                progress = { status.fraction.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ProgressHeight)
-                    .clip(RoundedCornerShape(ProgressCornerRadius))
+        if (sideload != null) {
+            SideloadMissingContent(
+                sideload = sideload,
+                usesHaiDefTerms = usesHaiDefTerms,
+                onCheckSideload = onCheckSideload
             )
-            ModelStatus.Loading -> LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ProgressHeight)
-                    .clip(RoundedCornerShape(ProgressCornerRadius))
+        } else {
+            StandardModelCardBody(
+                status = status,
+                usesHaiDefTerms = usesHaiDefTerms,
+                onDownload = onDownload,
+                onConfirmDownload = onConfirmDownload,
+                onCancelDownload = onCancelDownload,
+                onToggleCellular = onToggleCellular
             )
-            ModelStatus.Missing, is ModelStatus.Error -> Button(
-                onClick = onDownload,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = TouchTargetHeight),
-                contentPadding = ButtonPadding
-            ) {
-                if (status is ModelStatus.Error) {
-                    ButtonContent(icon = Icons.Default.Refresh, label = "Try again")
-                } else {
-                    ButtonContent(icon = Icons.Default.Download, label = "Download")
-                }
-            }
-            ModelStatus.Ready -> Unit
         }
+    }
+}
+
+@Composable
+private fun SideloadMissingContent(
+    sideload: MissingSideload,
+    usesHaiDefTerms: Boolean,
+    onCheckSideload: () -> Unit
+) {
+    val fileName = sideload.path.substringAfterLast('/')
+    val byteCount = formatByteCount(sideload.sizeBytes)
+    Text(
+        text = "Push $fileName ($byteCount) with:\nadb push $fileName ${sideload.path}",
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.testTag("sideload-instructions")
+    )
+    if (usesHaiDefTerms) {
+        ModelLicenseNotice(medGemma = true)
+    }
+    Button(
+        onClick = onCheckSideload,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = TouchTargetHeight)
+            .testTag("check-sideload-button"),
+        contentPadding = ButtonPadding
+    ) {
+        ButtonContent(icon = Icons.Default.Refresh, label = "Check again")
+    }
+}
+
+@Composable
+private fun StandardModelCardBody(
+    status: ModelStatus,
+    usesHaiDefTerms: Boolean,
+    onDownload: () -> Unit,
+    onConfirmDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onToggleCellular: () -> Unit
+) {
+    when (status) {
+        is ModelStatus.ConfirmDownload -> {
+            Text(
+                text = "Download ${formatDownloadSize(status.totalBytes)}?",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            ModelLicenseNotice(medGemma = usesHaiDefTerms)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
+            ) {
+                Button(
+                    onClick = onConfirmDownload,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = TouchTargetHeight),
+                    contentPadding = ButtonPadding
+                ) {
+                    Text(text = "Download", style = MaterialTheme.typography.labelLarge)
+                }
+                Button(
+                    onClick = onCancelDownload,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = TouchTargetHeight),
+                    contentPadding = ButtonPadding
+                ) {
+                    Text(text = "Cancel", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        is ModelStatus.WifiRequired -> {
+            Text(
+                text = "Connect to Wi-Fi to download ${formatDownloadSize(status.totalBytes)}, or allow cellular.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ItemSpacing)
+            ) {
+                Button(
+                    onClick = onToggleCellular,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = TouchTargetHeight),
+                    contentPadding = ButtonPadding
+                ) {
+                    Text(text = "Allow cellular", style = MaterialTheme.typography.labelLarge)
+                }
+                Button(
+                    onClick = onCancelDownload,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = TouchTargetHeight),
+                    contentPadding = ButtonPadding
+                ) {
+                    Text(text = "Cancel", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        is ModelStatus.Downloading -> LinearProgressIndicator(
+            progress = { status.fraction.coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ProgressHeight)
+                .clip(RoundedCornerShape(ProgressCornerRadius))
+        )
+        ModelStatus.Loading -> LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ProgressHeight)
+                .clip(RoundedCornerShape(ProgressCornerRadius))
+        )
+        ModelStatus.Missing, is ModelStatus.Error -> Button(
+            onClick = onDownload,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = TouchTargetHeight),
+            contentPadding = ButtonPadding
+        ) {
+            if (status is ModelStatus.Error) {
+                ButtonContent(icon = Icons.Default.Refresh, label = "Try again")
+            } else {
+                ButtonContent(icon = Icons.Default.Download, label = "Download")
+            }
+        }
+        ModelStatus.Ready -> Unit
+    }
+    if (usesHaiDefTerms && status !is ModelStatus.ConfirmDownload) {
+        ModelLicenseNotice(medGemma = true)
     }
 }
 
@@ -731,8 +803,12 @@ internal fun formatModelCardTitle(status: ModelStatus, assistantName: String, mo
         else -> modelName
     }
 
-internal fun formatStatusText(status: ModelStatus): String = when (status) {
-    ModelStatus.Missing -> "Not downloaded yet"
+internal fun formatStatusText(status: ModelStatus, sideloadMissing: Boolean = false): String = when (status) {
+    ModelStatus.Missing -> if (sideloadMissing) {
+        "Sideload required. Not downloaded in-app."
+    } else {
+        "Not downloaded yet"
+    }
     is ModelStatus.ConfirmDownload -> "Ready to download"
     is ModelStatus.WifiRequired -> "Waiting for Wi-Fi"
     is ModelStatus.Downloading -> {

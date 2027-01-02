@@ -13,5 +13,7 @@ data class AppConfig(
      * replies: chat turns get no tool schemas, save requests get save_note alone. Off, every turn offers save_note,
      * as before.
      */
-    val intentRouter: Boolean = true
+    val intentRouter: Boolean = true,
+    /** Offer MedGemma 2 E4B as a sideload-only option in Setup (console app only). */
+    val medgemmaOption: Boolean = false
 )
