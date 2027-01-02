@@ -13,6 +13,7 @@ data class ModelFile(
  * archive and the model is the directory holding those files, so a download is complete only once they all exist.
  * A device with less total RAM than [minRamBytes] is not offered the model. A [sideloadOnly] model is never
  * downloaded in-app and must be pushed via adb. [multimodal] controls whether vision/audio encoders are enabled.
+ * [gpuBackend] controls whether the model may run on the GPU backend; false forces CPU.
  * [promptLines] are the per-model system instruction lines its evals chose (see PromptLine). A model with [terms]
  * is switched to only after the user agrees to that version of them.
  */
@@ -26,6 +27,7 @@ data class ModelSpec(
     val minRamBytes: Long = 0L,
     val sideloadOnly: Boolean = false,
     val multimodal: Boolean = true,
+    val gpuBackend: Boolean = true,
     val promptLines: Set<PromptLine> = emptySet(),
     val terms: ModelTerms? = null
 ) {
@@ -83,6 +85,9 @@ object Models {
         sideloadOnly = true,
         // Card 372 ran MedGemma text-only; its vision encoder reports CPU-only support in LiteRT-LM 0.19.1.
         multimodal = false,
+        // Pixel 9 Pro Tensor G4 GPU prefill_1024 in LiteRT-LM 0.19.1 poisons global KV caches 5/11/17/23 into
+        // deterministic [multimodal]<unused41>... output; CPU runs all multi-turn and long-prefill turns cleanly.
+        gpuBackend = false,
         // eval/studies/2026-12-07-medgemma-2-e4b-evals: REACH_BACK fixed one case and broke the other.
         promptLines = setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.HONEST),
         terms = HAI_DEF_TERMS
@@ -123,3 +128,7 @@ object Models {
 /** Whether [modelPath] should load with vision and audio encoders enabled. Unknown files default to true. */
 fun multimodalFor(modelPath: String, models: List<ModelSpec> = Models.ALL_LANGUAGE_MODELS): Boolean =
     models.firstOrNull { modelPath.substringAfterLast('/') == it.fileName }?.multimodal ?: true
+
+/** Whether [modelPath] may run on the GPU backend. Unknown files default to true. */
+fun gpuBackendFor(modelPath: String, models: List<ModelSpec> = Models.ALL_LANGUAGE_MODELS): Boolean =
+    models.firstOrNull { modelPath.substringAfterLast('/') == it.fileName }?.gpuBackend ?: true

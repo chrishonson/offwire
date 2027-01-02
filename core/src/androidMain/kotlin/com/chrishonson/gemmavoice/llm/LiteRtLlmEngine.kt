@@ -14,6 +14,7 @@ import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.tool
+import com.chrishonson.gemmavoice.model.gpuBackendFor
 import com.chrishonson.gemmavoice.model.multimodalFor
 import com.chrishonson.gemmavoice.notes.NoteTools
 import com.chrishonson.gemmavoice.notes.NotesRepository
@@ -332,7 +333,12 @@ internal fun buildEngineConfig(
     contextTokens: Int = CONTEXT_TOKENS,
     multimodal: Boolean = true
 ): EngineConfig {
-    val backendObj = when (backend) {
+    val effectiveBackend = if (backend == LlmBackend.GPU && !gpuBackendFor(modelPath)) {
+        LlmBackend.CPU
+    } else {
+        backend
+    }
+    val backendObj = when (effectiveBackend) {
         LlmBackend.CPU -> Backend.CPU()
         LlmBackend.GPU -> Backend.GPU()
     }

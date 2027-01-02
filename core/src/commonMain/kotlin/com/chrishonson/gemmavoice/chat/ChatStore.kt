@@ -737,6 +737,11 @@ class ChatStore(
         canBargeIn: Boolean,
         modelText: String? = null
     ) {
+        if (modelText == null && !spec.multimodal) {
+            dropMessages(utterance.droppedIds)
+            resumeListening()
+            return
+        }
         lastSentPcm = utterance.pcm
         currentTurnCanBargeIn = canBargeIn
         _state.update { current ->

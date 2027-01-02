@@ -10,6 +10,7 @@ import com.chrishonson.gemmavoice.model.Models
 import com.chrishonson.gemmavoice.model.TermsAgreement
 import com.chrishonson.gemmavoice.net.NetworkActivity
 import com.chrishonson.gemmavoice.voice.InMemorySettingsStore
+import com.chrishonson.gemmavoice.voice.VoiceConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -293,6 +294,9 @@ class ModelSwitchTest {
         assertEquals(6_000_000_000L, med.minRamBytes)
         assertTrue(med.sideloadOnly)
         assertFalse(med.multimodal)
+        assertFalse(med.gpuBackend)
+        assertTrue(Models.GEMMA_4_E2B.gpuBackend)
+        assertTrue(Models.GEMMA_4_E4B.gpuBackend)
         assertEquals(
             setOf(PromptLine.NO_FLATTERY, PromptLine.SHORTER_ON_ASK, PromptLine.HONEST),
             med.promptLines
@@ -522,5 +526,75 @@ class ModelSwitchTest {
 
         assertEquals("small", store.state.value.modelId)
         assertEquals(listOf("/models/small.litertlm"), engine.loadedPaths)
+    }
+
+    @Test
+    fun textOnlyModelNeverReceivesAudioPromptWhenSttFails() = runTest {
+        val textOnly = medical.copy(multimodal = false)
+        val engine = FakeLlmEngine()
+        val audio = FakeAudioStream()
+        val stt = FakeSpeechToText().apply { error = IllegalStateException("stt failed") }
+        val store = ChatStore(
+            engine = engine,
+            repo = PerModelRepository(mutableSetOf("medical")),
+            audioStream = audio,
+            synthesizer = FakeSpeechSynthesizer(),
+            micPermission = FakeMicPermission(granted = true),
+            stt = stt,
+            models = listOf(textOnly),
+            settings = InMemorySettingsStore(modelId = "medical"),
+            voiceSpec = null,
+            networkActivity = NetworkActivity(now = { 0L }),
+            termsStore = InMemoryTermsAgreementStore(
+                mutableMapOf("medical" to TermsAgreement(accepted = true, version = "v1", acceptedAtEpochMs = 1L))
+            )
+        )
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+        store.dispatch(ChatIntent.EnterLiveMode)
+        advanceUntilIdle()
+
+        audio.push(audio.tone(ms = 400))
+        audio.push(audio.silence(ms = 1_500))
+        advanceUntilIdle()
+
+        assertTrue(engine.prompts.isEmpty())
+        assertEquals(LivePhase.LISTENING, store.state.value.livePhase)
+        audio.channel.close()
+    }
+
+    @Test
+    fun textOnlyModelNeverReceivesAudioPromptWhenSendAudioToModelIsSet() = runTest {
+        val textOnly = medical.copy(multimodal = false)
+        val engine = FakeLlmEngine()
+        val audio = FakeAudioStream()
+        val store = ChatStore(
+            engine = engine,
+            repo = PerModelRepository(mutableSetOf("medical")),
+            audioStream = audio,
+            synthesizer = FakeSpeechSynthesizer(),
+            micPermission = FakeMicPermission(granted = true),
+            stt = FakeSpeechToText(transcripts = listOf("hello")),
+            config = VoiceConfig(sendAudioToModel = true),
+            models = listOf(textOnly),
+            settings = InMemorySettingsStore(modelId = "medical"),
+            voiceSpec = null,
+            networkActivity = NetworkActivity(now = { 0L }),
+            termsStore = InMemoryTermsAgreementStore(
+                mutableMapOf("medical" to TermsAgreement(accepted = true, version = "v1", acceptedAtEpochMs = 1L))
+            )
+        )
+        store.dispatch(ChatIntent.Start)
+        advanceUntilIdle()
+        store.dispatch(ChatIntent.EnterLiveMode)
+        advanceUntilIdle()
+
+        audio.push(audio.tone(ms = 400))
+        audio.push(audio.silence(ms = 1_500))
+        advanceUntilIdle()
+
+        assertTrue(engine.prompts.isEmpty())
+        assertEquals(LivePhase.LISTENING, store.state.value.livePhase)
+        audio.channel.close()
     }
 }
