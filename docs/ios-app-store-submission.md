@@ -60,7 +60,7 @@ Description:
     Ask a question, hear the answer, and ask again without touching the screen. Interrupt it mid-answer and it stops to listen.
 
     A wake word you can rename
-    Turn on the wake word and Offwire answers only when you say its name. It starts as "Computer". Change it to anything you like.
+    Turn on the wake word and Offwire answers only when you say its name. It starts as "Computer". Tap the name to change it to any one- or two-word name.
 
     Private by design
     There is no account, no analytics and no ads. Your voice, your conversations and your notes never leave the device.
@@ -72,7 +72,7 @@ Description:
     Ask Offwire to remember something and it keeps a note on your device.
 
     Open source
-    Offwire is free and open source under the Apache 2.0 license.
+    Offwire is free and open source under the MIT license. The Gemma 4 model it downloads is licensed under Apache 2.0.
 
     Requirements: iOS 26 or iPadOS 26, and about 2.6 GB of free storage for the model, plus some headroom. Works best on newer devices.
 
@@ -108,7 +108,7 @@ Hugging Face and uses sherpa-onnx, ONNX Runtime and Silero VAD. Licenses are lis
 
     No account or sign-in is needed. There is no analytics, advertising or tracking, and no data leaves the device. Conversations are not shared with other people or posted anywhere, so there are no other users to report or block. Questions: privacy@offwire.app.
 
-    To try it: allow the microphone, then ask "What can you do?" Turn on the wake word in Settings and say "Computer" before a question.
+    To try it: allow the microphone, then ask "What can you do?" In live voice, turn on the wake word switch and say "Computer" before a question.
 
 ## Upload and submit (needs your Mac and your account)
 

@@ -39,7 +39,7 @@ Both apps keep the screen awake in the foreground via `KeepAwakePolicy` whenever
 
 ### Resource monitoring (`resource`)
 
-`:core` owns the resource-meter contract, sampling lifecycle, and pure fraction/block normalization (`ResourceFractions`: `cpuDevicePercent` and `cpuFraction` scaled by `cpuCoreCount()`, `memoryFraction`, `resourceBlockCount`, `formatCpuValue`, `formatMemoryValue`). `ResourceMonitor` is expect/actual: Android derives process CPU usage from `/proc/self/stat`, reads process PSS through `Debug.getPss()`, and reads available memory through `ActivityManager.MemoryInfo`; iOS currently returns a sample with unavailable values. `ChatStore` is the only owner of the sampler and exposes only the latest `ResourceSample` in `ChatState.resources`.
+`:core` owns the resource-meter contract, sampling lifecycle, and pure fraction/block normalization (`ResourceFractions`: `cpuDevicePercent` and `cpuFraction` scaled by `cpuCoreCount()`, `memoryFraction`, `resourceBlockCount`, `formatCpuValue`, `formatMemoryValue`). `ResourceMonitor` is expect/actual: Android derives process CPU usage from `/proc/self/stat`, reads process PSS through `Debug.getPss()`, and reads available memory through `ActivityManager.MemoryInfo`; iOS derives process CPU usage from `getrusage`, reads the app memory footprint through `task_info` (`phys_footprint`), and reports available memory as physical memory minus that footprint. `ChatStore` is the only owner of the sampler and exposes only the latest `ResourceSample` in `ChatState.resources`.
 
 | Contract | Rule |
 |---|---|
