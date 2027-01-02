@@ -133,6 +133,9 @@ class ChatStore(
     init {
         engine.setThinking(_state.value.thinking)
         viewModelScope.launch {
+            repo.finishedInBackground.collect { loadWhenFinishedInBackground() }
+        }
+        viewModelScope.launch {
             networkActivity.isActive.collect { active ->
                 _state.update { it.copy(networkActive = active) }
             }
@@ -253,6 +256,27 @@ class ChatStore(
             }
         } else {
             _state.update { it.copy(modelStatus = ModelStatus.Missing) }
+            resumeRunningDownload()
+        }
+    }
+
+    // A download started before the app was closed may still be running: show its progress, do not start another.
+    private fun resumeRunningDownload() {
+        viewModelScope.launch {
+            val running = specs.any { !repo.isDownloaded(it) && repo.isDownloading(it) }
+            if (running && _state.value.modelStatus == ModelStatus.Missing) {
+                _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
+                downloadThenLoad()
+            }
+        }
+    }
+
+    // A download that finished while nothing watched it, such as after a relaunch, is used once every file is here.
+    private fun loadWhenFinishedInBackground() {
+        when (_state.value.modelStatus) {
+            ModelStatus.Missing, is ModelStatus.ConfirmDownload, is ModelStatus.WifiRequired, is ModelStatus.Error ->
+                if (specs.all { repo.isDownloaded(it) }) viewModelScope.launch { loadModel() }
+            else -> Unit
         }
     }
 
@@ -283,16 +307,18 @@ class ChatStore(
             return
         }
         _state.update { it.copy(modelStatus = ModelStatus.Downloading(0f)) }
-        viewModelScope.launch {
-            try {
-                downloadMissing()
-                loadModel()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (expected: Exception) {
-                _state.update {
-                    it.copy(modelStatus = ModelStatus.Error(expected.message ?: "Download failed"))
-                }
+        viewModelScope.launch { downloadThenLoad() }
+    }
+
+    private suspend fun downloadThenLoad() {
+        try {
+            downloadMissing()
+            loadModel()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            _state.update {
+                it.copy(modelStatus = ModelStatus.Error(expected.message ?: "Download failed"))
             }
         }
     }
