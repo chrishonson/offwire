@@ -55,6 +55,12 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+            implementation(compose.uiTest)
+        }
+        // Robolectric hosts the shared Compose UI tests in the JVM unit test run.
+        androidUnitTest.dependencies {
+            implementation(libs.robolectric)
         }
         val androidInstrumentedTest by getting {
             dependencies {
@@ -150,6 +156,9 @@ android {
             manifestPlaceholders["sttBenchEnabled"] = "false"
             manifestPlaceholders["llmBenchEnabled"] = "false"
         }
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

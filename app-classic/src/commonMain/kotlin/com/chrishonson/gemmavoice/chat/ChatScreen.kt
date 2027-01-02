@@ -193,8 +193,7 @@ fun LimitsButton(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = TopBarButtonHeight)
-            .testTag("limits-button")
-            .semantics { contentDescription = "Limits" },
+            .testTag("limits-button"),
         shape = KeyShape,
         colors = ledRedKeyColors(),
         contentPadding = TopBarButtonPadding
@@ -1144,7 +1143,7 @@ fun LiveVoicePanel(
         },
         color = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.clickable(onClick = onTap)
+        modifier = modifier.clickable(onClickLabel = liveTapLabel(phase), onClick = onTap)
     ) {
         Column(
             modifier = Modifier
@@ -1275,6 +1274,13 @@ fun InputBar(
             )
         }
     }
+}
+
+/** What tapping the live panel does in [phase], for screen readers. Null while a tap does nothing. */
+internal fun liveTapLabel(phase: LivePhase): String? = when (phase) {
+    LivePhase.LISTENING -> "Send what I said"
+    LivePhase.THINKING, LivePhase.SPEAKING -> "Interrupt"
+    LivePhase.IDLE -> null
 }
 
 internal fun formatLivePhaseLabel(

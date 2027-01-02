@@ -1,10 +1,10 @@
 package com.chrishonson.gemmavoice.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,12 +26,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.chrishonson.gemmavoice.LabelTape
@@ -94,7 +97,12 @@ fun SettingsScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .clickable { onIntent(ChatIntent.ToggleResourceMeter) }
+                        .toggleable(
+                            value = state.showResourceMeter,
+                            role = Role.Switch,
+                            onValueChange = { onIntent(ChatIntent.ToggleResourceMeter) }
+                        )
+                        .testTag("resourceMeterSwitch")
                         .heightIn(min = TouchTargetHeight)
                         .padding(horizontal = RowPadding),
                     verticalAlignment = Alignment.CenterVertically,
@@ -108,10 +116,11 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // The row is the toggle, so the switch adds no second, unlabeled focus stop.
                     Switch(
                         checked = state.showResourceMeter,
-                        onCheckedChange = { onIntent(ChatIntent.ToggleResourceMeter) },
-                        modifier = Modifier.testTag("resourceMeterSwitch")
+                        onCheckedChange = null,
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     )
                 }
             }
@@ -123,7 +132,12 @@ fun SettingsScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .clickable { onIntent(ChatIntent.ToggleThinking) }
+                        .toggleable(
+                            value = state.thinking,
+                            role = Role.Switch,
+                            onValueChange = { onIntent(ChatIntent.ToggleThinking) }
+                        )
+                        .testTag("thinkingSwitch")
                         .heightIn(min = TouchTargetHeight)
                         .padding(horizontal = RowPadding),
                     verticalAlignment = Alignment.CenterVertically,
@@ -137,10 +151,11 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // The row is the toggle, so the switch adds no second, unlabeled focus stop.
                     Switch(
                         checked = state.thinking,
-                        onCheckedChange = { onIntent(ChatIntent.ToggleThinking) },
-                        modifier = Modifier.testTag("thinkingSwitch")
+                        onCheckedChange = null,
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     )
                 }
             }
@@ -192,7 +207,10 @@ fun SettingsScreen(
                             modifier = Modifier.testTag("openBenchmark"),
                             contentPadding = ButtonPadding
                         ) {
-                            Text("Open")
+                            Text(
+                                "Open",
+                                modifier = Modifier.clearAndSetSemantics { contentDescription = "Open benchmark" }
+                            )
                         }
                     }
                 }
